@@ -16,15 +16,15 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** The rules of alex-pod/plans/teval.md, by number. */
-public class PodPlanTevalTest extends AITest {
+/** The rules of alex-pod/strats/teval.md, by number. */
+public class TevalStratTest extends AITest {
     private static final String TEVAL = "Teval, the Balanced Scale";
     private static final String JARAD = "Jarad, Golgari Lich Lord";
     private Game game;
     private Player ai;
     private Player first;
     private Player second;
-    private PodPlanTeval plan;
+    private TevalStrat strat;
 
     @BeforeMethod
     public void table() {
@@ -32,8 +32,8 @@ public class PodPlanTevalTest extends AITest {
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);
         second = game.getPlayers().get(2);
-        plan = new PodPlanTeval();
-        ((LobbyPlayerAi) ai.getLobbyPlayer()).setPodPlan(plan);
+        strat = new TevalStrat();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
         game.getPlayers().forEach(p -> fillLibrary(p, 30));
         game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
     }
@@ -50,10 +50,10 @@ public class PodPlanTevalTest extends AITest {
         }
     }
 
-    private PodPlan.Advice judge(final String card) {
+    private DeckStrat.Advice judge(final String card) {
         final SpellAbility sa = addCardToZone(card, ai, ZoneType.Hand).getFirstSpellAbility();
         sa.setActivatingPlayer(ai);
-        return plan.judge(ai, sa);
+        return strat.judge(ai, sa);
     }
 
     private SpellAbility ability(final Card c, final ApiType api) {
@@ -64,19 +64,19 @@ public class PodPlanTevalTest extends AITest {
 
     @Test
     public void rules1And2TevalFirstAndNothingInUpkeep() {
-        Assert.assertEquals(judge(TEVAL), PodPlan.Advice.PLAY);
-        Assert.assertEquals(judge("Putrefy"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge(TEVAL), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(judge("Putrefy"), DeckStrat.Advice.NONE);
         game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, ai);
-        Assert.assertEquals(judge("Putrefy"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Putrefy"), DeckStrat.Advice.HOLD);
         game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, first);
-        Assert.assertEquals(judge("Putrefy"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge("Putrefy"), DeckStrat.Advice.NONE);
     }
 
     @Test
     public void rule3HedronCrabMillsUs() {
         final SpellAbility sa = creature("Hedron Crab", ai).getTriggers().get(0).ensureAbility();
         sa.setActivatingPlayer(ai);
-        Assert.assertEquals(plan.aimTrigger(ai, sa), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.PLAY);
         Assert.assertEquals(sa.getTargets().getFirstTargetedPlayer(), ai);
     }
 
@@ -85,10 +85,10 @@ public class PodPlanTevalTest extends AITest {
         final Card teval = creature(TEVAL, ai);
         creature("Colossal Dreadmaw", first);
         creature("Shivan Dragon", second);
-        Assert.assertEquals(plan.attacks(ai, teval, first, new Combat(ai)), Boolean.TRUE, "no flyers");
-        Assert.assertEquals(plan.attacks(ai, teval, second, new Combat(ai)), Boolean.FALSE, "a 5/5 flyer");
+        Assert.assertEquals(strat.attacks(ai, teval, first, new Combat(ai)), Boolean.TRUE, "no flyers");
+        Assert.assertEquals(strat.attacks(ai, teval, second, new Combat(ai)), Boolean.FALSE, "a 5/5 flyer");
         ai.setLife(10, null);
-        Assert.assertNull(plan.attacks(ai, teval, first, new Combat(ai)));
+        Assert.assertNull(strat.attacks(ai, teval, first, new Combat(ai)));
     }
 
     @Test
@@ -98,7 +98,7 @@ public class PodPlanTevalTest extends AITest {
         final List<String> exiled = ((PlayerControllerAi) ai.getController()).getAi().chooseCardsToDelve(3, grave).stream().map(Card::getName).toList();
         Assert.assertEquals(exiled, List.of("Putrefy", "Island", "Sakura-Tribe Elder"));
         Assert.assertEquals(grave.size(), 4);
-        Assert.assertEquals(plan.delveOrder(ai, grave).get(3).getName(), "Avenger of Zendikar");
+        Assert.assertEquals(strat.delveOrder(ai, grave).get(3).getName(), "Avenger of Zendikar");
     }
 
     @Test
@@ -106,26 +106,26 @@ public class PodPlanTevalTest extends AITest {
         final SpellAbility back = ability(addCardToZone(JARAD, ai, ZoneType.Graveyard), ApiType.ChangeZone);
         addCards("Swamp", 4, ai);
         addCards("Forest", 3, ai);
-        Assert.assertEquals(plan.judge(ai, back), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.judge(ai, back), DeckStrat.Advice.HOLD);
         addCard("Forest", ai);
-        Assert.assertEquals(plan.judge(ai, back), PodPlan.Advice.NONE);
+        Assert.assertEquals(strat.judge(ai, back), DeckStrat.Advice.NONE);
     }
 
     @Test
     public void rule7VictimizeDoesNotTakeTeval() {
         creature(TEVAL, ai);
-        Assert.assertEquals(judge("Victimize"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Victimize"), DeckStrat.Advice.HOLD);
         creature("Stitcher's Supplier", ai);
-        Assert.assertEquals(judge("Victimize"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge("Victimize"), DeckStrat.Advice.NONE);
     }
 
     @Test
     public void rule8LivingDeathOnlyWhenItFavoursUs() {
         inGraveyard(ai, "Avenger of Zendikar", "Noxious Gearhulk");
         creature("Hill Giant", first);
-        Assert.assertEquals(judge("Living Death"), PodPlan.Advice.PLAY);
+        Assert.assertEquals(judge("Living Death"), DeckStrat.Advice.PLAY);
         inGraveyard(second, "Shivan Dragon", "Craw Wurm", "Serra Angel");
-        Assert.assertEquals(judge("Living Death"), PodPlan.Advice.HOLD, "an opponent gets more");
+        Assert.assertEquals(judge("Living Death"), DeckStrat.Advice.HOLD, "an opponent gets more");
     }
 
     @Test
@@ -134,37 +134,37 @@ public class PodPlanTevalTest extends AITest {
         creature("Craw Wurm", first);
         creature(TEVAL, ai);
         creature("Colossal Dreadmaw", ai);
-        Assert.assertEquals(judge("Living Death"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Living Death"), DeckStrat.Advice.HOLD);
     }
 
     @Test
     public void rule9NecromanticSelectionHitsTheOpponentsHarder() {
         creature("Craw Wurm", first);
         creature("Craw Wurm", first);
-        Assert.assertEquals(judge("Necromantic Selection"), PodPlan.Advice.HOLD, "two creatures");
+        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.HOLD, "two creatures");
         creature("Craw Wurm", second);
-        Assert.assertEquals(judge("Necromantic Selection"), PodPlan.Advice.PLAY);
+        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.PLAY);
         creature(TEVAL, ai);
         creature("Shivan Dragon", ai);
-        Assert.assertEquals(judge("Necromantic Selection"), PodPlan.Advice.HOLD, "we lose too much");
+        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.HOLD, "we lose too much");
     }
 
     @Test
     public void rule10BigCreaturesWaitForFullGraveyards() {
         for (int i = 0; i < 5; i++) {
-            Assert.assertEquals(judge("Consuming Aberration"), PodPlan.Advice.HOLD);
+            Assert.assertEquals(judge("Consuming Aberration"), DeckStrat.Advice.HOLD);
             inGraveyard(first, "Forest");
         }
-        Assert.assertEquals(judge("Consuming Aberration"), PodPlan.Advice.NONE);
-        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Consuming Aberration"), DeckStrat.Advice.NONE);
+        Assert.assertEquals(judge("Lord of Extinction"), DeckStrat.Advice.HOLD);
         inGraveyard(ai, "Forest", "Forest", "Forest", "Forest", "Forest");
-        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD, "no way to bring him back");
+        Assert.assertEquals(judge("Lord of Extinction"), DeckStrat.Advice.HOLD, "no way to bring him back");
         final Card victimize = addCardToZone("Victimize", ai, ZoneType.Hand);
-        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge("Lord of Extinction"), DeckStrat.Advice.NONE);
         ai.getZone(ZoneType.Hand).remove(victimize);
-        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Lord of Extinction"), DeckStrat.Advice.HOLD);
         creature(JARAD, ai);
-        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge("Lord of Extinction"), DeckStrat.Advice.NONE);
     }
 
     @Test
@@ -174,12 +174,12 @@ public class PodPlanTevalTest extends AITest {
         creature("Colossal Dreadmaw", ai);
         creature("Runeclaw Bear", ai);
         creature(TEVAL, ai);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.HOLD);
         second.setLife(6, null);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.PLAY);
-        Assert.assertEquals(plan.sacrifice(ai, fling).getName(), "Craw Wurm");
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(strat.sacrifice(ai, fling).getName(), "Craw Wurm");
         second.setLife(4, null);
-        Assert.assertNotEquals(plan.sacrifice(ai, fling).getName(), TEVAL);
+        Assert.assertNotEquals(strat.sacrifice(ai, fling).getName(), TEVAL);
     }
 
     @Test
@@ -193,11 +193,11 @@ public class PodPlanTevalTest extends AITest {
         }
         game.getAction().checkStateEffects(true);
         Assert.assertEquals(lord.getNetPower(), 14);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.HOLD);
         inGraveyard(first, "Forest");
         game.getAction().checkStateEffects(true);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.PLAY);
-        Assert.assertEquals(plan.sacrifice(ai, fling), lord);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(strat.sacrifice(ai, fling), lord);
     }
 
     @Test
@@ -210,12 +210,12 @@ public class PodPlanTevalTest extends AITest {
             inGraveyard(first, "Forest");
         }
         game.getAction().checkStateEffects(true);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.HOLD);
         final SpellAbility murder = addCardToZone("Murder", first, ZoneType.Hand).getFirstSpellAbility();
         murder.setActivatingPlayer(first);
         murder.getTargets().add(lord);
         game.getStack().addAndUnfreeze(murder);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.PLAY);
     }
 
     @Test
@@ -245,9 +245,9 @@ public class PodPlanTevalTest extends AITest {
         final SpellAbility sa = witness.getTriggers().get(0).ensureAbility();
         sa.setActivatingPlayer(ai);
         inGraveyard(ai, "Lord of Extinction", "Avenger of Zendikar");
-        Assert.assertEquals(plan.aimTrigger(ai, sa), PodPlan.Advice.NONE);
+        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.NONE);
         creature(JARAD, ai);
-        Assert.assertEquals(plan.aimTrigger(ai, sa), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.PLAY);
         Assert.assertEquals(sa.getTargets().getFirstTargetedCard().getName(), "Lord of Extinction");
     }
 
@@ -257,7 +257,7 @@ public class PodPlanTevalTest extends AITest {
         inGraveyard(ai, "Lord of Extinction", "Avenger of Zendikar", JARAD);
         final SpellAbility sa = addCardToZone("Victimize", ai, ZoneType.Hand).getFirstSpellAbility();
         sa.setActivatingPlayer(ai);
-        Assert.assertEquals(plan.judge(ai, sa), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, sa), DeckStrat.Advice.PLAY);
         final List<String> targets = sa.getSubAbility().getTargets().getTargetCards().stream().map(Card::getName).sorted().toList();
         Assert.assertEquals(targets, List.of(JARAD, "Lord of Extinction"));
     }
@@ -265,20 +265,20 @@ public class PodPlanTevalTest extends AITest {
     @Test
     public void rule14DigSpellsArePlayedUntilTheLibraryIsSmall() {
         for (final String card : List.of("Grisly Salvage", "Forbidden Alchemy", "Stitcher's Supplier")) {
-            Assert.assertEquals(judge(card), PodPlan.Advice.PLAY, card);
+            Assert.assertEquals(judge(card), DeckStrat.Advice.PLAY, card);
         }
         for (final Card c : ai.getCardsIn(ZoneType.Library).subList(0, 15)) {
             ai.getZone(ZoneType.Library).remove(c);
         }
-        Assert.assertEquals(judge("Grisly Salvage"), PodPlan.Advice.NONE);
+        Assert.assertEquals(judge("Grisly Salvage"), DeckStrat.Advice.NONE);
     }
 
     @Test
     public void rule15SkullProphetMillsBeforeOurTurn() {
         final SpellAbility mill = ability(creature("Skull Prophet", ai), ApiType.Mill);
-        Assert.assertEquals(plan.judge(ai, mill), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.judge(ai, mill), DeckStrat.Advice.HOLD);
         game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, first);
-        Assert.assertEquals(plan.judge(ai, mill), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, mill), DeckStrat.Advice.PLAY);
     }
 
     @Test
@@ -287,14 +287,14 @@ public class PodPlanTevalTest extends AITest {
         salvage.setActivatingPlayer(ai);
         inGraveyard(ai, "Avenger of Zendikar", JARAD, "Lord of Extinction");
         final CardCollection found = new CardCollection(ai.getCardsIn(ZoneType.Graveyard));
-        Assert.assertNull(plan.choose(ai, salvage, found), "lands come first");
+        Assert.assertNull(strat.choose(ai, salvage, found), "lands come first");
         addCards("Forest", 4, ai);
-        Assert.assertNotNull(plan.choose(ai, salvage, found));
+        Assert.assertNotNull(strat.choose(ai, salvage, found));
         final Card lord = addCardToZone("Lord of Extinction", ai, ZoneType.Hand);
-        Assert.assertEquals(((Card) plan.choose(ai, salvage, found)).getName(), JARAD);
+        Assert.assertEquals(((Card) strat.choose(ai, salvage, found)).getName(), JARAD);
         ai.getZone(ZoneType.Hand).remove(lord);
         creature(JARAD, ai);
-        Assert.assertEquals(((Card) plan.choose(ai, salvage, found)).getName(), "Lord of Extinction");
+        Assert.assertEquals(((Card) strat.choose(ai, salvage, found)).getName(), "Lord of Extinction");
     }
 
     @Test
@@ -302,15 +302,15 @@ public class PodPlanTevalTest extends AITest {
         creature(JARAD, ai);
         inGraveyard(ai, "Lord of Extinction", "Avenger of Zendikar");
         final SpellAbility back = ability(addCard("Phyrexian Reclamation", ai), ApiType.ChangeZone);
-        Assert.assertEquals(plan.judge(ai, back), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, back), DeckStrat.Advice.PLAY);
         Assert.assertEquals(back.getTargets().getFirstTargetedCard().getName(), "Lord of Extinction");
         final SpellAbility channel = ability(addCardToZone("Shigeki, Jukai Visionary", ai, ZoneType.Hand), ApiType.ChangeZone);
-        Assert.assertEquals(plan.judge(ai, channel), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, channel), DeckStrat.Advice.PLAY);
         Assert.assertEquals(channel.getXManaCostPaid(), Integer.valueOf(1));
         final SpellAbility conduit = ability(addCard("Conduit of Worlds", ai), ApiType.Play);
-        Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.NONE, "five mana needed");
+        Assert.assertEquals(strat.judge(ai, conduit), DeckStrat.Advice.NONE, "five mana needed");
         addCards("Forest", 5, ai);
-        Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, conduit), DeckStrat.Advice.PLAY);
     }
 
     @Test
@@ -321,7 +321,7 @@ public class PodPlanTevalTest extends AITest {
         first.setLife(20, null);
         second.setLife(20, null);
         game.getAction().checkStateEffects(true);
-        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.PLAY);
-        Assert.assertEquals(plan.sacrifice(ai, fling), multani);
+        Assert.assertEquals(strat.judge(ai, fling), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(strat.sacrifice(ai, fling), multani);
     }
 }

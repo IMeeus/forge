@@ -11,14 +11,14 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** The rules of alex-pod/plans/terra.md, by number. */
-public class PodPlanTerraTest extends AITest {
+/** The rules of alex-pod/strats/terra.md, by number. */
+public class TerraStratTest extends AITest {
     private Game game;
     private Player ai;
     private Player first;
     private Player second;
     private Card terra;
-    private PodPlanTerra plan;
+    private TerraStrat strat;
 
     /** Our first main phase with Terra ready to attack, a mana value 4 creature in the graveyard, and this many lands. */
     private void table(final int lands) {
@@ -26,8 +26,8 @@ public class PodPlanTerraTest extends AITest {
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);
         second = game.getPlayers().get(2);
-        plan = new PodPlanTerra();
-        ((LobbyPlayerAi) ai.getLobbyPlayer()).setPodPlan(plan);
+        strat = new TerraStrat();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
         for (final Player p : game.getPlayers()) {
             fillLibrary(p, 10);
         }
@@ -48,18 +48,18 @@ public class PodPlanTerraTest extends AITest {
         return c;
     }
 
-    private PodPlan.Advice judge(final String card) {
+    private DeckStrat.Advice judge(final String card) {
         final SpellAbility sa = addCardToZone(card, ai, ZoneType.Hand).getFirstSpellAbility();
         sa.setActivatingPlayer(ai);
-        return plan.judge(ai, sa);
+        return strat.judge(ai, sa);
     }
 
     private void held(final String card) {
-        Assert.assertEquals(judge(card), PodPlan.Advice.HOLD, card);
+        Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card);
     }
 
     private void free(final String card) {
-        Assert.assertEquals(judge(card), PodPlan.Advice.NONE, card);
+        Assert.assertEquals(judge(card), DeckStrat.Advice.NONE, card);
     }
 
     @Test

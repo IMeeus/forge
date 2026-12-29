@@ -1,5 +1,5 @@
 # Control: stay alive, trade creatures when blocking, save counterspells and removal for what matters.
-POD_CAREFUL_ATTACKER=true
+TABLE_CAREFUL_ATTACKER=true
 FLAT_MC_DECK_PLAN=control
 CHANCE_TO_ATTACK_INTO_TRADE=0
 AI_IN_DANGER_THRESHOLD=8

@@ -14,7 +14,7 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
 
     private boolean rotateProfileEachGame;
     private AIOption option;
-    private PodPlan podPlan;
+    private DeckStrat deckStrat;
 
     public LobbyPlayerAi(String name, Set<AIOption> options) {
         this(new PlayerIdentity(name, -1, -1, ""), options);
@@ -26,11 +26,11 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
         }
     }
 
-    public PodPlan getPodPlan() {
-        return podPlan;
+    public DeckStrat getDeckStrat() {
+        return deckStrat;
     }
-    public void setPodPlan(final PodPlan podPlan) {
-        this.podPlan = podPlan;
+    public void setDeckStrat(final DeckStrat deckStrat) {
+        this.deckStrat = deckStrat;
     }
 
     public void setAiProfile(String profileName) {

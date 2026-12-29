@@ -1,5 +1,5 @@
 # Aggro: attack early and often, accept trades, keep only the blockers it takes to survive.
-POD_CAREFUL_ATTACKER=false
+TABLE_CAREFUL_ATTACKER=false
 FLAT_MC_DECK_PLAN=aggro
 PLAY_AGGRO=true
 CHANCE_TO_ATTACK_INTO_TRADE=60

@@ -2,7 +2,7 @@
 
 Fill the graveyard, attack with Teval to get lands back, and make a Zombie every time cards leave the graveyard. Finish with something huge.
 
-This page says how the deck should be played. Change it freely; the code (`PodPlanTeval.java`) is written from it.
+This page says how the deck should be played. Change it freely; the code (`TevalStrat.java`) is written from it.
 Whatever is not on this page, Forge decides.
 
 ## Order of play

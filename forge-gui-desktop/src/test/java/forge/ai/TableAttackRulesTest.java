@@ -12,8 +12,8 @@ import forge.game.combat.Combat;
 import forge.game.player.Player;
 import forge.game.zone.ZoneType;
 
-/** The pod's table rules on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
-public class PodAttackRulesTest extends AITest {
+/** The table rules on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
+public class TableAttackRulesTest extends AITest {
     private static final TableRules SAFE = TableRules.parse("safe-knockouts");
 
     private Game game;

@@ -21,8 +21,8 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** Nelly Borca, Impulsive Accuser. The numbers are those of the rules in alex-pod/plans/nelly-borca.md. */
-final class PodPlanNelly extends PodPlan {
+/** Nelly Borca, Impulsive Accuser. The numbers are those of the rules in alex-pod/strats/nelly-borca.md. */
+final class NellyStrat extends DeckStrat {
     private static final String NELLY = "Nelly Borca, Impulsive Accuser";
     /** Cards that go on a creature to goad it, or to keep it from attacking us. */
     private static final Set<String> GOAD_ONE = Set.of("Martial Impetus", "Shiny Impetus", "Redemption Arc", "Vow of Duty",

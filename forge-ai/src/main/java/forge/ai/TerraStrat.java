@@ -13,8 +13,8 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** Terra, Herald of Hope. The numbers are those of the rules in alex-pod/plans/terra.md. */
-final class PodPlanTerra extends PodPlan {
+/** Terra, Herald of Hope. The numbers are those of the rules in alex-pod/strats/terra.md. */
+final class TerraStrat extends DeckStrat {
     private static final String TERRA = "Terra, Herald of Hope";
     private static final int TRIGGER_COST = 2;
     private static final int MOST_POWER = 3;

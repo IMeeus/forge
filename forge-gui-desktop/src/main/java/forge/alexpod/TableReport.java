@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** Win rates with their 95% margin. Games without a normal end count for nobody and are shown apart. */
-public final class PodReport {
+public final class TableReport {
     static final class Tally {
         int games;
         int wins;
@@ -33,12 +33,12 @@ public final class PodReport {
         }
     }
 
-    private PodReport() {
+    private TableReport() {
     }
 
-    static Map<String, Tally> perDeck(final Collection<PodResult> results) {
+    static Map<String, Tally> perDeck(final Collection<TableResult> results) {
         final Map<String, Tally> tallies = new TreeMap<>();
-        for (final PodResult r : results) {
+        for (final TableResult r : results) {
             if (!counts(r)) {
                 continue;
             }
@@ -53,36 +53,36 @@ public final class PodReport {
         return tallies;
     }
 
-    private static boolean counts(final PodResult r) {
-        return r.end() == PodResult.End.WON || r.end() == PodResult.End.DRAWN;
+    private static boolean counts(final TableResult r) {
+        return r.end() == TableResult.End.WON || r.end() == TableResult.End.DRAWN;
     }
 
-    public static String of(final Collection<PodResult> results) {
+    public static String of(final Collection<TableResult> results) {
         final StringBuilder sb = new StringBuilder();
         sb.append(results.size()).append(" games");
-        for (final PodResult.End end : PodResult.End.values()) {
+        for (final TableResult.End end : TableResult.End.values()) {
             final long n = results.stream().filter(r -> r.end() == end).count();
             sb.append(", ").append(n).append(' ').append(end.name().toLowerCase(Locale.ROOT));
         }
         sb.append('\n');
-        final List<PodResult> ended = results.stream().filter(PodReport::counts).toList();
+        final List<TableResult> ended = results.stream().filter(TableReport::counts).toList();
         if (ended.isEmpty()) {
             return sb.toString();
         }
         sb.append(String.format(Locale.ROOT, "average game: %.1f rounds (%.0f turns), %.0f s%n",
-                ended.stream().mapToInt(PodResult::rounds).average().orElse(0),
-                ended.stream().mapToInt(PodResult::turns).average().orElse(0),
-                ended.stream().mapToLong(PodResult::millis).average().orElse(0) / 1000));
+                ended.stream().mapToInt(TableResult::rounds).average().orElse(0),
+                ended.stream().mapToInt(TableResult::turns).average().orElse(0),
+                ended.stream().mapToLong(TableResult::millis).average().orElse(0) / 1000));
 
-        final int failures = results.stream().mapToInt(PodResult::planFailures).sum();
+        final int failures = results.stream().mapToInt(TableResult::stratFailures).sum();
         if (failures > 0) {
-            sb.append("WARNING: deck plans crashed ").append(failures).append(" times and Forge decided instead; see worker-*.log\n");
+            sb.append("WARNING: deck strats crashed ").append(failures).append(" times and Forge decided instead; see worker-*.log\n");
         }
         sb.append("\nWin rate per deck (25% is average)\n");
         appendSorted(sb, "  ", perDeck(ended));
 
-        final Map<String, List<PodResult>> tables = new TreeMap<>();
-        for (final PodResult r : ended) {
+        final Map<String, List<TableResult>> tables = new TreeMap<>();
+        for (final TableResult r : ended) {
             tables.merge(String.join(",", r.seats().stream().sorted().toList()), List.of(r),
                     (a, b) -> java.util.stream.Stream.concat(a.stream(), b.stream()).toList());
         }

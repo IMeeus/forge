@@ -16,21 +16,21 @@ import forge.ai.AiProfileUtil;
  * How decks are played in a run: a style is a Forge AI profile in alex-pod/styles that lists only what differs from
  * Forge's default. A deck without a style is played by plain Forge.
  */
-public final class PodStyles {
+public final class TableStyles {
     private static final String NONE = "none";
-    private static final String PROFILE_PREFIX = "pod-";
+    private static final String PROFILE_PREFIX = "table-";
 
     private final Map<String, String> styles = new TreeMap<>();
 
-    private PodStyles() {
+    private TableStyles() {
     }
 
     /**
      * "none", "all" (every deck its own style from decks.txt), or some of the decks: "cloud,sauron:midrange" plays Cloud
      * in its own style, Sauron as midrange and the others plain.
      */
-    static PodStyles parse(final String text, final List<String> decks, final Path styleDir) throws IOException {
-        final PodStyles result = new PodStyles();
+    static TableStyles parse(final String text, final List<String> decks, final Path styleDir) throws IOException {
+        final TableStyles result = new TableStyles();
         if (text.equals(NONE)) {
             return result;
         }
@@ -69,13 +69,13 @@ public final class PodStyles {
     /** Makes the styles known to Forge, after its own profiles are loaded. */
     static void load(final Path styleDir) throws IOException {
         for (final String style : available(styleDir)) {
-            AiProfileUtil.addProfile(PROFILE_PREFIX + style, PodWorker.AI_PROFILE, new File(styleDir.toFile(), style + ".ai"));
+            AiProfileUtil.addProfile(PROFILE_PREFIX + style, TableWorker.AI_PROFILE, new File(styleDir.toFile(), style + ".ai"));
         }
     }
 
     String profileOf(final String deck) {
         final String style = styles.get(deck);
-        return style == null ? PodWorker.AI_PROFILE : PROFILE_PREFIX + style;
+        return style == null ? TableWorker.AI_PROFILE : PROFILE_PREFIX + style;
     }
 
     /** What {@link #parse} reads. */

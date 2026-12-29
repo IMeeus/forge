@@ -2,7 +2,7 @@
 
 Connect with Terra every turn: she mills two cards, flies, and for {2} brings a creature with power 3 or less back from the graveyard.
 
-This page says how the deck should be played. Change it freely; the code (`PodPlanTerra.java`) is written from it.
+This page says how the deck should be played. Change it freely; the code (`TerraStrat.java`) is written from it.
 Whatever is not on this page, Forge decides.
 
 ## Mana for Terra

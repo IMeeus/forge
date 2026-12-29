@@ -1180,7 +1180,7 @@ public class AiController {
             return AiPlayDecision.TimingRestrictions;
         }
 
-        switch (PodPlan.ask(player, plan -> plan.judge(player, sa), PodPlan.Advice.NONE)) {
+        switch (DeckStrat.ask(player, strat -> strat.judge(player, sa), DeckStrat.Advice.NONE)) {
         case PLAY:
             return AiPlayDecision.WillPlay;
         case HOLD:
@@ -3552,7 +3552,7 @@ public class AiController {
             reportSortFallback(all);
         }
         ComputerUtilAbility.putCastPayoffsFirst(all);
-        PodPlan.sortByPriority(player, all);
+        DeckStrat.sortByPriority(player, all);
 
         // read on this thread, before the evaluation thread starts: the plan is fixed for the whole game
         final ComboPlan combos = deckPlan(player).combos;
@@ -3723,9 +3723,9 @@ public class AiController {
         CardCollection toExile = new CardCollection();
         int numToExile = Math.min(grave.size(), genericCost);
 
-        final List<Card> planned = PodPlan.ask(player, plan -> plan.delveOrder(player, grave), null);
-        if (planned != null) {
-            toExile.addAll(planned.subList(0, numToExile));
+        final List<Card> decided = DeckStrat.ask(player, strat -> strat.delveOrder(player, grave), null);
+        if (decided != null) {
+            toExile.addAll(decided.subList(0, numToExile));
             grave.removeAll(toExile);
             return toExile;
         }
@@ -3758,9 +3758,9 @@ public class AiController {
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {
         if (sa instanceof WrappedAbility)
             return doTrigger(((WrappedAbility) sa).getWrappedAbility(), mandatory);
-        final PodPlan.Advice aimed = PodPlan.ask(player, plan -> plan.aimTrigger(player, sa), PodPlan.Advice.NONE);
-        if (aimed == PodPlan.Advice.PLAY || aimed == PodPlan.Advice.HOLD && !mandatory)
-            return aimed == PodPlan.Advice.PLAY;
+        final DeckStrat.Advice aimed = DeckStrat.ask(player, strat -> strat.aimTrigger(player, sa), DeckStrat.Advice.NONE);
+        if (aimed == DeckStrat.Advice.PLAY || aimed == DeckStrat.Advice.HOLD && !mandatory)
+            return aimed == DeckStrat.Advice.PLAY;
         if (sa.getApi() != null)
             return SpellApiToAi.Converter.get(sa).doTrigger(player, sa, mandatory);
         if (sa.getPayCosts().isFree() && !sa.usesTargeting()) {

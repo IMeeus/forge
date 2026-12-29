@@ -19,7 +19,7 @@ import forge.item.PaperCard;
  * Saves a fixed copy of a Commander deck from an Archidekt link (or another site Forge can read), so that later changes
  * on the site don't change old results; alex-pod/import.sh starts it.
  */
-public final class PodImport {
+public final class TableImport {
     private static final Pattern CARD = Pattern.compile("(\\d+) (.+?)(?: \\[[^\\]]*\\](?: \\S+)?)?");
 
     /** A list as read from a site: how many of each card, and what Forge doesn't know. */
@@ -38,7 +38,7 @@ public final class PodImport {
         }
     }
 
-    private PodImport() {
+    private TableImport() {
     }
 
     public static void main(final String[] args) throws Exception {
@@ -49,7 +49,7 @@ public final class PodImport {
         if (Files.exists(file) && !(args.length > 2 && args[2].equals("replace"))) {
             throw new IllegalArgumentException(file + " exists; add 'replace' to overwrite it, and don't mix old and new results");
         }
-        PodWorker.initialize();
+        TableWorker.initialize();
         final DeckList deck = read(DeckUrlLoader.loadImportText(args[0]));
         System.out.println();
         final List<String> problems = problems(deck);
@@ -59,7 +59,7 @@ public final class PodImport {
             System.exit(1);
         }
         Files.writeString(file, deck.toDck(args[1]));
-        PodWorker.loadDeck(file.getParent().toFile(), args[1]);
+        TableWorker.loadDeck(file.getParent().toFile(), args[1]);
         System.out.println("Saved " + file);
         System.out.println(summary(deck));
         System.exit(0);

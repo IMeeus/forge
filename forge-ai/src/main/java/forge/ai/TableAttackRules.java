@@ -11,9 +11,9 @@ import forge.game.card.CardLists;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 
-/** How the AI attacks under the pod's {@link TableRules}; {@link AiAttackController} asks here. */
-final class PodAttackRules {
-    private PodAttackRules() {
+/** How the AI attacks under the {@link TableRules}; {@link AiAttackController} asks here. */
+final class TableAttackRules {
+    private TableAttackRules() {
     }
 
     static TableRules rules(final Player ai) {

@@ -1,5 +1,5 @@
 # Midrange: trade when it is a fair deal, press when ahead, defend when behind.
-POD_CAREFUL_ATTACKER=true
+TABLE_CAREFUL_ATTACKER=true
 FLAT_MC_DECK_PLAN=midrange
 CHANCE_TO_ATTACK_INTO_TRADE=30
 ATTACK_INTO_TRADE_WHEN_TAPPED_OUT=true

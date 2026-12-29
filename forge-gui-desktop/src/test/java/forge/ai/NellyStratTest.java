@@ -13,21 +13,21 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** The rules of alex-pod/plans/nelly-borca.md, by number. */
-public class PodPlanNellyTest extends AITest {
+/** The rules of alex-pod/strats/nelly-borca.md, by number. */
+public class NellyStratTest extends AITest {
     private Game game;
     private Player ai;
     private Player first;
     private Player second;
-    private PodPlanNelly plan;
+    private NellyStrat strat;
 
     private void table() {
         game = initAndCreateThreePlayerGame();
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);
         second = game.getPlayers().get(2);
-        plan = new PodPlanNelly();
-        ((LobbyPlayerAi) ai.getLobbyPlayer()).setPodPlan(plan);
+        strat = new NellyStrat();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
         for (final Player p : game.getPlayers()) {
             fillLibrary(p, 10);
         }
@@ -45,8 +45,8 @@ public class PodPlanNellyTest extends AITest {
         return sa;
     }
 
-    private PodPlan.Advice judge(final String card) {
-        return plan.judge(ai, spell(card));
+    private DeckStrat.Advice judge(final String card) {
+        return strat.judge(ai, spell(card));
     }
 
     private void eliminate(final Player p) {
@@ -74,7 +74,7 @@ public class PodPlanNellyTest extends AITest {
         final Card giant = creature("Hill Giant", second);
         for (final String card : List.of("Martial Impetus", "Shiny Impetus", "Vow of Duty", "Spectacular Showdown", "Redemption Arc")) {
             final SpellAbility sa = spell(card);
-            Assert.assertEquals(plan.judge(ai, sa), PodPlan.Advice.PLAY, card);
+            Assert.assertEquals(strat.judge(ai, sa), DeckStrat.Advice.PLAY, card);
             Assert.assertEquals(sa.getTargets().getFirstTargetedCard(), giant, card);
         }
     }
@@ -83,16 +83,16 @@ public class PodPlanNellyTest extends AITest {
     public void rule1NeverOnOurOwn() {
         table();
         creature("Serra Angel", ai);
-        Assert.assertEquals(judge("Shiny Impetus"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Shiny Impetus"), DeckStrat.Advice.HOLD);
     }
 
     @Test
     public void rule3DisruptDecorumNeedsCreaturesToGoad() {
         table();
         creature("Hill Giant", first);
-        Assert.assertEquals(judge("Disrupt Decorum"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.HOLD);
         creature("Hill Giant", second);
-        Assert.assertEquals(judge("Disrupt Decorum"), PodPlan.Advice.PLAY);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.PLAY);
     }
 
     @Test
@@ -101,10 +101,10 @@ public class PodPlanNellyTest extends AITest {
         final Card giant = creature("Hill Giant", first);
         creature("Hill Giant", first);
         eliminate(second);
-        Assert.assertEquals(judge("Disrupt Decorum"), PodPlan.Advice.HOLD);
-        Assert.assertEquals(judge("Immortal Obligation"), PodPlan.Advice.HOLD);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.HOLD);
+        Assert.assertEquals(judge("Immortal Obligation"), DeckStrat.Advice.HOLD);
         final SpellAbility vow = spell("Vow of Duty");
-        Assert.assertEquals(plan.judge(ai, vow), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.judge(ai, vow), DeckStrat.Advice.PLAY);
         Assert.assertEquals(vow.getTargets().getFirstTargetedCard().getName(), giant.getName());
     }
 
@@ -113,9 +113,9 @@ public class PodPlanNellyTest extends AITest {
         table();
         final Card nelly = creature("Nelly Borca, Impulsive Accuser", ai);
         creature("Craw Wurm", first);
-        Assert.assertEquals(plan.attacks(ai, nelly, first, new Combat(ai)), Boolean.TRUE, "one blocker, which she suspects");
+        Assert.assertEquals(strat.attacks(ai, nelly, first, new Combat(ai)), Boolean.TRUE, "one blocker, which she suspects");
         creature("Craw Wurm", first);
-        Assert.assertEquals(plan.attacks(ai, nelly, first, new Combat(ai)), Boolean.FALSE, "two blockers");
+        Assert.assertEquals(strat.attacks(ai, nelly, first, new Combat(ai)), Boolean.FALSE, "two blockers");
     }
 
     private Card suspectedBy(final Card nelly) {
@@ -161,8 +161,8 @@ public class PodPlanNellyTest extends AITest {
         table();
         game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
         final SpellAbility nelly = spell("Nelly Borca, Impulsive Accuser");
-        Assert.assertEquals(plan.judge(ai, nelly), PodPlan.Advice.PLAY);
-        Assert.assertTrue(plan.priority(ai, nelly) > plan.priority(ai, spell("Shiny Impetus")));
+        Assert.assertEquals(strat.judge(ai, nelly), DeckStrat.Advice.PLAY);
+        Assert.assertTrue(strat.priority(ai, nelly) > strat.priority(ai, spell("Shiny Impetus")));
     }
 
     @Test
@@ -173,7 +173,7 @@ public class PodPlanNellyTest extends AITest {
             sa.setActivatingPlayer(first);
             sa.getTargets().add(ai);
             game.getStack().addAndUnfreeze(sa);
-            Assert.assertEquals(judge("Deflecting Palm"), burn.equals("Shock") ? PodPlan.Advice.HOLD : PodPlan.Advice.NONE, burn);
+            Assert.assertEquals(judge("Deflecting Palm"), burn.equals("Shock") ? DeckStrat.Advice.HOLD : DeckStrat.Advice.NONE, burn);
         }
     }
 
@@ -182,14 +182,14 @@ public class PodPlanNellyTest extends AITest {
         for (final String card : List.of("Deflecting Palm", "Comeuppance", "Take the Bait", "Selfless Squire", "Gideon's Sacrifice")) {
             table();
             creature("Runeclaw Bear", ai);
-            Assert.assertEquals(judge(card), PodPlan.Advice.HOLD, card + " on our own turn");
+            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " on our own turn");
             attack(second, "Craw Wurm", "Craw Wurm");
-            Assert.assertEquals(judge(card), PodPlan.Advice.HOLD, card + " when someone else is attacked");
+            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " when someone else is attacked");
             attack(ai, "Runeclaw Bear");
-            Assert.assertEquals(judge(card), PodPlan.Advice.HOLD, card + " against a bear");
+            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " against a bear");
             ai.setLife(12, null);
             attack(ai, "Craw Wurm", "Craw Wurm");
-            Assert.assertEquals(judge(card), PodPlan.Advice.PLAY, card + " when it would kill us");
+            Assert.assertEquals(judge(card), DeckStrat.Advice.PLAY, card + " when it would kill us");
         }
     }
 
@@ -200,18 +200,18 @@ public class PodPlanNellyTest extends AITest {
         creature("Serra Angel", ai);
         attack(ai, "Craw Wurm");
         final SpellAbility sa = spell("Gideon's Sacrifice");
-        Assert.assertEquals(plan.judge(ai, sa), PodPlan.Advice.PLAY);
-        Assert.assertEquals(plan.choose(ai, sa, ai.getCreaturesInPlay()), taunter);
+        Assert.assertEquals(strat.judge(ai, sa), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(strat.choose(ai, sa, ai.getCreaturesInPlay()), taunter);
     }
 
     @Test
     public void rule11ManaStaysOpenForATrick() {
         table();
         addCards("Plains", 6, ai);
-        Assert.assertEquals(judge("Serra Angel"), PodPlan.Advice.NONE, "no trick in hand");
+        Assert.assertEquals(judge("Serra Angel"), DeckStrat.Advice.NONE, "no trick in hand");
         addCardToZone("Deflecting Palm", ai, ZoneType.Hand);
-        Assert.assertEquals(judge("Serra Angel"), PodPlan.Advice.HOLD, "5 of 6 mana");
-        Assert.assertEquals(judge("Wall of Omens"), PodPlan.Advice.NONE, "2 of 6 mana");
+        Assert.assertEquals(judge("Serra Angel"), DeckStrat.Advice.HOLD, "5 of 6 mana");
+        Assert.assertEquals(judge("Wall of Omens"), DeckStrat.Advice.NONE, "2 of 6 mana");
     }
 
     @Test
@@ -221,15 +221,15 @@ public class PodPlanNellyTest extends AITest {
         final SpellAbility sa = heritage.getTriggers().get(0).ensureAbility();
         sa.setActivatingPlayer(ai);
         attack(ai, "Craw Wurm");
-        Assert.assertEquals(plan.aimTrigger(ai, sa), PodPlan.Advice.HOLD);
+        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.HOLD);
         attack(second, "Craw Wurm");
-        Assert.assertEquals(plan.aimTrigger(ai, sa), PodPlan.Advice.PLAY);
+        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.PLAY);
     }
 
     @Test
     public void aCrashIsCountedAndForgeDecides() {
         table();
-        Assert.assertEquals(PodPlan.ask(ai, p -> { throw new IllegalStateException("test"); }, "Forge"), "Forge");
-        Assert.assertEquals(plan.getFailures(), 1);
+        Assert.assertEquals(DeckStrat.ask(ai, p -> { throw new IllegalStateException("test"); }, "Forge"), "Forge");
+        Assert.assertEquals(strat.getFailures(), 1);
     }
 }

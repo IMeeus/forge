@@ -8,13 +8,13 @@ import java.util.List;
  * seed and n, so two runs with the same decks and seed play the same tables: that is what makes them comparable, and
  * what lets a stopped run continue.
  */
-public final class PodSchedule {
+public final class TableSchedule {
     public static final int SEATS = 4;
 
     /** The games of one full cycle after which every table has had every seating once: 24 per table. */
     private static final List<int[]> SEATINGS = seatings();
 
-    public record PodGame(int number, long seed, List<String> seats) {
+    public record TableGame(int number, long seed, List<String> seats) {
         /** The same four decks give the same table, whoever sits where. */
         public String table() {
             return String.join(",", seats.stream().sorted().toList());
@@ -24,7 +24,7 @@ public final class PodSchedule {
     private final List<List<String>> tables = new ArrayList<>();
     private final long baseSeed;
 
-    public PodSchedule(final List<String> decks, final long baseSeed) {
+    public TableSchedule(final List<String> decks, final long baseSeed) {
         final List<String> sorted = decks.stream().sorted().distinct().toList();
         if (sorted.size() != decks.size()) {
             throw new IllegalArgumentException("A deck is listed twice: " + decks);
@@ -52,14 +52,14 @@ public final class PodSchedule {
         return tables.size();
     }
 
-    public PodGame game(final int number) {
+    public TableGame game(final int number) {
         final List<String> table = tables.get(number % tables.size());
         final int[] seating = SEATINGS.get(number / tables.size() % SEATINGS.size());
         final List<String> seats = new ArrayList<>();
         for (final int deck : seating) {
             seats.add(table.get(deck));
         }
-        return new PodGame(number, baseSeed + number, seats);
+        return new TableGame(number, baseSeed + number, seats);
     }
 
     /** All 24 seatings, ordered so that every four in a row put each deck in each seat once. */

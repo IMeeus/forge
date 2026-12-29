@@ -20,8 +20,8 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** Teval, the Balanced Scale. The numbers are those of the rules in alex-pod/plans/teval.md. */
-final class PodPlanTeval extends PodPlan {
+/** Teval, the Balanced Scale. The numbers are those of the rules in alex-pod/strats/teval.md. */
+final class TevalStrat extends DeckStrat {
     private static final String TEVAL = "Teval, the Balanced Scale";
     private static final String JARAD = "Jarad, Golgari Lich Lord";
     private static final Set<String> USEFUL_IN_GRAVEYARD = Set.of("Life from the Loam", "Drownyard Temple",
@@ -134,7 +134,7 @@ final class PodPlanTeval extends PodPlan {
 
     /** Rules 7 and 11. */
     private static Advice judgeVictimize(final Player ai, final SpellAbility sa) {
-        if (ai.getCreaturesInPlay().stream().allMatch(PodPlanTeval::isTeval)) {
+        if (ai.getCreaturesInPlay().stream().allMatch(TevalStrat::isTeval)) {
             return Advice.HOLD;
         }
         final SpellAbility back = sa.getSubAbility();
@@ -179,7 +179,7 @@ final class PodPlanTeval extends PodPlan {
         }
         final List<Card> able = CardLists.filter(ai.getCreaturesInPlay(), c -> !c.equals(sa.getHostCard()) && c.canBeSacrificedBy(sa, false));
         final Card killer = able.stream().filter(c -> c.getNetPower() >= lives.get(0))
-                .min(Comparator.comparing(PodPlanTeval::isTeval).thenComparingInt(ComputerUtilCard::evaluateCreature)
+                .min(Comparator.comparing(TevalStrat::isTeval).thenComparingInt(ComputerUtilCard::evaluateCreature)
                         .thenComparingInt(Card::getId)).orElse(null);
         final Card giant = best(able, GIANTS);
         if (killer != null || giant == null) {

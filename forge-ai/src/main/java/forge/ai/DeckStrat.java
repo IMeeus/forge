@@ -20,14 +20,14 @@ import forge.game.zone.ZoneType;
 import forge.util.AITimeoutTracker;
 
 /**
- * How one deck is meant to be played; written from its page in alex-pod/plans. Forge asks the plan first and decides
- * itself wherever the plan has no opinion, so a plan only holds what Forge gets wrong. One plan object serves one player
+ * How one deck is meant to be played; written from its page in alex-pod/strats. Forge asks the strat first and decides
+ * itself wherever the strat has no opinion, so a strat only holds what Forge gets wrong. One strat object serves one player
  * in one game.
  */
-public abstract class PodPlan {
-    /** What a plan says about a spell or ability that Forge considers. */
+public abstract class DeckStrat {
+    /** What a strat says about a spell or ability that Forge considers. */
     protected enum Advice {
-        /** Play it, with the targets the plan has set. */
+        /** Play it, with the targets the strat has set. */
         PLAY,
         /** Not now. */
         HOLD,
@@ -35,9 +35,9 @@ public abstract class PodPlan {
         NONE
     }
 
-    /** All decks that have a plan. */
-    private static final Map<String, Supplier<PodPlan>> PLANS = Map.of("nelly-borca", PodPlanNelly::new,
-            "terra", PodPlanTerra::new, "teval", PodPlanTeval::new);
+    /** All decks that have a strat. */
+    private static final Map<String, Supplier<DeckStrat>> PLANS = Map.of("nelly-borca", NellyStrat::new,
+            "terra", TerraStrat::new, "teval", TevalStrat::new);
 
     private int failures;
 
@@ -45,39 +45,39 @@ public abstract class PodPlan {
         return PLANS.containsKey(deck);
     }
 
-    public static PodPlan create(final String deck) {
+    public static DeckStrat create(final String deck) {
         return PLANS.get(deck).get();
     }
 
-    static PodPlan of(final Player p) {
-        return p.getLobbyPlayer() instanceof LobbyPlayerAi ai ? ai.getPodPlan() : null;
+    static DeckStrat of(final Player p) {
+        return p.getLobbyPlayer() instanceof LobbyPlayerAi ai ? ai.getDeckStrat() : null;
     }
 
-    /** How often this plan crashed and Forge decided instead. */
+    /** How often this strat crashed and Forge decided instead. */
     public int getFailures() {
         return failures;
     }
 
-    /** Asks a player's plan; the fallback when there is no plan, or when it crashes. */
-    static <T> T ask(final Player p, final Function<PodPlan, T> question, final T fallback) {
-        final PodPlan plan = of(p);
-        if (plan == null) {
+    /** Asks a player's strat; the fallback when there is no strat, or when it crashes. */
+    static <T> T ask(final Player p, final Function<DeckStrat, T> question, final T fallback) {
+        final DeckStrat strat = of(p);
+        if (strat == null) {
             return fallback;
         }
         try {
-            return question.apply(plan);
+            return question.apply(strat);
         } catch (final AITimeoutTracker.Expired e) {
             throw e;
         } catch (final RuntimeException e) {
-            if (plan.failures++ == 0) {
-                System.err.println("Plan of " + p + " crashed");
+            if (strat.failures++ == 0) {
+                System.err.println("Strat of " + p + " crashed");
                 e.printStackTrace();
             }
             return fallback;
         }
     }
 
-    // What a plan can decide. These are the defaults: no opinion.
+    // What a strat can decide. These are the defaults: no opinion.
 
     protected Advice judge(final Player ai, final SpellAbility sa) {
         return Advice.NONE;
@@ -132,7 +132,7 @@ public abstract class PodPlan {
 
     static void sortByPriority(final Player ai, final List<SpellAbility> all) {
         if (of(ai) != null) {
-            all.sort(Comparator.comparingInt(sa -> -ask(ai, plan -> plan.priority(ai, sa), 0)));
+            all.sort(Comparator.comparingInt(sa -> -ask(ai, strat -> strat.priority(ai, sa), 0)));
         }
     }
 

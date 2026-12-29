@@ -91,7 +91,7 @@ public class PlayerControllerAi extends PlayerController {
     }
 
     public void setupAutoProfile(Deck deck) {
-        final String careful = AiProfileUtil.getProperty(player, AiProps.POD_CAREFUL_ATTACKER);
+        final String careful = AiProfileUtil.getProperty(player, AiProps.TABLE_CAREFUL_ATTACKER);
         if (!careful.equals("auto")) {
             pilotsNonAggroDeck = Boolean.parseBoolean(careful);
             return;
@@ -435,9 +435,9 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity planned = PodPlan.ask(player, plan -> plan.choose(player, sa, optionList), null);
-        if (planned != null) {
-            return (T) planned;
+        final GameEntity decided = DeckStrat.ask(player, strat -> strat.choose(player, sa, optionList), null);
+        if (decided != null) {
+            return (T) decided;
         }
         return SpellApiToAi.Converter.get(sa).chooseSingleEntity(player, sa, optionList, isOptional, targetedPlayer, params);
     }
@@ -2100,9 +2100,9 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity planned = PodPlan.ask(player, plan -> plan.choose(player, sa, fetchList), null);
-        if (planned != null) {
-            return (Card) planned;
+        final GameEntity decided = DeckStrat.ask(player, strat -> strat.choose(player, sa, fetchList), null);
+        if (decided != null) {
+            return (Card) decided;
         }
         return brains.chooseCardToHiddenOriginChangeZone(destination, origin, sa, fetchList, player, decider);
     }

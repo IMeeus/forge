@@ -21,7 +21,7 @@ import com.google.common.collect.Maps;
 import forge.GuiDesktop;
 import forge.LobbyPlayer;
 import forge.ai.LobbyPlayerAi;
-import forge.ai.PodPlan;
+import forge.ai.DeckStrat;
 import forge.deck.Deck;
 import forge.deck.io.DeckSerializer;
 import forge.game.Game;
@@ -39,13 +39,13 @@ import forge.player.GamePlayerUtil;
 import forge.util.MyRandom;
 
 /**
- * Plays the games {@link PodRunner} sends it, one at a time: Forge's random generator is shared by the whole process,
+ * Plays the games {@link TableRunner} sends it, one at a time: Forge's random generator is shared by the whole process,
  * so games side by side in one process would not be repeatable.
  * <p>
- * Reads "number TAB seed TAB seats [TAB log file]" lines and answers each with a {@link PodResult} line. Starting here
+ * Reads "number TAB seed TAB seats [TAB log file]" lines and answers each with a {@link TableResult} line. Starting here
  * instead of in {@link forge.view.Main} also means that no crash reports are sent to Forge's developers.
  */
-public final class PodWorker {
+public final class TableWorker {
     static final String READY = "READY";
     static final String AI_PROFILE = "Default";
     /**
@@ -54,7 +54,7 @@ public final class PodWorker {
      */
     private static final int DECISION_SECONDS = 60;
 
-    private PodWorker() {
+    private TableWorker() {
     }
 
     public static void main(final String[] args) throws Exception {
@@ -65,9 +65,9 @@ public final class PodWorker {
         final Path podDir = Path.of(args[0]);
         final File deckDir = podDir.resolve("decks").toFile();
         final TableRules tableRules = TableRules.parse(args[1]);
-        PodStyles.load(podDir.resolve("styles"));
-        final PodStyles styles = PodStyles.parse(args[2], PodRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
-        final Set<String> plans = Set.of(args[3].split(","));
+        TableStyles.load(podDir.resolve("styles"));
+        final TableStyles styles = TableStyles.parse(args[2], TableRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
+        final Set<String> strats = Set.of(args[3].split(","));
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -78,7 +78,7 @@ public final class PodWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles, plans,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles, strats,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -106,8 +106,8 @@ public final class PodWorker {
         return deck;
     }
 
-    static PodResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableRules tableRules, final PodStyles styles, final Set<String> plans, final Path logFile) throws InterruptedException {
+    static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
+                          final TableRules tableRules, final TableStyles styles, final Set<String> strats, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
@@ -116,8 +116,8 @@ public final class PodWorker {
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
             final LobbyPlayer player = GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name));
-            if (plans.contains(name)) {
-                ((LobbyPlayerAi) player).setPodPlan(PodPlan.create(name));
+            if (strats.contains(name)) {
+                ((LobbyPlayerAi) player).setDeckStrat(DeckStrat.create(name));
             }
             players.add(RegisteredPlayer.forCommander(deck).setPlayer(player));
         }
@@ -133,17 +133,17 @@ public final class PodWorker {
             logWriter.start();
         }
         final long start = System.nanoTime();
-        PodResult.End end;
+        TableResult.End end;
         String winner = "";
         try {
             match.startGame(game);
             final RegisteredPlayer won = game.getOutcome().getWinningPlayer();
-            end = won == null ? PodResult.End.DRAWN : PodResult.End.WON;
+            end = won == null ? TableResult.End.DRAWN : TableResult.End.WON;
             winner = won == null ? "" : won.getPlayer().getName();
         } catch (final Exception | StackOverflowError e) {
             System.err.println("Game " + number + " crashed");
             e.printStackTrace();
-            end = PodResult.End.CRASHED;
+            end = TableResult.End.CRASHED;
         }
         final long millis = (System.nanoTime() - start) / 1_000_000;
         if (logFile != null) {
@@ -151,10 +151,10 @@ public final class PodWorker {
             logWriter.join();
             writeLog(game, logFile);
         }
-        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getPodPlan()).filter(Objects::nonNull)
-                .mapToInt(PodPlan::getFailures).sum();
+        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getDeckStrat()).filter(Objects::nonNull)
+                .mapToInt(DeckStrat::getFailures).sum();
         final int rounds = game.getRegisteredPlayers().stream().mapToInt(Player::getTurn).max().orElse(0);
-        return new PodResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
+        return new TableResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
     }
 
     /** So that a game stopped at the time limit can still be read. */

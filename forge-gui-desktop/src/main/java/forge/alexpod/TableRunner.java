@@ -20,17 +20,17 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import forge.ai.PodPlan;
-import forge.alexpod.PodSchedule.PodGame;
+import forge.ai.DeckStrat;
+import forge.alexpod.TableSchedule.TableGame;
 import forge.game.TableRules;
 
 /**
- * Plays a run of Commander games on several {@link PodWorker} processes and keeps its results; alex-pod/sim.sh starts it.
+ * Plays a run of Commander games on several {@link TableWorker} processes and keeps its results; alex-pod/sim.sh starts it.
  * <p>
  * A run is a folder with its settings and one line per game. Running it again continues where it stopped, but only with
  * the same settings and code: results of different rules must never end up in one win rate.
  */
-public final class PodRunner {
+public final class TableRunner {
     /** Loading all cards takes some 15 s; far longer means that the worker is stuck. */
     private static final int START_SECONDS = 180;
 
@@ -38,27 +38,27 @@ public final class PodRunner {
     private final Path podDir;
     private final Path runDir;
     private final Path resultsFile;
-    private final Map<Integer, PodResult> results = new TreeMap<>();
-    private final PodSchedule schedule;
+    private final Map<Integer, TableResult> results = new TreeMap<>();
+    private final TableSchedule schedule;
     private final int games;
     private final int gameSeconds;
     private final long stopAt;
     private final TableRules rules;
-    private final PodStyles styles;
-    private final String plans;
+    private final TableStyles styles;
+    private final String strats;
     private int next;
 
-    private PodRunner(final Path podDir, final Map<String, String> options) throws IOException {
+    private TableRunner(final Path podDir, final Map<String, String> options) throws IOException {
         this.podDir = podDir;
         this.options = options;
         final List<String> decks = options.containsKey("decks") ? List.of(options.get("decks").split(","))
                 : allDecks(podDir.resolve("decks"));
         final long seed = Long.parseLong(options.getOrDefault("seed", "1"));
-        schedule = new PodSchedule(decks, seed);
+        schedule = new TableSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
         rules = TableRules.parse(options.getOrDefault("rules", "none"));
-        styles = PodStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
-        plans = plansOf(options.getOrDefault("plans", "none"), decks);
+        styles = TableStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
+        strats = stratsOf(options.getOrDefault("strats", "none"), decks);
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
         stopAt = options.containsKey("minutes")
                 ? System.nanoTime() + TimeUnit.MINUTES.toNanos(Long.parseLong(options.get("minutes"))) : Long.MAX_VALUE;
@@ -66,7 +66,7 @@ public final class PodRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\nplans=" + plans + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\nplans=" + strats + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -78,7 +78,7 @@ public final class PodRunner {
             readResults(resultsFile).forEach(r -> results.put(r.number(), r));
         } else {
             Files.writeString(settingsFile, settings);
-            Files.writeString(resultsFile, PodResult.HEADER + "\n");
+            Files.writeString(resultsFile, TableResult.HEADER + "\n");
         }
     }
 
@@ -97,22 +97,22 @@ public final class PodRunner {
             throw new IllegalArgumentException("Give the run a name=... of letters, digits, dots and dashes");
         }
         switch (args[0]) {
-        case "run" -> new PodRunner(podDir, options).run();
+        case "run" -> new TableRunner(podDir, options).run();
         case "report" -> report(podDir.resolve("results").resolve(name));
-        case "log" -> new PodRunner(podDir, options).log(Integer.parseInt(options.get("game")));
+        case "log" -> new TableRunner(podDir, options).log(Integer.parseInt(options.get("game")));
         default -> throw new IllegalArgumentException("Unknown command " + args[0]);
         }
     }
 
-    /** "none", "all" (every deck that has a plan) or some of the decks. */
-    static String plansOf(final String text, final List<String> decks) {
+    /** "none", "all" (every deck that has a strat) or some of the decks. */
+    static String stratsOf(final String text, final List<String> decks) {
         if (text.equals("none")) {
             return text;
         }
-        final List<String> asked = text.equals("all") ? decks.stream().filter(PodPlan::exists).toList() : List.of(text.split(","));
+        final List<String> asked = text.equals("all") ? decks.stream().filter(DeckStrat::exists).toList() : List.of(text.split(","));
         for (final String deck : asked) {
-            if (!decks.contains(deck) || !PodPlan.exists(deck)) {
-                throw new IllegalArgumentException("No plan for " + deck + " in this run");
+            if (!decks.contains(deck) || !DeckStrat.exists(deck)) {
+                throw new IllegalArgumentException("No strat for " + deck + " in this run");
             }
         }
         return asked.isEmpty() ? "none" : String.join(",", asked.stream().sorted().toList());
@@ -125,13 +125,13 @@ public final class PodRunner {
         }
     }
 
-    private static List<PodResult> readResults(final Path file) throws IOException {
-        return Files.readAllLines(file).stream().skip(1).filter(l -> !l.isBlank()).map(PodResult::parse).toList();
+    private static List<TableResult> readResults(final Path file) throws IOException {
+        return Files.readAllLines(file).stream().skip(1).filter(l -> !l.isBlank()).map(TableResult::parse).toList();
     }
 
     private static void report(final Path runDir) throws IOException {
         System.out.println(Files.readString(runDir.resolve("settings.txt")));
-        System.out.println(PodReport.of(readResults(runDir.resolve("results.tsv"))));
+        System.out.println(TableReport.of(readResults(runDir.resolve("results.tsv"))));
     }
 
     private void run() throws Exception {
@@ -151,7 +151,7 @@ public final class PodRunner {
                         failures.add(e);
                     }
                 }
-            }, "pod-" + i);
+            }, "table-" + i);
             t.start();
             threads.add(t);
         }
@@ -171,14 +171,14 @@ public final class PodRunner {
      * The next game to play, or null. When time is up no new games start, but those under way are played to the end:
      * dropping them would drop long games more often than short ones, and favour the fast decks.
      */
-    private synchronized PodGame nextGame() {
+    private synchronized TableGame nextGame() {
         while (results.containsKey(next)) {
             next++;
         }
         return next >= games || System.nanoTime() > stopAt ? null : schedule.game(next++);
     }
 
-    private synchronized void record(final PodResult r) throws IOException {
+    private synchronized void record(final TableResult r) throws IOException {
         results.put(r.number(), r);
         Files.writeString(resultsFile, r.toLine() + "\n", StandardOpenOption.APPEND);
         System.out.printf("game %d (%s): %s %s, %d rounds (%d turns), %d s%n", r.number(), String.join(", ", r.seats()),
@@ -188,13 +188,13 @@ public final class PodRunner {
     private void playGames(final int id) throws IOException, InterruptedException {
         Worker worker = null;
         try {
-            for (PodGame g = nextGame(); g != null; g = nextGame()) {
+            for (TableGame g = nextGame(); g != null; g = nextGame()) {
                 if (worker == null) {
                     worker = new Worker(id);
                 }
-                final PodResult r = worker.play(g, "yes".equals(options.get("logs")) ? logFile(g.number()) : null);
+                final TableResult r = worker.play(g, "yes".equals(options.get("logs")) ? logFile(g.number()) : null);
                 record(r);
-                if (r.end() == PodResult.End.UNFINISHED || r.end() == PodResult.End.CRASHED) {
+                if (r.end() == TableResult.End.UNFINISHED || r.end() == TableResult.End.CRASHED) {
                     worker.kill(); // whatever state it is in, don't let the next game inherit it
                     worker = null;
                 }
@@ -215,9 +215,9 @@ public final class PodRunner {
         final Path file = logFile(number);
         final Worker worker = new Worker(99);
         try {
-            final PodResult r = worker.play(schedule.game(number), file);
+            final TableResult r = worker.play(schedule.game(number), file);
             System.out.println(r.toLine());
-            final PodResult first = results.get(number);
+            final TableResult first = results.get(number);
             if (first != null && (first.end() != r.end() || !first.winner().equals(r.winner()) || first.turns() != r.turns())) {
                 System.out.println("NOTE: this is not how the game went in the run: " + first.toLine());
             }
@@ -240,7 +240,7 @@ public final class PodRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString(), plans));
+                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString(), strats));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }
@@ -259,13 +259,13 @@ public final class PodRunner {
             reader.setDaemon(true);
             reader.start();
             final String ready = answers.poll(START_SECONDS, TimeUnit.SECONDS);
-            if (!PodWorker.READY.equals(ready)) {
+            if (!TableWorker.READY.equals(ready)) {
                 kill();
                 throw new IOException("A worker did not start; see " + log);
             }
         }
 
-        PodResult play(final PodGame g, final Path log) throws InterruptedException {
+        TableResult play(final TableGame g, final Path log) throws InterruptedException {
             final long start = System.nanoTime();
             String answer = GONE;
             try {
@@ -277,10 +277,10 @@ public final class PodRunner {
                 // the process is gone
             }
             if (answer != null && !answer.equals(GONE)) {
-                return PodResult.parse(answer);
+                return TableResult.parse(answer);
             }
-            return new PodResult(g.number(), g.seed(), g.seats(),
-                    answer == null ? PodResult.End.UNFINISHED : PodResult.End.CRASHED, "", 0, 0,
+            return new TableResult(g.number(), g.seed(), g.seats(),
+                    answer == null ? TableResult.End.UNFINISHED : TableResult.End.CRASHED, "", 0, 0,
                     (System.nanoTime() - start) / 1_000_000, 0);
         }
 

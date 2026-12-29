@@ -1261,15 +1261,15 @@ public class AiAttackController {
     }
 
     /** Whether the pod's table rules allow this knockout, and which of the attackers it can do without. */
-    private boolean podAllowsKnockout(final Combat combat, final List<Card> spare) {
+    private boolean tableAllowsKnockout(final Combat combat, final List<Card> spare) {
         if (ai.getOpponents().size() < 2) {
             return true;
         }
-        if (!PodAttackRules.rules(ai).safeKnockouts()) {
+        if (!TableAttackRules.rules(ai).safeKnockouts()) {
             return true;
         }
         final List<Card> all = this.attackers;
-        final List<Card> needed = PodAttackRules.fewestNeeded(all, some -> {
+        final List<Card> needed = TableAttackRules.fewestNeeded(all, some -> {
             this.attackers = some;
             return doAssault();
         });
@@ -1278,7 +1278,7 @@ public class AiAttackController {
         attacking.addAll(needed);
         final PlayerCollection survivors = survivors();
         survivors.remove(defendingOpponent);
-        if (!PodAttackRules.isWorthTheRisk(ai, survivors, attacking)) {
+        if (!TableAttackRules.isWorthTheRisk(ai, survivors, attacking)) {
             return false;
         }
         spare.addAll(all);
@@ -1402,7 +1402,7 @@ public class AiAttackController {
 
             // TODO ideally requirements and attackMax are calculated first. so AI knows which attackers can't contribute
             final List<Card> spare = new ArrayList<>();
-            final boolean bAssault = doAssault() && podAllowsKnockout(combat, spare);
+            final boolean bAssault = doAssault() && tableAllowsKnockout(combat, spare);
 
             // Determine who will be attacked
             GameEntity defender = chooseDefender(combat, bAssault);
@@ -2118,9 +2118,9 @@ public class AiAttackController {
     private final boolean shouldAttack(final Card attacker, final List<Card> defenders, final Combat combat, final GameEntity defender,
                                        final boolean exaltedStrategy) {
         AITimeoutTracker.check();
-        final Boolean planned = PodPlan.ask(ai, plan -> plan.attacks(ai, attacker, defender, combat), null);
-        if (planned != null) {
-            return planned;
+        final Boolean decided = DeckStrat.ask(ai, strat -> strat.attacks(ai, attacker, defender, combat), null);
+        if (decided != null) {
+            return decided;
         }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?
         if (holdsBackForTapAbility(attacker)) {

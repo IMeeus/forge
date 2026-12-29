@@ -2,7 +2,7 @@
 
 Make the others fight each other, draw cards from it, and strike when one opponent is left.
 
-This page says how the deck should be played. Change it freely; the code (`PodPlanNelly.java`) is written from it.
+This page says how the deck should be played. Change it freely; the code (`NellyStrat.java`) is written from it.
 Whatever is not on this page, Forge decides.
 
 ## Goading
