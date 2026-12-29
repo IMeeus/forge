@@ -7,7 +7,8 @@ import java.util.List;
  * The house rules of Alex's Commander pod. Every rule is off unless asked for, and then holds for every AI player.
  *
  * @param mulligan        redraw seven cards for free until the hand has three lands, then keep it whatever else is in it
- * @param safeKnockouts   knock out a player with as few attackers as it takes, and not if the attacker would then die
+ * @param safeKnockouts   knock out a player with as few attackers as it takes, and not if a survivor could then kill the attacker;
+ *                        the other attackers may go to the next opponent
  */
 public record TableRules(boolean mulligan, boolean safeKnockouts) {
     public static final TableRules NONE = new TableRules(false, false);

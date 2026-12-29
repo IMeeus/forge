@@ -37,19 +37,17 @@ final class PodAttackRules {
     }
 
     /**
-     * Whether to knock out target with these attackers: not if one of the players left could then kill the attacker next
+     * Whether to knock out a player with these attackers: not if one of the survivors could then kill the attacker next
      * turn, except when the attacker would die next turn even with everyone at home.
      */
-    static boolean isWorthTheRisk(final Player ai, final Player target, final List<Card> attackers) {
+    static boolean isWorthTheRisk(final Player ai, final List<Player> survivors, final List<Card> attackers) {
         final CardCollection tapped = new CardCollection();
         for (final Card c : attackers) {
             if (!c.hasKeyword(Keyword.VIGILANCE)) {
                 tapped.add(c);
             }
         }
-        final List<Player> left = new ArrayList<>(ai.getOpponents());
-        left.remove(target);
-        return !diesNextTurn(ai, left, tapped) || diesNextTurn(ai, ai.getOpponents(), null);
+        return !diesNextTurn(ai, survivors, tapped) || diesNextTurn(ai, ai.getOpponents(), null);
     }
 
     /** Whether any of these players could kill the AI on their own; they are not expected to work together. */

@@ -838,7 +838,7 @@ public class AiAttackController {
             }
         }
         // reduce the search space
-        final List<Card> opponentsAttackers = CardLists.filter(ai.getOpponents().getCreaturesInPlay(), c -> {
+        final List<Card> opponentsAttackers = CardLists.filter(survivors().getCreaturesInPlay(), c -> {
             if (c.hasSVar("EndOfTurnLeavePlay")) {
                 return false;
             }
@@ -869,7 +869,7 @@ public class AiAttackController {
             int thresholdMod = 0;
             int lastAcceptableBaselineLife = 0;
             if (pilotsNonAggroDeck) {
-                lastAcceptableBaselineLife = ComputerUtil.predictNextCombatsRemainingLife(ai, playAggro, pilotsNonAggroDeck, 0, notNeededAsBlockers);
+                lastAcceptableBaselineLife = ComputerUtil.predictNextCombatsRemainingLife(ai, playAggro, pilotsNonAggroDeck, 0, notNeededAsBlockers, survivors());
                 if (!ai.isCardInPlay("Laboratory Maniac")) {
                     // AI is getting milled out
                     thresholdMod += 3 - Math.min(ai.getCardsIn(ZoneType.Library).size(), 3);
@@ -982,7 +982,7 @@ public class AiAttackController {
     private int remainingLifeWithout(final CardCollection excludedBlockers, final boolean serious, final boolean checkDiff, final long deadline) {
         final Object limit = AITimeoutTracker.arm(deadline, false);
         try {
-            return ComputerUtil.predictNextCombatsRemainingLife(ai, serious, checkDiff, 0, excludedBlockers);
+            return ComputerUtil.predictNextCombatsRemainingLife(ai, serious, checkDiff, 0, excludedBlockers, survivors());
         } catch (AITimeoutTracker.Expired e) {
             return Integer.MIN_VALUE;
         } finally {
@@ -1261,7 +1261,7 @@ public class AiAttackController {
     }
 
     /** Whether the pod's table rules allow this knockout, and which of the attackers it can do without. */
-    private boolean podAllowsKnockout(final List<Card> stayHome) {
+    private boolean podAllowsKnockout(final Combat combat, final List<Card> spare) {
         if (ai.getOpponents().size() < 2) {
             return true;
         }
@@ -1274,12 +1274,23 @@ public class AiAttackController {
             return doAssault();
         });
         this.attackers = all;
-        if (!PodAttackRules.isWorthTheRisk(ai, defendingOpponent, needed)) {
+        final List<Card> attacking = new ArrayList<>(combat.getAttackers());
+        attacking.addAll(needed);
+        final PlayerCollection survivors = survivors();
+        survivors.remove(defendingOpponent);
+        if (!PodAttackRules.isWorthTheRisk(ai, survivors, attacking)) {
             return false;
         }
-        stayHome.addAll(all);
-        stayHome.removeAll(needed);
+        spare.addAll(all);
+        spare.removeAll(needed);
         return true;
+    }
+
+    /** The opponents that this attack does not already knock out. */
+    private PlayerCollection survivors() {
+        final PlayerCollection survivors = ai.getOpponents();
+        survivors.removeAll(knockedOut);
+        return survivors;
     }
 
     private GameEntity chooseDefender(final Combat c, final boolean bAssault) {
@@ -1333,6 +1344,8 @@ public class AiAttackController {
     private List<Card> left = List.of();
     // creatures an earlier pass found are not needed to block
     private List<Card> cleared;
+    // opponents knocked out by this attack with creatures to spare; shared by all its passes
+    private List<Player> knockedOut = new ArrayList<>();
 
     /**
      * <p>
@@ -1346,17 +1359,24 @@ public class AiAttackController {
         final PlayerCollection others = ai.getOpponents();
         others.remove(defendingOpponent);
         List<Card> free = left;
+        // what a knockout can do without has not been checked for blockers yet
+        boolean checked = knockedOut.isEmpty();
         // creatures that stayed home rather than attack the preferred opponent are offered to the other opponents in threat order
         // TODO consider politics if sparing them might be better
         while (!free.isEmpty() && !others.isEmpty()) {
             final Player next = choosePreferredDefenderPlayer(ai, true, others);
             others.remove(next);
             final AiAttackController pass = new AiAttackController(ai, next, free, nextTurn, combat);
+            pass.knockedOut = knockedOut;
+            if (!checked) {
+                pass.cleared = null;
+            }
             if (pass.attackers.isEmpty()) {
                 continue;
             }
             pass.declareAttackersOn(combat);
             free = pass.left;
+            checked = !knockedOut.contains(pass.defendingOpponent);
         }
         return aggression;
     }
@@ -1381,8 +1401,8 @@ public class AiAttackController {
             }
 
             // TODO ideally requirements and attackMax are calculated first. so AI knows which attackers can't contribute
-            final List<Card> stayHome = new ArrayList<>();
-            final boolean bAssault = doAssault() && podAllowsKnockout(stayHome);
+            final List<Card> spare = new ArrayList<>();
+            final boolean bAssault = doAssault() && podAllowsKnockout(combat, spare);
 
             // Determine who will be attacked
             GameEntity defender = chooseDefender(combat, bAssault);
@@ -1562,7 +1582,7 @@ public class AiAttackController {
                 if (LOG_AI_ATTACKS)
                     System.out.println("Assault");
                 List<Card> ordered = new ArrayList<>(attackersLeft);
-                ordered.removeAll(stayHome);
+                ordered.removeAll(spare);
                 CardLists.sortByPowerDesc(ordered);
                 for (Card attacker : ordered) {
                     if (attackMax != null && combat.getAttackers().size() >= attackMax)
@@ -1572,6 +1592,10 @@ public class AiAttackController {
                     if (canAttackWrapper(attacker, defender) && isEffectiveAttacker(ai, attacker, combat, defender)) {
                         combat.addAttacker(attacker, defender);
                     }
+                }
+                if (!spare.isEmpty()) {
+                    left = spare;
+                    knockedOut.add(defendingOpponent);
                 }
                 // no more creatures to attack
                 return aiAggression;

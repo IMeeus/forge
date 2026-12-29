@@ -39,10 +39,21 @@ public class PodAttackRulesTest extends AITest {
         }
     }
 
-    private List<Card> attackersOfWeak() {
+    private Combat attack() {
         final Combat combat = new Combat(ai);
         ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, combat);
-        return combat.getAttackersOf(weak);
+        return combat;
+    }
+
+    private List<Card> attackersOfWeak() {
+        return attack().getAttackersOf(weak);
+    }
+
+    /** Tapped creatures can't block this attack, but can strike back next turn. */
+    private void tapCreatures(final Player p) {
+        for (final Card c : p.getCreaturesInPlay()) {
+            c.setTapped(true);
+        }
     }
 
     @Test
@@ -55,6 +66,43 @@ public class PodAttackRulesTest extends AITest {
     public void safeKnockoutUsesAsFewAsNeeded() {
         table(SAFE, 20, 4, 4, 0);
         Assert.assertEquals(attackersOfWeak().size(), 2);
+    }
+
+    @Test
+    public void spareAttackersGoToTheNextOpponent() {
+        table(SAFE, 20, 4, 4, 0);
+        final Combat combat = attack();
+        Assert.assertEquals(combat.getAttackersOf(weak).size(), 2);
+        Assert.assertEquals(combat.getAttackersOf(other).size(), 2);
+    }
+
+    @Test
+    public void spareAttackersNeededAsBlockersStayHome() {
+        table(SAFE, 2, 4, 5, 2);
+        tapCreatures(other);
+        final Combat combat = attack();
+        Assert.assertEquals(combat.getAttackersOf(weak).size(), 2);
+        Assert.assertEquals(combat.getAttackersOf(other).size(), 1, "two have to stop the two bears");
+    }
+
+    @Test
+    public void creaturesOfTheKnockedOutPlayerNeedNoBlockers() {
+        table(SAFE, 2, 4, 4, 0);
+        bears(weak, 2);
+        tapCreatures(weak);
+        final Combat combat = attack();
+        Assert.assertEquals(combat.getAttackersOf(weak).size(), 2);
+        Assert.assertEquals(combat.getAttackersOf(other).size(), 2);
+    }
+
+    @Test
+    public void oneAttackCanKnockOutEveryone() {
+        table(SAFE, 2, 4, 4, 2);
+        other.setLife(4, null);
+        tapCreatures(other);
+        final Combat combat = attack();
+        Assert.assertEquals(combat.getAttackersOf(weak).size(), 2);
+        Assert.assertEquals(combat.getAttackersOf(other).size(), 2);
     }
 
     @Test
