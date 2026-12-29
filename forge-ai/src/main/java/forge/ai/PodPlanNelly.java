@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import forge.game.GameEntity;
+import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollectionView;
@@ -37,6 +38,10 @@ final class PodPlanNelly extends PodPlan {
     protected Advice judge(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
         final boolean oneLeft = ai.getOpponents().size() < 2;
+        if (sa.isSpell() && name.equals(NELLY)) { // rule 2
+            final PhaseHandler ph = ai.getGame().getPhaseHandler();
+            return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty() ? Advice.PLAY : Advice.NONE;
+        }
         if (sa.isSpell() && TRICKS.contains(name)) {
             return judgeTrick(ai, sa, name, oneLeft);
         }
@@ -121,6 +126,9 @@ final class PodPlanNelly extends PodPlan {
             if (target == null) {
                 target = hardestHitter(CardLists.filter(opposingCreatures(ai), sa::canTarget));
             }
+            if (target == null) { // she has to suspect something: our least valuable creature
+                target = ComputerUtilCard.getWorstCreatureAI(CardLists.filter(ai.getCreaturesInPlay(), sa::canTarget));
+            }
         } else if (name.equals("Duelist's Heritage") && combat != null) {
             target = hardestHitter(CardLists.filter(combat.getAttackers(), c -> sa.canTarget(c)
                     && !ai.equals(combat.getDefenderPlayerByAttacker(c))));
@@ -152,8 +160,8 @@ final class PodPlanNelly extends PodPlan {
         final PhaseHandler ph = ai.getGame().getPhaseHandler();
         final Combat combat = ai.getGame().getCombat();
         if (!ai.getGame().getStack().isEmpty()) {
-            // Forge's own judgement of a damage spell that is aimed at us
-            return name.equals("Deflecting Palm") ? Advice.NONE : Advice.HOLD;
+            // Forge judges whether the damage is aimed at us
+            return name.equals("Deflecting Palm") && damageOnStack(ai) >= Math.min(5, ai.getLife()) ? Advice.NONE : Advice.HOLD;
         }
         if (ph.isPlayerTurn(ai) || combat == null || !ph.is(PhaseType.COMBAT_DECLARE_BLOCKERS) || castThisTurn(ai, TRICKS)) {
             return Advice.HOLD;
@@ -176,6 +184,11 @@ final class PodPlanNelly extends PodPlan {
             default -> lethal && !ai.getCreaturesInPlay().isEmpty() || total >= 5 && likesDamage(ai.getCreaturesInPlay()) != null;
         };
         return worthIt ? Advice.PLAY : Advice.HOLD;
+    }
+
+    private static int damageOnStack(final Player ai) {
+        final SpellAbility top = ai.getGame().getStack().peekAbility();
+        return top.hasParam("NumDmg") ? AbilityUtils.calculateAmount(top.getHostCard(), top.getParam("NumDmg"), top) : 0;
     }
 
     private static int hit(final Card attacker, final Player ai, final Combat combat) {

@@ -149,6 +149,35 @@ public class PodPlanNellyTest extends AITest {
     }
 
     @Test
+    public void rule7OurLeastCreatureWhenOpponentsHaveNone() {
+        table();
+        final Card nelly = creature("Nelly Borca, Impulsive Accuser", ai);
+        final Card bear = creature("Runeclaw Bear", ai);
+        Assert.assertEquals(suspectedBy(nelly), bear);
+    }
+
+    @Test
+    public void rule2NellyIsCastBeforeCombat() {
+        table();
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        final SpellAbility nelly = spell("Nelly Borca, Impulsive Accuser");
+        Assert.assertEquals(plan.judge(ai, nelly), PodPlan.Advice.PLAY);
+        Assert.assertTrue(plan.priority(ai, nelly) > plan.priority(ai, spell("Shiny Impetus")));
+    }
+
+    @Test
+    public void rule8PalmIsNotSpentOnASmallSpell() {
+        table();
+        for (final String burn : List.of("Shock", "Lava Axe")) {
+            final SpellAbility sa = addCardToZone(burn, first, ZoneType.Hand).getFirstSpellAbility();
+            sa.setActivatingPlayer(first);
+            sa.getTargets().add(ai);
+            game.getStack().addAndUnfreeze(sa);
+            Assert.assertEquals(judge("Deflecting Palm"), burn.equals("Shock") ? PodPlan.Advice.HOLD : PodPlan.Advice.NONE, burn);
+        }
+    }
+
+    @Test
     public void rule8TricksWaitForAnAttackOnUs() {
         for (final String card : List.of("Deflecting Palm", "Comeuppance", "Take the Bait", "Selfless Squire", "Gideon's Sacrifice")) {
             table();
