@@ -255,4 +255,55 @@ public class PodPlanTevalTest extends AITest {
         final List<String> targets = sa.getSubAbility().getTargets().getTargetCards().stream().map(Card::getName).sorted().toList();
         Assert.assertEquals(targets, List.of(JARAD, "Lord of Extinction"));
     }
+
+    @Test
+    public void rule14DigSpellsArePlayedUntilTheLibraryIsSmall() {
+        for (final String card : List.of("Grisly Salvage", "Forbidden Alchemy", "Stitcher's Supplier")) {
+            Assert.assertEquals(judge(card), PodPlan.Advice.PLAY, card);
+        }
+        for (final Card c : ai.getCardsIn(ZoneType.Library).subList(0, 15)) {
+            ai.getZone(ZoneType.Library).remove(c);
+        }
+        Assert.assertEquals(judge("Grisly Salvage"), PodPlan.Advice.NONE);
+    }
+
+    @Test
+    public void rule15SkullProphetMillsBeforeOurTurn() {
+        final SpellAbility mill = ability(creature("Skull Prophet", ai), ApiType.Mill);
+        Assert.assertEquals(plan.judge(ai, mill), PodPlan.Advice.HOLD);
+        game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, first);
+        Assert.assertEquals(plan.judge(ai, mill), PodPlan.Advice.PLAY);
+    }
+
+    @Test
+    public void rule16TakesTheMissingHalf() {
+        final SpellAbility salvage = addCardToZone("Grisly Salvage", ai, ZoneType.Hand).getFirstSpellAbility();
+        salvage.setActivatingPlayer(ai);
+        inGraveyard(ai, "Avenger of Zendikar", JARAD, "Lord of Extinction");
+        final CardCollection found = new CardCollection(ai.getCardsIn(ZoneType.Graveyard));
+        Assert.assertNull(plan.choose(ai, salvage, found), "lands come first");
+        addCards("Forest", 4, ai);
+        Assert.assertNotNull(plan.choose(ai, salvage, found));
+        final Card lord = addCardToZone("Lord of Extinction", ai, ZoneType.Hand);
+        Assert.assertEquals(((Card) plan.choose(ai, salvage, found)).getName(), JARAD);
+        ai.getZone(ZoneType.Hand).remove(lord);
+        creature(JARAD, ai);
+        Assert.assertEquals(((Card) plan.choose(ai, salvage, found)).getName(), "Lord of Extinction");
+    }
+
+    @Test
+    public void rule17FetchesTheMissingHalf() {
+        creature(JARAD, ai);
+        inGraveyard(ai, "Lord of Extinction", "Avenger of Zendikar");
+        final SpellAbility back = ability(addCard("Phyrexian Reclamation", ai), ApiType.ChangeZone);
+        Assert.assertEquals(plan.judge(ai, back), PodPlan.Advice.PLAY);
+        Assert.assertEquals(back.getTargets().getFirstTargetedCard().getName(), "Lord of Extinction");
+        final SpellAbility channel = ability(addCardToZone("Shigeki, Jukai Visionary", ai, ZoneType.Hand), ApiType.ChangeZone);
+        Assert.assertEquals(plan.judge(ai, channel), PodPlan.Advice.PLAY);
+        Assert.assertEquals(channel.getXManaCostPaid(), Integer.valueOf(1));
+        final SpellAbility conduit = ability(addCard("Conduit of Worlds", ai), ApiType.Play);
+        Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.NONE, "five mana needed");
+        addCards("Forest", 5, ai);
+        Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.PLAY);
+    }
 }

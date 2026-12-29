@@ -1846,6 +1846,10 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
+        final GameEntity planned = PodPlan.ask(player, plan -> plan.choose(player, sa, fetchList), null);
+        if (planned != null) {
+            return (Card) planned;
+        }
         return brains.chooseCardToHiddenOriginChangeZone(destination, origin, sa, fetchList, player, decider);
     }
 

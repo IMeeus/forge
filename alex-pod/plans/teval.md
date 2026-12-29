@@ -17,7 +17,7 @@ Whatever is not on this page, Forge decides.
 
 ## The graveyard
 
-5. When a spell with delve exiles cards, take them in this order: used-up spells and artifacts; lands, except the last two; small creatures; then the last two lands and cards that can be used from the graveyard (Life from the Loam, Drownyard Temple, Reassembling Skeleton, Gravecrawler, Woe Strider, Wonder, cards with flashback); good creatures last.
+5. When a spell with delve exiles cards, take them in this order: used-up spells and artifacts; lands, except the last two; small creatures; then the last two lands and cards that can be used from the graveyard (Life from the Loam, Drownyard Temple, Reassembling Skeleton, Gravecrawler, Woe Strider, Wonder, cards with flashback); good creatures; Jarad and the giants last.
 6. Getting Jarad back costs a Swamp and a Forest: only with eight or more lands.
 7. Victimize never sacrifices Teval: keep it until we have another creature.
 
@@ -32,8 +32,17 @@ Whatever is not on this page, Forge decides.
 Jarad sacrifices Lord of Extinction or Consuming Aberration, and every opponent loses life equal to its power.
 
 11. Work towards it: with one half in play or in hand, get the other half back from the graveyard before anything else (Meren, Timeless Witness, Memorial to Folly). With both halves in the graveyard, Victimize returns the pair. With one half in play, cast the other first.
-12. With a giant in play, Jarad may come back for a Swamp and a Forest from six lands on.
+, Jarad may come back for a Swamp and a Forest from six lands on.
 13. Jarad sacrifices a creature when:
     - it kills at least one opponent. He takes the smallest creature that is big enough, and Teval only if nothing else will do;
     - or a giant takes at least half the life of every opponent;
     - or a giant with 10 or more power is about to be removed.
+
+## Digging
+
+The deck has no tutors, so it finds the combo by turning over as many cards as it can. All of this stops when our library is down to 15 cards.
+
+14. Cast Grisly Salvage, Grapple with the Past, Forbidden Alchemy, Satyr Wayfinder, Stitcher's Supplier and Welcome the Dead in our own main phase as soon as there is mana for them, after Teval and the combo.
+15. Use Skull Prophet, Shigeki and Tasigur to turn over cards at the end of the turn before ours, with the mana that is left.
+16. When such a card lets us keep one: take the half of the combo we miss, or either half if we have none and at least four lands.
+17. Phyrexian Reclamation, Nyx Weaver, Shigeki's channel and Conduit of Worlds fetch the missing half too. Conduit only when we can pay for the card.

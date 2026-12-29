@@ -14,6 +14,8 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -373,6 +375,12 @@ public abstract class PumpAiBase extends SpellAbilityAi {
     protected CardCollection getPumpCreatures(final Player ai, final SpellAbility sa, final int defense, final int attack,
             final List<String> keywords, final boolean immediately) {
         CardCollection list = CardLists.getTargetableCards(ai.getCreaturesInPlay(), sa);
+        if (list.size() > 12) {
+            // Every candidate below costs a whole predicted attack: with dozens of tokens that takes many minutes.
+            final Set<String> seen = new HashSet<>();
+            ComputerUtilCard.sortByEvaluateCreature(list);
+            list = CardLists.filter(list, c -> seen.size() < 8 && seen.add(c.getName() + c.getNetPower() + "/" + c.getNetToughness() + c.isTapped()));
+        }
         list = CardLists.filter(list, c -> ComputerUtilCard.shouldPumpCard(ai, sa, c, defense, attack, keywords, immediately));
         return list;
     }

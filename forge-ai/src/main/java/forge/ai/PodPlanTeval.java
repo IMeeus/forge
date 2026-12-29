@@ -26,6 +26,12 @@ final class PodPlanTeval extends PodPlan {
     private static final Set<String> USEFUL_IN_GRAVEYARD = Set.of("Life from the Loam", "Drownyard Temple",
             "Reassembling Skeleton", "Gravecrawler", "Woe Strider", "Wonder");
     private static final Set<String> GIANTS = Set.of("Lord of Extinction", "Consuming Aberration");
+    private static final Set<String> DIG_SPELLS = Set.of("Grisly Salvage", "Grapple with the Past", "Forbidden Alchemy",
+            "Satyr Wayfinder", "Stitcher's Supplier", "Welcome the Dead");
+    private static final Set<String> DIG_ABILITIES = Set.of("Skull Prophet", "Shigeki, Jukai Visionary", "Tasigur, the Golden Fang");
+    private static final Set<String> FETCHERS = Set.of("Memorial to Folly", "Phyrexian Reclamation", "Nyx Weaver",
+            "Shigeki, Jukai Visionary", "Conduit of Worlds");
+    private static final int LIBRARY_TO_KEEP = 15;
     /** About what Forge gives a 4/4 flyer. */
     private static final int GOOD_CREATURE = 320;
     private static final int SMALL_CREATURE = 200;
@@ -39,11 +45,7 @@ final class PodPlanTeval extends PodPlan {
         }
         final String name = sa.getHostCard().getName();
         if (!sa.isSpell()) {
-            if (name.equals("Memorial to Folly") && sa.getApi() == ApiType.ChangeZone) {
-                final Card half = missingHalf(ai, sa);
-                return half == null ? Advice.NONE : playOn(sa, half);
-            }
-            return name.equals(JARAD) ? judgeJarad(ai, sa) : Advice.NONE;
+            return name.equals(JARAD) ? judgeJarad(ai, sa) : judgeAbility(ai, sa, name);
         }
         return switch (name) {
         case TEVAL -> isOwnMain(ai) ? Advice.PLAY : Advice.NONE; // rule 1
@@ -55,7 +57,7 @@ final class PodPlanTeval extends PodPlan {
         }
         case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 ? Advice.NONE : Advice.HOLD; // rule 10
         case "Consuming Aberration" -> ai.getOpponents().getCardsIn(ZoneType.Graveyard).size() >= 5 ? Advice.NONE : Advice.HOLD;
-        default -> Advice.NONE;
+        default -> DIG_SPELLS.contains(name) && isOwnMain(ai) && canDig(ai) ? Advice.PLAY : Advice.NONE; // rule 14
         };
     }
 
@@ -71,6 +73,51 @@ final class PodPlanTeval extends PodPlan {
             final int theirs = worth(o.getCardsIn(ZoneType.Graveyard));
             return after > theirs && gain > theirs - worth(o.getCreaturesInPlay());
         });
+    }
+
+    private static boolean canDig(final Player ai) {
+        return ai.getCardsIn(ZoneType.Library).size() > LIBRARY_TO_KEEP;
+    }
+
+    /** Rules 11, 15 and 17. */
+    private static Advice judgeAbility(final Player ai, final SpellAbility sa, final String name) {
+        if (FETCHERS.contains(name) && sa.usesTargeting() && ai.getGame().getStack().isEmpty()) {
+            final Card half = missingHalf(ai, sa);
+            if (half != null && (!name.equals("Conduit of Worlds") || ComputerUtilMana.getAvailableManaEstimate(ai) >= half.getCMC())) {
+                if (sa.costHasManaX()) {
+                    sa.setXManaCostPaid(1);
+                }
+                return playOn(sa, half);
+            }
+        }
+        if (DIG_ABILITIES.contains(name) && (sa.getApi() == ApiType.Mill || sa.getApi() == ApiType.Dig)) {
+            final PhaseHandler ph = ai.getGame().getPhaseHandler();
+            return ph.is(PhaseType.END_OF_TURN) && ph.isPlayerNextTurn(ai) && canDig(ai) ? Advice.PLAY : Advice.HOLD;
+        }
+        return Advice.NONE;
+    }
+
+    /** Rule 16. */
+    @Override
+    protected GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        if (!DIG_SPELLS.contains(sa.getHostCard().getName()) || sa.getApi() == ApiType.Discard) {
+            return null;
+        }
+        final Collection<Card> have = inPlayOrHand(ai);
+        final List<Card> cards = options.stream().filter(Card.class::isInstance).map(Card.class::cast).toList();
+        final boolean jarad = best(have, Set.of(JARAD)) != null;
+        final boolean giant = best(have, GIANTS) != null;
+        if (jarad && giant || !jarad && !giant && ai.getLandsInPlay().size() < 4) {
+            return null;
+        }
+        final Card aGiant = jarad || !giant ? best(cards, GIANTS) : null;
+        return aGiant != null || jarad ? aGiant : best(cards, Set.of(JARAD));
+    }
+
+    private static Collection<Card> inPlayOrHand(final Player ai) {
+        final Collection<Card> have = new ArrayList<>(ai.getCreaturesInPlay());
+        have.addAll(ai.getCardsIn(ZoneType.Hand));
+        return have;
     }
 
     /** Rules 7 and 11. */
@@ -97,8 +144,7 @@ final class PodPlanTeval extends PodPlan {
 
     /** The half of the combo that is in our graveyard while we have the other half; null if there is none. */
     private static Card missingHalf(final Player ai, final SpellAbility sa) {
-        final Collection<Card> have = new ArrayList<>(ai.getCreaturesInPlay());
-        have.addAll(ai.getCardsIn(ZoneType.Hand));
+        final Collection<Card> have = inPlayOrHand(ai);
         final List<Card> graveyard = CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget);
         final boolean jarad = best(have, Set.of(JARAD)) != null;
         final boolean giant = best(have, GIANTS) != null;
@@ -189,6 +235,9 @@ final class PodPlanTeval extends PodPlan {
     }
 
     private static int keepRank(final Card c, final List<Card> lastLands) {
+        if (c.getName().equals(JARAD) || GIANTS.contains(c.getName())) {
+            return 5;
+        }
         if (USEFUL_IN_GRAVEYARD.contains(c.getName()) || c.hasKeyword(Keyword.FLASHBACK) || lastLands.contains(c)) {
             return 3;
         }
