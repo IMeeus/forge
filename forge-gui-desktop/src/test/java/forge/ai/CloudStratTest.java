@@ -212,6 +212,8 @@ public class CloudStratTest extends AITest {
         Assert.assertEquals(strat.attacks(ai, cloud, second, new Combat(ai)), Boolean.TRUE);
         ai.setLife(3, null);
         Assert.assertEquals(strat.attacks(ai, cloud, second, new Combat(ai)), Boolean.FALSE);
+        second.setLife(4, null);
+        Assert.assertEquals(strat.attacks(ai, cloud, second, new Combat(ai)), Boolean.TRUE, "a knockout goes first");
     }
 
     @Test
@@ -521,5 +523,36 @@ public class CloudStratTest extends AITest {
             game.getAction().checkStateEffects(true);
             Assert.assertTrue(ComputerUtilMana.canPayManaCost(spell(CLOUD), ai, 0, false), String.join(", ", cards));
         }
+    }
+
+    @Test
+    public void rule11CloudStaysHomeWhenItCostsTooMuch() {
+        final Card cloud = cloud("Explorer's Scope");
+        creature("Hill Giant", first).setTapped(true);
+        ai.setLife(9, null);
+        Assert.assertEquals(strat.attacks(ai, cloud, second, new Combat(ai)), Boolean.TRUE, "3 of 9 is a third");
+        ai.setLife(8, null);
+        Assert.assertEquals(strat.attacks(ai, cloud, second, new Combat(ai)), Boolean.FALSE);
+    }
+
+    @Test
+    public void rule9ThreeSmallBlockersKillCloud() {
+        final Card cloud = cloud("Hero's Heirloom"); // 6/5
+        for (int i = 1; i <= 3; i++) {
+            creature("Runeclaw Bear", first);
+            Assert.assertEquals(strat.attacks(ai, cloud, first, new Combat(ai)), i < 3, i + " bears");
+        }
+    }
+
+    @Test
+    public void rule2ACreatureFirstWhenNobodyCanBlock() {
+        addCards("Forest", 4, ai);
+        final SpellAbility giant = spell("Hill Giant");
+        final SpellAbility mask = spell("Mask of Memory");
+        Assert.assertEquals(strat.judge(ai, giant), DeckStrat.Advice.PLAY);
+        Assert.assertTrue(strat.priority(ai, giant) > strat.priority(ai, mask));
+        creature("Runeclaw Bear", ai);
+        Assert.assertEquals(strat.judge(ai, giant), DeckStrat.Advice.NONE);
+        Assert.assertTrue(strat.priority(ai, giant) < strat.priority(ai, mask));
     }
 }

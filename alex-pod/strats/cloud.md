@@ -8,7 +8,7 @@ Whatever is not on this page, the table rules decide, and after that Forge.
 ## Casting Cloud
 
 1. With equipment in play: cast Cloud before combat as soon as there is mana, ahead of everything else.
-2. With equipment only in hand: play the equipment first. Cloud follows the same turn if there is mana for both, otherwise the next turn.
+2. With equipment only in hand: play the equipment first, but with no creature in play, a creature you can cast goes before it. Cloud follows the same turn if there is mana for both, otherwise the next turn.
 3. Without any equipment: other creatures, ramp and card draw first. Cast Cloud only if the mana would otherwise go unused.
 4. After Cloud dies the same rules hold, whatever the extra cost.
 
@@ -27,7 +27,7 @@ Whatever is not on this page, the table rules decide, and after that Forge.
 
 9. Cloud attacks when he survives (table rule `commander-safety`), or when it knocks a player out, by damage or by 21 commander damage.
 10. Cloud's target: a player he can finish; then the biggest threat; then the next player he can attack safely.
-11. Cloud ignores the swing back, unless staying home is what keeps us alive next turn.
+11. Cloud stays home if the hardest attack by one opponent would otherwise cost more than a third of our life before our next turn, and he makes that less. Not when his attack knocks a player out.
 12. When Cloud attacks, equipped creatures attack along if they survive, or if they are cheap: a token, or mana value 2 or less. Puresteel Paladin, Professor Hojo, Bugenhagen and Cid only when they survive.
 13. Unequipped creatures attack only when they survive. Without Cloud attacking, that holds for everyone.
 14. Same target as Cloud, or another player if a creature is only safe there.

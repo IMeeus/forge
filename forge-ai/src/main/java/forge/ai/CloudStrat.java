@@ -13,6 +13,7 @@ import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
 import forge.game.GameEntity;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
@@ -90,6 +91,9 @@ final class CloudStrat extends DeckStrat {
         if (advice != Advice.NONE) {
             return advice;
         }
+        if (isFirstCreature(ai, sa)) {
+            return Advice.PLAY; // rule 2
+        }
         if (sa.isSpell() && isOwnMain(ai) && sa.getHostCard().isEquipment() || sa.isSpell() && HELPERS.contains(name) && helperFirst(ai, sa)) {
             return Advice.PLAY; // rules 2, 17 and 18
         }
@@ -136,6 +140,9 @@ final class CloudStrat extends DeckStrat {
         if (name.equals(HOLY) && isMain(ai, PhaseType.MAIN2)) {
             return 80; // before the wipe
         }
+        if (isFirstCreature(ai, sa)) {
+            return 78;
+        }
         if (sa.isEquip()) {
             if (name.equals(GREAVES)) {
                 return host.isEquipping() ? 75 : 10;
@@ -146,6 +153,20 @@ final class CloudStrat extends DeckStrat {
             return 65;
         }
         return spell && host.isEquipment() ? 60 : 0;
+    }
+
+    /** Rule 2: with nobody to block, a creature goes before equipment, unless Cloud can follow the equipment this turn. */
+    private static boolean isFirstCreature(final Player ai, final SpellAbility sa) {
+        if (!sa.isSpell() || !sa.getHostCard().isCreature() || sa.getHostCard().getName().equals(CLOUD) || !isOwnMain(ai)
+                || !ai.getCreaturesInPlay().isEmpty()) {
+            return false;
+        }
+        final int cheapest = ai.getCardsIn(ZoneType.Hand).stream().filter(Card::isEquipment).mapToInt(Card::getCMC).min().orElse(0);
+        return cloud(ai) == null && (!isCloudWaiting(ai) || ComputerUtilMana.getAvailableManaEstimate(ai) < cheapest + costOfCloud(ai));
+    }
+
+    private static boolean isCloudWaiting(final Player ai) {
+        return ai.getCommanders().stream().anyMatch(c -> c.isInZone(ZoneType.Command));
     }
 
     private static int costOfCloud(final Player ai) {
@@ -279,8 +300,7 @@ final class CloudStrat extends DeckStrat {
             if (!safe || ai.getOpponents().stream().anyMatch(o -> !o.equals(player) && CombatUtil.canAttack(attacker, o) && TableAttackRules.finishes(attacker, o))) {
                 return false;
             }
-            return attacker.hasKeyword(Keyword.VIGILANCE) || !TableAttackRules.diesNextTurn(ai, ai.getOpponents(), new forge.game.card.CardCollection(attacker))
-                    || TableAttackRules.diesNextTurn(ai, ai.getOpponents(), null);
+            return !isNeededAtHome(ai, attacker);
         }
         if (attacker.getName().equals(TYRANT) && safe) { // rule 40
             final Player richest = ai.getOpponents().stream().filter(o -> CombatUtil.canAttack(attacker, o) && attacksSafely(ai, attacker, o))
@@ -295,6 +315,15 @@ final class CloudStrat extends DeckStrat {
         return withCloud && isCheap(attacker);
     }
 
+    /** Rule 11: the swing back would cost more than a third of our life, and less with Cloud at home. */
+    private static boolean isNeededAtHome(final Player ai, final Card cloud) {
+        if (cloud.hasKeyword(Keyword.VIGILANCE)) {
+            return false;
+        }
+        final int lost = TableAttackRules.lifeLostNextTurn(ai, new CardCollection(cloud));
+        return 3 * lost > ai.getLife() && TableAttackRules.lifeLostNextTurn(ai, null) < lost;
+    }
+
     private static boolean attacksSafely(final Player ai, final Card attacker, final Player defender) {
         return TableAttackRules.survives(ai, attacker, defender);
     }
@@ -302,7 +331,7 @@ final class CloudStrat extends DeckStrat {
     private static boolean cloudAttacks(final Player ai, final Combat combat) {
         final Card cloud = cloud(ai);
         return cloud != null && (combat != null && combat.isAttacking(cloud) || ai.getOpponents().stream()
-                .anyMatch(o -> CombatUtil.canAttack(cloud, o) && attacksSafely(ai, cloud, o)));
+                .anyMatch(o -> CombatUtil.canAttack(cloud, o) && (TableAttackRules.finishes(cloud, o) || attacksSafely(ai, cloud, o) && !isNeededAtHome(ai, cloud))));
     }
 
     /** Rule 12. */
@@ -699,8 +728,7 @@ final class CloudStrat extends DeckStrat {
     // Shared
 
     private static boolean canAffordCloud(final Player ai) {
-        return ai.getCommanders().stream().anyMatch(c -> c.isInZone(ZoneType.Command))
-                && ComputerUtilMana.getAvailableManaEstimate(ai) >= costOfCloud(ai);
+        return isCloudWaiting(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) >= costOfCloud(ai);
     }
 
     private static Card cloud(final Player ai) {

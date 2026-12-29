@@ -1,6 +1,7 @@
 package forge.ai;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -14,6 +15,7 @@ import forge.game.player.Player;
 
 /** How the AI attacks under the {@link TableRules}; {@link AiAttackController} asks here. */
 final class TableAttackRules {
+    private static final int BLOCKERS_TO_EXPECT = 3;
     private static final int COMMANDER_DAMAGE = 21;
 
     private TableAttackRules() {
@@ -28,7 +30,7 @@ final class TableAttackRules {
         return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));
     }
 
-    /** Whether the attacker lives whichever one or two creatures this player blocks with. */
+    /** Whether the attacker lives whichever creatures this player blocks with, up to three. */
     static boolean survives(final Player ai, final Card attacker, final Player defender) {
         return survives(ai, attacker, blockersAgainst(attacker, defender));
     }
@@ -37,22 +39,13 @@ final class TableAttackRules {
         if (blockers.isEmpty() || !CombatUtil.canBeBlocked(attacker, blockers, null)) {
             return true;
         }
-        int first = 0;
-        int second = 0;
-        for (final Card b : blockers) {
-            if (ComputerUtilCombat.canDestroyAttacker(ai, attacker, b, null, false)) {
-                return false;
-            }
-            final int power = b.getNetCombatDamage();
-            if (power > first) {
-                second = first;
-                first = power;
-            } else {
-                second = Math.max(second, power);
-            }
+        if (blockers.stream().anyMatch(b -> ComputerUtilCombat.canDestroyAttacker(ai, attacker, b, null, false))) {
+            return false;
         }
-        return second == 0 || attacker.hasKeyword(Keyword.INDESTRUCTIBLE)
-                || first + second < ComputerUtilCombat.getDamageToKill(attacker, false);
+        final int together = blockers.stream().map(Card::getNetCombatDamage).sorted(Comparator.reverseOrder()).limit(BLOCKERS_TO_EXPECT)
+                .mapToInt(Integer::intValue).sum();
+        return blockers.size() == 1 || attacker.hasKeyword(Keyword.INDESTRUCTIBLE)
+                || together < ComputerUtilCombat.getDamageToKill(attacker, false);
     }
 
     /** Whether this attacker on its own knocks the player out, however they block: by damage or by commander damage. */
@@ -103,6 +96,12 @@ final class TableAttackRules {
             }
         }
         return !diesNextTurn(ai, survivors, tapped) || diesNextTurn(ai, ai.getOpponents(), null);
+    }
+
+    /** The life the hardest attack by one opponent would cost before our next turn, when these creatures can't block; all of it when we die. */
+    static int lifeLostNextTurn(final Player ai, final CardCollection cantBlock) {
+        final int left = ComputerUtil.predictNextCombatsRemainingLife(ai, true, true, 0, cantBlock, ai.getOpponents());
+        return left == Integer.MIN_VALUE ? ai.getLife() : Math.max(0, ai.getLife() - left);
     }
 
     /** Whether any of these players could kill the AI on their own; they are not expected to work together. */
