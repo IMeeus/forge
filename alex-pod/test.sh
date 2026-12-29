@@ -5,4 +5,7 @@ set -eo pipefail
 if [ $# = 0 ]; then
   set -- $(cd "$ROOT/forge-gui-desktop/src/test/java" && ls forge/alexpod/*Test.java | sed 's#/#.#g; s#\.java$##')
 fi
-forge_java org.testng.TestNG -d "$(winpath "$POD/.tools/test-output")" -usedefaultlisteners false -testclass "$(IFS=,; echo "$*")"
+if ! (forge_java org.testng.TestNG -d "$(winpath "$POD/.tools/test-output")" -usedefaultlisteners false -listener org.testng.reporters.XMLReporter -testclass "$(IFS=,; echo "$*")"); then
+  grep -A4 'status="FAIL"' "$POD/.tools/test-output/testng-results.xml" | grep -oE ' name="[^"]*"|CDATA.*'
+  exit 1
+fi

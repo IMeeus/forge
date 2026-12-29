@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import forge.alexpod.PodSchedule.PodGame;
+import forge.game.TableRules;
 
 /**
  * Plays a run of Commander games on several {@link PodWorker} processes and keeps its results; alex-pod/sim.sh starts it.
@@ -41,6 +42,7 @@ public final class PodRunner {
     private final int games;
     private final int gameSeconds;
     private final long stopAt;
+    private final TableRules rules;
     private int next;
 
     private PodRunner(final Path podDir, final Map<String, String> options) throws IOException {
@@ -51,6 +53,7 @@ public final class PodRunner {
         final long seed = Long.parseLong(options.getOrDefault("seed", "1"));
         schedule = new PodSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
+        rules = TableRules.parse(options.getOrDefault("rules", "none"));
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
         stopAt = options.containsKey("minutes")
                 ? System.nanoTime() + TimeUnit.MINUTES.toNanos(Long.parseLong(options.get("minutes"))) : Long.MAX_VALUE;
@@ -58,7 +61,7 @@ public final class PodRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -170,7 +173,7 @@ public final class PodRunner {
                 if (worker == null) {
                     worker = new Worker(id);
                 }
-                final PodResult r = worker.play(g, null);
+                final PodResult r = worker.play(g, "yes".equals(options.get("logs")) ? logFile(g.number()) : null);
                 record(r);
                 if (r.end() == PodResult.End.UNFINISHED || r.end() == PodResult.End.CRASHED) {
                     worker.kill(); // whatever state it is in, don't let the next game inherit it
@@ -184,9 +187,13 @@ public final class PodRunner {
         }
     }
 
+    private Path logFile(final int number) {
+        return runDir.resolve("game-" + number + ".log");
+    }
+
     /** Plays one game of the run again, now with its full log. */
     private void log(final int number) throws IOException, InterruptedException {
-        final Path file = runDir.resolve("game-" + number + ".log");
+        final Path file = logFile(number);
         final Worker worker = new Worker(99);
         try {
             final PodResult r = worker.play(schedule.game(number), file);
@@ -214,7 +221,7 @@ public final class PodRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.resolve("decks").toString()));
+                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.resolve("decks").toString(), rules.toString()));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }

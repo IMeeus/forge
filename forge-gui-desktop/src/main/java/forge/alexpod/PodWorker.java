@@ -24,6 +24,7 @@ import forge.game.GameLogEntry;
 import forge.game.GameRules;
 import forge.game.GameType;
 import forge.game.Match;
+import forge.game.TableRules;
 import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
 import forge.gui.GuiBase;
@@ -57,6 +58,7 @@ public final class PodWorker {
         System.setProperty("java.awt.headless", "true");
         initialize();
         final File deckDir = new File(args[0]);
+        final TableRules tableRules = TableRules.parse(args[1]);
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -67,7 +69,7 @@ public final class PodWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -96,10 +98,11 @@ public final class PodWorker {
     }
 
     static PodResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final Path logFile) throws InterruptedException {
+                          final TableRules tableRules, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
+        rules.setTableRules(tableRules);
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);

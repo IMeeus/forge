@@ -874,6 +874,9 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public boolean mulliganKeepHand(Player firstPlayer, int cardsToReturn)  {
+        if (player.getGame().getRules().getTableRules().mulligan() && canFindThreeLands()) {
+            return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= TableRules.LANDS_TO_KEEP;
+        }
         if (brains.useSmartMulligan()) {
             try {
                 return OpeningHand.keep(player, player.getCardsIn(ZoneType.Hand), cardsToReturn,
@@ -883,6 +886,12 @@ public class PlayerControllerAi extends PlayerController {
             }
         }
         return !ComputerUtil.wantMulligan(player, cardsToReturn);
+    }
+
+    /** Without enough lands in the deck the free mulligans would never end. */
+    private boolean canFindThreeLands() {
+        return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS)
+                + CardLists.count(player.getCardsIn(ZoneType.Library), CardPredicates.LANDS) >= 2 * TableRules.LANDS_TO_KEEP;
     }
 
     @Override

@@ -1,0 +1,22 @@
+package forge.alexpod;
+
+import org.testng.Assert;
+import org.testng.annotations.Test;
+
+import forge.game.TableRules;
+
+public class TableRulesTest {
+    @Test
+    public void textRoundTrip() {
+        for (final String s : new String[] {"none", "mulligan", "no-early-knockouts:6", "mulligan,attack-target:2.0,safe-knockouts"}) {
+            Assert.assertEquals(TableRules.parse(s).toString(), s);
+        }
+        Assert.assertEquals(TableRules.parse("all").toString(), "mulligan,no-early-knockouts:8,attack-target:1.5,safe-knockouts");
+        Assert.assertEquals(TableRules.parse(TableRules.ALL.toString()), TableRules.ALL);
+    }
+
+    @Test(expectedExceptions = IllegalArgumentException.class)
+    public void typosAreNoticed() {
+        TableRules.parse("muligan");
+    }
+}

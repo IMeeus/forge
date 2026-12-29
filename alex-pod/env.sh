@@ -11,6 +11,6 @@ forge_java() {
   data=$(winpath "$POD/.tools/forge-data")
   printf 'userDir=%s/user\ncacheDir=%s/cache\n' "$data" "$data" > "$ROOT/forge-gui/forge.profile.properties"
   cd "$ROOT/forge-gui-desktop"
-  "$JAVA_HOME/bin/java" "-Dalexpod.dir=$(winpath "$POD")" "-Dalexpod.version=$version" -Djava.awt.headless=true \
+  "$JAVA_HOME/bin/java" "-Dalexpod.dir=$(winpath "$POD")" "-Dalexpod.version=$version" -Dstdout.encoding=UTF-8 -Djava.awt.headless=true \
     -cp "target/classes;target/test-classes;$(cat target/classpath.txt)" "$@"
 }

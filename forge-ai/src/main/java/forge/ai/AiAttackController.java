@@ -226,6 +226,10 @@ public class AiAttackController {
             }
             threatScores.put(opp, score);
         }
+        final double margin = PodAttackRules.rules(ai).threatMargin();
+        if (forCombatDmg && margin > 0) {
+            return PodAttackRules.chooseTarget(threatScores, margin);
+        }
         // round away slightly so a single land drop doesn't mean players with earlier turn order are predictably attacked
         // grows with game age since by then threat ranges become less narrow
         int threatLimit = Collections.max(threatScores.values()) - 10 - ai.getGame().getPhaseHandler().getTurn();
@@ -767,6 +771,31 @@ public class AiAttackController {
         return false;
     }
 
+    /** Whether the pod's table rules allow this knockout, and which of the attackers it can do without. */
+    private boolean podAllowsKnockout(final List<Card> stayHome) {
+        if (ai.getOpponents().size() < 2) {
+            return true;
+        }
+        if (PodAttackRules.isTooEarlyToKnockOut(ai)) {
+            return false;
+        }
+        if (!PodAttackRules.rules(ai).safeKnockouts()) {
+            return true;
+        }
+        final List<Card> all = this.attackers;
+        final List<Card> needed = PodAttackRules.fewestNeeded(all, some -> {
+            this.attackers = some;
+            return doAssault();
+        });
+        this.attackers = all;
+        if (!PodAttackRules.isWorthTheRisk(ai, defendingOpponent, needed)) {
+            return false;
+        }
+        stayHome.addAll(all);
+        stayHome.removeAll(needed);
+        return true;
+    }
+
     private GameEntity chooseDefender(final Combat c, final boolean bAssault) {
         final FCollectionView<GameEntity> defs = c.getDefenders();
         if (defs.size() == 1) {
@@ -827,7 +856,8 @@ public class AiAttackController {
             }
 
             // TODO ideally requirements and attackMax are calculated first. so AI knows which attackers can't contribute
-            final boolean bAssault = doAssault();
+            final List<Card> stayHome = new ArrayList<>();
+            final boolean bAssault = doAssault() && podAllowsKnockout(stayHome);
 
             // Determine who will be attacked
             GameEntity defender = chooseDefender(combat, bAssault);
@@ -1007,6 +1037,7 @@ public class AiAttackController {
                 if (LOG_AI_ATTACKS)
                     System.out.println("Assault");
                 List<Card> left = new ArrayList<>(attackersLeft);
+                left.removeAll(stayHome);
                 CardLists.sortByPowerDesc(left);
                 for (Card attacker : left) {
                     if (attackMax != null && combat.getAttackers().size() >= attackMax)

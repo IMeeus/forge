@@ -33,7 +33,7 @@ public class LondonMulligan extends AbstractMulligan {
 
     @Override
     public int tuckCardsDuringMulligan() {
-        if (timesMulliganed == 0) {
+        if (timesMulliganed == 0 || player.getGame().getRules().getTableRules().mulligan()) {
             return 0;
         }
 

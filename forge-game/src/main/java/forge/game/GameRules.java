@@ -18,6 +18,7 @@ public class GameRules {
     private boolean allowCheatShuffle = false;
     private final Set<GameType> appliedVariants = EnumSet.noneOf(GameType.class);
     private int simTimeout = 120;
+    private TableRules tableRules = TableRules.NONE;
 
     // it's a preference, not rule... but I could hardly find a better place for it
     private boolean useGrayText;
@@ -145,6 +146,13 @@ public class GameRules {
     }
     public void setWarnAboutAICards(final boolean warnAboutAICards) {
         this.warnAboutAICards = warnAboutAICards;
+    }
+
+    public TableRules getTableRules() {
+        return tableRules;
+    }
+    public void setTableRules(final TableRules tableRules) {
+        this.tableRules = tableRules;
     }
 
     public int getSimTimeout() {
