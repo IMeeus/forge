@@ -1180,14 +1180,14 @@ public class AiController {
             return AiPlayDecision.TimingRestrictions;
         }
 
-        switch (DeckStrat.ask(player, strat -> strat.judge(player, sa), DeckStrat.Advice.NONE)) {
+        switch (DeckBehavior.ask(player, behavior -> behavior.judge(player, sa), DeckBehavior.Advice.NONE)) {
         case PLAY:
             return AiPlayDecision.WillPlay;
         case HOLD:
             return AiPlayDecision.AnotherTime;
         default:
         }
-        if (TableCardRules.isManaRockNow(player, sa)) {
+        if (TableSpellBehavior.isManaRockNow(player, sa)) {
             return AiPlayDecision.WillPlay;
         }
 
@@ -1242,7 +1242,7 @@ public class AiController {
                 // the one reason the rollouts must not argue with (see isLegalDiscovery): the player casts the spell again
                 return apiDecision.decision() == AiPlayDecision.WouldBeRecast ? AiPlayDecision.WouldBeRecast : AiPlayDecision.CantPlayAi;
             }
-            if (!TableCardRules.removalIsWorthIt(player, sa)) {
+            if (!TableSpellBehavior.removalIsWorthIt(player, sa)) {
                 return AiPlayDecision.AnotherTime;
             }
             if (sa.isActivatedAbility() && !sa.isSpell() && !sa.isManaAbility() && sa.costHasManaX() && sa.getApi() != ApiType.RollPlanarDice) {
@@ -3560,7 +3560,7 @@ public class AiController {
             reportSortFallback(all);
         }
         ComputerUtilAbility.putCastPayoffsFirst(all);
-        DeckStrat.sortByPriority(player, all);
+        DeckBehavior.sortByPriority(player, all);
 
         // read on this thread, before the evaluation thread starts: the plan is fixed for the whole game
         final ComboPlan combos = deckPlan(player).combos;
@@ -3731,7 +3731,7 @@ public class AiController {
         CardCollection toExile = new CardCollection();
         int numToExile = Math.min(grave.size(), genericCost);
 
-        final List<Card> decided = DeckStrat.ask(player, strat -> strat.delveOrder(player, grave), null);
+        final List<Card> decided = DeckBehavior.ask(player, behavior -> behavior.delveOrder(player, grave), null);
         if (decided != null) {
             toExile.addAll(decided.subList(0, numToExile));
             grave.removeAll(toExile);
@@ -3766,9 +3766,9 @@ public class AiController {
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {
         if (sa instanceof WrappedAbility)
             return doTrigger(((WrappedAbility) sa).getWrappedAbility(), mandatory);
-        final DeckStrat.Advice aimed = DeckStrat.ask(player, strat -> strat.aimTrigger(player, sa), DeckStrat.Advice.NONE);
-        if (aimed == DeckStrat.Advice.PLAY || aimed == DeckStrat.Advice.HOLD && !mandatory)
-            return aimed == DeckStrat.Advice.PLAY;
+        final DeckBehavior.Advice aimed = DeckBehavior.ask(player, behavior -> behavior.aimTrigger(player, sa), DeckBehavior.Advice.NONE);
+        if (aimed == DeckBehavior.Advice.PLAY || aimed == DeckBehavior.Advice.HOLD && !mandatory)
+            return aimed == DeckBehavior.Advice.PLAY;
         if (sa.getApi() != null)
             return SpellApiToAi.Converter.get(sa).doTrigger(player, sa, mandatory);
         if (sa.getPayCosts().isFree() && !sa.usesTargeting()) {

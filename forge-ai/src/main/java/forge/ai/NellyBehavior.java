@@ -21,8 +21,60 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** Nelly Borca, Impulsive Accuser. The numbers are those of the rules in alex-pod/strats/nelly-borca.md. */
-final class NellyStrat extends DeckStrat {
+/*
+ * Nelly Borca, Impulsive Accuser
+ *
+ * Make the others fight each other, draw cards from it, and strike when one opponent is left.
+ *
+ * To change how the deck plays, change these rules first, then the code and its tests. Whatever is not here, the
+ * table behavior decide, and after that Forge.
+ *
+ * GOADING
+ *
+ * 1. While two or more opponents are left, effects that goad or tie down a creature go on an opponent's creature,
+ *    never on our own: Martial Impetus, Shiny Impetus, Redemption Arc, Vow of Duty, Vow of Lightning, Bloodthirsty
+ *    Blade, Spectacular Showdown, Hot Pursuit. Pick the creature that hits hardest and can attack someone else.
+ * 2. Cast Nelly first, before combat, then goad effects, then everything else.
+ * 3. Disrupt Decorum: when the opponents together have at least two creatures and 5 power.
+ * 4. Spectacular Showdown for its overload cost: when the opponents together have at least four creatures.
+ * 5. With one opponent left a goaded creature attacks us. Then keep Disrupt Decorum, Spectacular Showdown and
+ *    Immortal Obligation in hand. The Vows and Redemption Arc still go on the opponent's best creature.
+ *
+ * NELLY'S ATTACK
+ *
+ * 6. Nelly attacks when she survives it, counting that she takes the best blocker out by suspecting it. Otherwise
+ *    she stays home.
+ * 7. She suspects the strongest creature that could block her if that blocker could hurt her. Otherwise the
+ *    hardest hitter of all opponents that is not suspected yet. One of our own only when the opponents have no
+ *    creatures at all, and then the least valuable one.
+ *
+ * TRICKS
+ *
+ * 8. Keep Deflecting Palm, Comeuppance, Take the Bait, Selfless Squire and Gideon's Sacrifice for an opponent's
+ *    attack on us, and use one per combat:
+ *    - always when the attack would kill us;
+ *    - Comeuppance also when it kills an unblocked attacker with 5 or more power;
+ *    - Take the Bait also when at least two creatures attack for 6 or more, while two or more opponents are left;
+ *    - Deflecting Palm also against 5 or more damage from one creature, or when it kills the attacking player.
+ *      Outside combat only against a spell or ability that deals us 5 or more, or would kill us;
+ *    - Selfless Squire also against 6 or more damage.
+ * 9. Gideon's Sacrifice goes on Brash Taunter or Boros Reckoner if we have one, and is then also worth it against
+ *    5 or more damage.
+ * 10. Ancient Stone Idol: only during an opponent's combat, when attackers make it cheap.
+ * 11. With six or more mana, keep enough open for the cheapest trick in hand, except to cast Nelly or goad
+ *     effects.
+ *
+ * OTHER CARDS
+ *
+ * 12. Duelist's Heritage: on our own turn for our hardest hitter; on another turn for the hardest hitter that
+ *     attacks someone else, never for one that attacks us.
+ * 13. Rogue's Passage: keep it for the finish, when one opponent is left or our strongest creature kills with it.
+ * 14. Other creatures attack only when they are not needed as blockers. This is Forge's careful way of attacking,
+ *     from the "politics" style.
+ */
+
+/** Nelly Borca, Impulsive Accuser. The numbers are those of the rules above. */
+final class NellyBehavior extends DeckBehavior {
     private static final String NELLY = "Nelly Borca, Impulsive Accuser";
     /** Cards that go on a creature to goad it, or to keep it from attacking us. */
     private static final Set<String> GOAD_ONE = Set.of("Martial Impetus", "Shiny Impetus", "Redemption Arc", "Vow of Duty",
@@ -114,8 +166,8 @@ final class NellyStrat extends DeckStrat {
         if (sa.getApi() == ApiType.AlterAttribute && (name.equals(NELLY) || name.equals("Hot Pursuit"))) {
             if (combat != null && combat.isAttacking(sa.getHostCard())) {
                 final Card nelly = sa.getHostCard();
-                final List<Card> blockers = TableAttackRules.blockersAgainst(nelly, combat.getDefenderPlayerByAttacker(nelly));
-                if (!TableAttackRules.survives(ai, nelly, blockers)) {
+                final List<Card> blockers = TableAttackBehavior.blockersAgainst(nelly, combat.getDefenderPlayerByAttacker(nelly));
+                if (!TableAttackBehavior.survives(ai, nelly, blockers)) {
                     target = hardestHitter(CardLists.filter(blockers, sa::canTarget));
                 }
             }
@@ -142,12 +194,12 @@ final class NellyStrat extends DeckStrat {
         if (!attacker.getName().equals(NELLY) || !(defender instanceof Player player)) {
             return null;
         }
-        final List<Card> blockers = new ArrayList<>(TableAttackRules.blockersAgainst(attacker, player));
-        if (TableAttackRules.survives(ai, attacker, blockers)) {
+        final List<Card> blockers = new ArrayList<>(TableAttackBehavior.blockersAgainst(attacker, player));
+        if (TableAttackBehavior.survives(ai, attacker, blockers)) {
             return true;
         }
         blockers.remove(hardestHitter(blockers));
-        return TableAttackRules.survives(ai, attacker, blockers);
+        return TableAttackBehavior.survives(ai, attacker, blockers);
     }
 
     /** Rules 8 and 9. */

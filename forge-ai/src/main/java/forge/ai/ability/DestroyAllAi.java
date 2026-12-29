@@ -50,7 +50,7 @@ public class DestroyAllAi extends SpellAbilityAi {
     }
 
     public static AiAbilityDecision doMassRemovalLogic(Player ai, SpellAbility sa) {
-        final Boolean wipe = TableCardRules.judgeWipe(ai, sa);
+        final Boolean wipe = TableSpellBehavior.judgeWipe(ai, sa);
         if (wipe != null) {
             return wipe ? new AiAbilityDecision(100, AiPlayDecision.WillPlay) : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
         }

@@ -2,8 +2,8 @@ package forge.alexpod;
 
 import java.util.List;
 
-/** How one game ended; one line in a run's results file. Turns count every player's; rounds are the most turns one player had. Strat
- * failures are how often a deck strat crashed and Forge decided instead. */
+/** How one game ended; one line in a run's results file. Turns count every player's; rounds are the most turns one player had. Behavior
+ * failures are how often a deck behavior crashed and Forge decided instead. */
 public record TableResult(int number, long seed, List<String> seats, End end, String winner, int turns, int rounds, long millis, int stratFailures) {
     public enum End {
         WON,
@@ -14,7 +14,7 @@ public record TableResult(int number, long seed, List<String> seats, End end, St
         CRASHED
     }
 
-    public static final String HEADER = "game\tseed\tseats\tend\twinner\tturns\trounds\tmillis\tstrat-failures";
+    public static final String HEADER = "game\tseed\tseats\tend\twinner\tturns\trounds\tmillis\tbehavior-failures";
 
     public String toLine() {
         return String.join("\t", String.valueOf(number), String.valueOf(seed), String.join(",", seats), end.name(),

@@ -25,8 +25,132 @@ import forge.game.spellability.AbilitySub;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** Cloud, Ex-SOLDIER. The numbers are those of the rules in alex-pod/strats/cloud.md. */
-final class CloudStrat extends DeckStrat {
+/*
+ * Cloud, Ex-SOLDIER
+ *
+ * Get Cloud to 7 power, protect him, and put every further piece of equipment on another attacker. Cloud draws a
+ * card for each equipped attacker, and makes two Treasures with 7 or more power.
+ *
+ * To change how the deck plays, change these rules first, then the code and its tests. Whatever is not here, the
+ * table behavior decide, and after that Forge.
+ *
+ * CASTING CLOUD
+ *
+ * 1. With equipment in play: cast Cloud before combat as soon as there is mana, ahead of everything else.
+ * 2. With equipment only in hand: play the equipment first, but with no creature in play, a creature you can cast
+ *    goes before it. Cloud follows the same turn if there is mana for both, otherwise the next turn.
+ * 3. Without any equipment: other creatures, ramp and card draw first. Cast Cloud only if the mana would otherwise
+ *    go unused.
+ * 4. After Cloud dies the same rules hold, whatever the extra cost.
+ *
+ * EQUIPMENT
+ *
+ * 5. Cloud gets equipment in this order:
+ *    1. 7 power. Hero's Blade, Conqueror's Flail, Wrecking Ball Arm or Colossus Hammer do it alone. Cloud's free
+ *       attach takes the Hammer first, because equipping it costs 8.
+ *    2. Protection. Champion's Helm, then Darksteel Plate. Lightning Greaves always last: shroud also stops our
+ *       own equips.
+ *    3. Getting through. Trailblazer's Boots against a player with a nonbasic land, or trample from Behemoth
+ *       Sledge or Hero's Heirloom, above all with the Hammer.
+ *    4. The rest goes to other attackers, one piece each: Explorer's Scope, Sword of the Animist, Mask of Memory
+ *       and so on.
+ * 6. Getting through goes before protection when a blocker could kill Cloud this turn, or when it knocks a player
+ *    out.
+ * 7. Skullclamp goes on creatures with 1 toughness, such as Soldier tokens. Without those, on a spare attacker.
+ * 8. Armory Automaton picks up spare equipment, never what Cloud needs.
+ *
+ * ATTACKING
+ *
+ * 9. Cloud attacks when he survives (table behavior commander-safety), or when it knocks a player out, by damage
+ *    or by 21 commander damage.
+ * 10. Cloud's target: a player he can finish; then the biggest threat; then the next player he can attack safely.
+ * 11. Cloud stays home if the hardest attack by one opponent would otherwise cost more than a third of our life
+ *     before our next turn, and he makes that less. Not when his attack knocks a player out.
+ * 12. When Cloud attacks, equipped creatures attack along if they survive, or if they are cheap: a token, or mana
+ *     value 2 or less. Puresteel Paladin, Professor Hojo, Bugenhagen and Cid only when they survive.
+ * 13. Unequipped creatures attack only when they survive. Without Cloud attacking, that holds for everyone.
+ * 14. Same target as Cloud, or another player if a creature is only safe there.
+ * 15. Keep enough blockers home that the opponents can't kill us before our next turn, unless this attack wins the
+ *     game.
+ *
+ * ORDER OF A TURN
+ *
+ * 16. Land and mana rocks first, if they make something else possible this turn. Then Cloud.
+ * 17. Helpers before equipment: Puresteel Paladin, Cid, Barret (Avalanche Leader), Professor Hojo. Only with mana
+ *     left for at least one piece of equipment. Exception: Hero's Blade before a legendary creature, because it
+ *     then attaches for free.
+ * 18. Cast and attach equipment before combat.
+ * 19. After combat: creatures that can't attack and add nothing to the combat, ramp, and what Cloud drew. Move
+ *     Lightning Greaves to Cloud if another creature had them for haste.
+ * 20. Spend Treasures freely on Cloud, equipment or a creature that makes a difference right away. Otherwise keep
+ *     them: they count as artifacts for Dispatch, Puresteel Paladin and Bronze Guardian. (Not built.)
+ * 21. Tifa comes down as soon as an attacker with 7 or more power can get through.
+ *
+ * PROTECTION SPELLS
+ *
+ * 22. When something would destroy or kill Cloud, use the cheapest that works: Zack Fair, then Ultimate Magic:
+ *     Holy, then Clever Concealment.
+ * 23. Against exile, return to hand or shuffling away: only Clever Concealment.
+ * 24. Against a board wipe, if we would lose Cloud or at least two other creatures worth keeping: Holy if it
+ *     destroys or deals damage, Concealment against any kind.
+ * 25. When we would die this turn: always Holy, if it can be cast from exile.
+ * 26. Foretell Holy with mana that is left over, never instead of creatures or equipment.
+ * 27. With Cloud in play and one of these in hand, keep its mana open from 7 lands and other mana sources on (to
+ *     be tested).
+ * 28. Zack Fair stays home, holding a spare piece of equipment. (Not built.)
+ *
+ * OUR OWN BOARD WIPES
+ *
+ * When to wipe: table behavior board-wipes. Only for this deck:
+ *
+ * 29. With Holy in hand and mana for both, cast Holy first.
+ * 30. Austere Command never destroys all artifacts. Of the other modes, choose the two that hurt the opponents
+ *     most compared with us.
+ * 31. Foretell Ultimate Magic: Meteor when possible: cast from exile it also destroys an artifact or land of each
+ *     opponent.
+ * 32. Cloud's Limit Break: Cross-Slash or Blade Beam on dangerous tapped creatures. Omnislash by the bar of
+ *     board-wipes, usually in an opponent's turn after they attack.
+ *
+ * REMOVAL
+ *
+ * When a target is worth it: table behavior save-removal. Only for this deck:
+ *
+ * 33. Dispatch only with three or more artifacts, unless tapping a blocker is enough for a knockout.
+ * 34. Chaos Warp preferably for what Dispatch can't handle.
+ * 35. Decimate when all four targets belong to opponents and at least two are worth removing. Never our own
+ *     permanents.
+ * 36. Vandalblast overloaded when the opponents together have three artifacts worth destroying; for one mana only
+ *     on a target that passes save-removal.
+ * 37. Yuffie takes the best artifact, preferably equipment or strong mana. With nothing worth taking she can still
+ *     come down as a creature.
+ *
+ * THE BIG CARDS
+ *
+ * 38. Sephiroth attacks together with Cloud and as many equipped creatures as possible. The cell counter goes on
+ *     an attacker without equipment. His trigger resolves before Cloud's.
+ * 39. Vincent gets equipment right after Cloud, up to 7 power, and attacks when he can get through.
+ * 40. Hellkite Tyrant attacks the player with the most artifacts, as long as it survives. From 15 artifacts of our
+ *     own (to be tested), protect it and stop spending Treasures: with 20 in our upkeep we win.
+ * 41. Lifestream's Blessing: foretell it with mana that is left over. Cast it from 7 power on, preferably from
+ *     exile.
+ * 42. Secret Rendezvous: give the cards to the opponent who is the smallest threat.
+ * 43. Summon: Kujata before combat, on a turn when it can attack right away.
+ *
+ * THE GRAVEYARD
+ *
+ * 44. Get back first the equipment that is highest in rule 5 and not in play. For creatures: Sephiroth, Hellkite
+ *     Tyrant, Tifa, Vincent, then the best other one.
+ * 45. Red XIII and Elena wait until there is something worth getting back, unless we need a creature now.
+ * 46. Sephiroth's own return sacrifices only a token or cheap creature, never Cloud.
+ * 47. Scavenger Grounds only when an opponent's graveyard is about to become dangerous (Teval with Living Death or
+ *     a large Lord of Extinction), and not when ours holds something we want back.
+ *
+ * Left to Forge and the aggro style until the logs show a problem: ramp, Furious Rise, Harmonize, Bonders' Enclave
+ * and everything else.
+ */
+
+/** Cloud, Ex-SOLDIER. The numbers are those of the rules above. */
+final class CloudBehavior extends DeckBehavior {
     private static final String CLOUD = "Cloud, Ex-SOLDIER";
     private static final String BLADE = "Hero's Blade";
     private static final String GREAVES = "Lightning Greaves";
@@ -126,7 +250,7 @@ final class CloudStrat extends DeckStrat {
         if (spell && name.equals(CLOUD)) {
             return equipment(ai).isEmpty() ? -1 : 90;
         }
-        if (TableCardRules.isManaRockNow(ai, sa) && cloud(ai) == null && !equipment(ai).isEmpty() && canAffordCloud(ai)
+        if (TableSpellBehavior.isManaRockNow(ai, sa) && cloud(ai) == null && !equipment(ai).isEmpty() && canAffordCloud(ai)
                 && ComputerUtilMana.getAvailableManaEstimate(ai) - host.getCMC() + (name.equals("Sol Ring") ? 2 : 1) < costOfCloud(ai)) {
             return 85; // Cloud first when there is no mana for both
         }
@@ -258,7 +382,7 @@ final class CloudStrat extends DeckStrat {
     }
 
     private static int equipCost(final Card gear) {
-        return gear.getSpellAbilities().stream().filter(SpellAbility::isEquip).mapToInt(CloudStrat::cost).min().orElse(99);
+        return gear.getSpellAbilities().stream().filter(SpellAbility::isEquip).mapToInt(CloudBehavior::cost).min().orElse(99);
     }
 
     private static int cost(final SpellAbility sa) {
@@ -294,10 +418,10 @@ final class CloudStrat extends DeckStrat {
         }
         final boolean safe = attacksSafely(ai, attacker, player);
         if (attacker.getName().equals(CLOUD)) { // rules 9 to 11
-            if (TableAttackRules.finishes(attacker, player)) {
+            if (TableAttackBehavior.finishes(attacker, player)) {
                 return true;
             }
-            if (!safe || ai.getOpponents().stream().anyMatch(o -> !o.equals(player) && CombatUtil.canAttack(attacker, o) && TableAttackRules.finishes(attacker, o))) {
+            if (!safe || ai.getOpponents().stream().anyMatch(o -> !o.equals(player) && CombatUtil.canAttack(attacker, o) && TableAttackBehavior.finishes(attacker, o))) {
                 return false;
             }
             return !isNeededAtHome(ai, attacker);
@@ -320,18 +444,18 @@ final class CloudStrat extends DeckStrat {
         if (cloud.hasKeyword(Keyword.VIGILANCE)) {
             return false;
         }
-        final int lost = TableAttackRules.lifeLostNextTurn(ai, new CardCollection(cloud));
-        return 3 * lost > ai.getLife() && TableAttackRules.lifeLostNextTurn(ai, null) < lost;
+        final int lost = TableAttackBehavior.lifeLostNextTurn(ai, new CardCollection(cloud));
+        return 3 * lost > ai.getLife() && TableAttackBehavior.lifeLostNextTurn(ai, null) < lost;
     }
 
     private static boolean attacksSafely(final Player ai, final Card attacker, final Player defender) {
-        return TableAttackRules.survives(ai, attacker, defender);
+        return TableAttackBehavior.survives(ai, attacker, defender);
     }
 
     private static boolean cloudAttacks(final Player ai, final Combat combat) {
         final Card cloud = cloud(ai);
         return cloud != null && (combat != null && combat.isAttacking(cloud) || ai.getOpponents().stream()
-                .anyMatch(o -> CombatUtil.canAttack(cloud, o) && (TableAttackRules.finishes(cloud, o) || attacksSafely(ai, cloud, o) && !isNeededAtHome(ai, cloud))));
+                .anyMatch(o -> CombatUtil.canAttack(cloud, o) && (TableAttackBehavior.finishes(cloud, o) || attacksSafely(ai, cloud, o) && !isNeededAtHome(ai, cloud))));
     }
 
     /** Rule 12. */
@@ -345,7 +469,7 @@ final class CloudStrat extends DeckStrat {
     }
 
     private static boolean getsThrough(final Card attacker, final Player defender) {
-        final List<Card> blockers = TableAttackRules.blockersAgainst(attacker, defender);
+        final List<Card> blockers = TableAttackBehavior.blockersAgainst(attacker, defender);
         return blockers.isEmpty() || !CombatUtil.canBeBlocked(attacker, blockers, null) || attacker.hasKeyword(Keyword.TRAMPLE)
                 && attacker.getNetPower() > blockers.stream().mapToInt(Card::getNetToughness).sum();
     }
@@ -489,7 +613,7 @@ final class CloudStrat extends DeckStrat {
                 final List<Card> lost = new ArrayList<>(destroyedBy(ai, sa, modes.get(i)));
                 lost.addAll(destroyedBy(ai, sa, modes.get(j)));
                 final List<Card> creatures = CardLists.filter(lost, Card::isCreature);
-                if (!TableCardRules.isGoodTrade(ai, creatures) && !TableCardRules.savesUs(ai, creatures)) {
+                if (!TableSpellBehavior.isGoodTrade(ai, creatures) && !TableSpellBehavior.savesUs(ai, creatures)) {
                     continue;
                 }
                 final int gain = value(CardLists.filter(lost, c -> c.getController().isOpponentOf(ai)))
@@ -522,8 +646,8 @@ final class CloudStrat extends DeckStrat {
     private static Advice judgeLimitBreak(final Player ai) {
         final List<Card> tapped = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield),
                 c -> c.isCreature() && c.isTapped() && !c.hasKeyword(Keyword.INDESTRUCTIBLE));
-        return tapped.stream().anyMatch(c -> c.getController().isOpponentOf(ai) && TableCardRules.matters(ai, c))
-                || TableCardRules.isGoodTrade(ai, tapped) ? Advice.NONE : Advice.HOLD;
+        return tapped.stream().anyMatch(c -> c.getController().isOpponentOf(ai) && TableSpellBehavior.matters(ai, c))
+                || TableSpellBehavior.isGoodTrade(ai, tapped) ? Advice.NONE : Advice.HOLD;
     }
 
     /** Rule 33. */
@@ -532,7 +656,7 @@ final class CloudStrat extends DeckStrat {
             return Advice.HOLD;
         }
         if (hasMetalcraft(ai)) {
-            return playOn(sa, TableCardRules.mostImportant(ai, sa));
+            return playOn(sa, TableSpellBehavior.mostImportant(ai, sa));
         }
         return Advice.HOLD;
     }
@@ -544,7 +668,7 @@ final class CloudStrat extends DeckStrat {
     /** Rule 34. */
     private static Advice judgeWarp(final Player ai) {
         final boolean dispatch = hasMetalcraft(ai) && ai.getCardsIn(ZoneType.Hand).stream().anyMatch(c -> c.getName().equals("Dispatch"));
-        return dispatch && opposingCreatures(ai).stream().anyMatch(c -> TableCardRules.matters(ai, c)) ? Advice.HOLD : Advice.NONE;
+        return dispatch && opposingCreatures(ai).stream().anyMatch(c -> TableSpellBehavior.matters(ai, c)) ? Advice.HOLD : Advice.NONE;
     }
 
     /** Rule 35. */
@@ -560,7 +684,7 @@ final class CloudStrat extends DeckStrat {
             final SpellAbility s = part;
             s.resetTargets();
             final Card target = ai.getOpponents().getCardsIn(ZoneType.Battlefield).stream().filter(c -> s.canTarget(c) && !chosen.contains(c))
-                    .max(Comparator.<Card, Boolean>comparing(c -> TableCardRules.matters(ai, c)).thenComparingInt(c -> value(List.of(c)))
+                    .max(Comparator.<Card, Boolean>comparing(c -> TableSpellBehavior.matters(ai, c)).thenComparingInt(c -> value(List.of(c)))
                             .thenComparingInt(c -> -c.getId())).orElse(null);
             if (target == null) {
                 return Advice.HOLD;
@@ -568,7 +692,7 @@ final class CloudStrat extends DeckStrat {
             s.getTargets().add(target);
             chosen.add(target);
         }
-        return chosen.stream().filter(c -> TableCardRules.matters(ai, c)).count() >= 2 ? Advice.PLAY : Advice.HOLD;
+        return chosen.stream().filter(c -> TableSpellBehavior.matters(ai, c)).count() >= 2 ? Advice.PLAY : Advice.HOLD;
     }
 
     // Big cards, graveyard and loose cards
@@ -622,7 +746,7 @@ final class CloudStrat extends DeckStrat {
         if (gear != null && gear.usesTargeting()) {
             gear.resetTargets();
             ai.getCardsIn(ZoneType.Graveyard).stream().filter(c -> c.isEquipment() && gear.canTarget(c))
-                    .sorted(Comparator.comparingInt(CloudStrat::equipmentRank)).limit(2).forEach(c -> gear.getTargets().add(c));
+                    .sorted(Comparator.comparingInt(CloudBehavior::equipmentRank)).limit(2).forEach(c -> gear.getTargets().add(c));
         }
         return Advice.PLAY;
     }
@@ -630,7 +754,7 @@ final class CloudStrat extends DeckStrat {
     /** Rule 44: the lowest rank first. */
     private static Card bestToGetBack(final Player ai, final SpellAbility sa) {
         return ai.getCardsIn(ZoneType.Graveyard).stream().filter(sa::canTarget)
-                .min(Comparator.comparingInt(CloudStrat::graveyardRank).thenComparingInt(c -> -c.getCMC()).thenComparingInt(Card::getId)).orElse(null);
+                .min(Comparator.comparingInt(CloudBehavior::graveyardRank).thenComparingInt(c -> -c.getCMC()).thenComparingInt(Card::getId)).orElse(null);
     }
 
     private static int graveyardRank(final Card c) {

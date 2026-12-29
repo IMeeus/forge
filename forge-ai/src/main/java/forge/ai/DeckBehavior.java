@@ -19,14 +19,14 @@ import forge.game.zone.ZoneType;
 import forge.util.AITimeoutTracker;
 
 /**
- * How one deck is meant to be played; written from its page in alex-pod/strats. Forge asks the strat first, then the
- * {@link forge.game.TableRules}, and decides itself wherever those have no opinion, so a strat only holds what is special
- * about its deck. One strat object serves one player in one game.
+ * How one deck is meant to be played; the rules are at the top of each deck's class. Forge asks the deck first, then the
+ * {@link TableBehavior}, and decides itself wherever those have no opinion, so a behavior only holds what is special
+ * about its deck. One behavior object serves one player in one game.
  */
-public abstract class DeckStrat {
-    /** What a strat says about a spell or ability that Forge considers. */
+public abstract class DeckBehavior {
+    /** What a behavior says about a spell or ability that Forge considers. */
     protected enum Advice {
-        /** Play it, with the targets the strat has set. */
+        /** Play it, with the targets the behavior has set. */
         PLAY,
         /** Not now. */
         HOLD,
@@ -34,52 +34,52 @@ public abstract class DeckStrat {
         NONE
     }
 
-    /** All decks that have a strat. */
-    private static final Map<String, Supplier<DeckStrat>> STRATS = Map.of("cloud", CloudStrat::new, "nelly-borca", NellyStrat::new,
-            "terra", TerraStrat::new, "teval", TevalStrat::new);
+    /** All decks that have a behavior. */
+    private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new, "nelly-borca", NellyBehavior::new,
+            "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
-    /** Where a mana rock comes when the strat doesn't say. */
+    /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
 
     private int failures;
 
     public static boolean exists(final String deck) {
-        return STRATS.containsKey(deck);
+        return BEHAVIORS.containsKey(deck);
     }
 
-    public static DeckStrat create(final String deck) {
-        return STRATS.get(deck).get();
+    public static DeckBehavior create(final String deck) {
+        return BEHAVIORS.get(deck).get();
     }
 
-    static DeckStrat of(final Player p) {
-        return p.getLobbyPlayer() instanceof LobbyPlayerAi ai ? ai.getDeckStrat() : null;
+    static DeckBehavior of(final Player p) {
+        return p.getLobbyPlayer() instanceof LobbyPlayerAi ai ? ai.getDeckBehavior() : null;
     }
 
-    /** How often this strat crashed and Forge decided instead. */
+    /** How often this behavior crashed and Forge decided instead. */
     public int getFailures() {
         return failures;
     }
 
-    /** Asks a player's strat; the fallback when there is no strat, or when it crashes. */
-    static <T> T ask(final Player p, final Function<DeckStrat, T> question, final T fallback) {
-        final DeckStrat strat = of(p);
-        if (strat == null) {
+    /** Asks a player's behavior; the fallback when there is no behavior, or when it crashes. */
+    static <T> T ask(final Player p, final Function<DeckBehavior, T> question, final T fallback) {
+        final DeckBehavior behavior = of(p);
+        if (behavior == null) {
             return fallback;
         }
         try {
-            return question.apply(strat);
+            return question.apply(behavior);
         } catch (final AITimeoutTracker.Expired e) {
             throw e;
         } catch (final RuntimeException e) {
-            if (strat.failures++ == 0) {
-                System.err.println("Strat of " + p + " crashed");
+            if (behavior.failures++ == 0) {
+                System.err.println("Deck behavior of " + p + " crashed");
                 e.printStackTrace();
             }
             return fallback;
         }
     }
 
-    // What a strat can decide. These are the defaults: no opinion.
+    // What a behavior can decide. These are the defaults: no opinion.
 
     protected Advice judge(final Player ai, final SpellAbility sa) {
         return Advice.NONE;
@@ -133,12 +133,12 @@ public abstract class DeckStrat {
     }
 
     static void sortByPriority(final Player ai, final List<SpellAbility> all) {
-        // sort() keeps the order of what is equal, so the strat goes before the table rule
-        all.sort(Comparator.comparing(sa -> !TableCardRules.isManaRockNow(ai, sa)));
+        // sort() keeps the order of what is equal, so the behavior goes before the table behavior
+        all.sort(Comparator.comparing(sa -> !TableSpellBehavior.isManaRockNow(ai, sa)));
         if (of(ai) != null) {
             all.sort(Comparator.comparingInt(sa -> {
-                final int priority = ask(ai, strat -> strat.priority(ai, sa), 0);
-                return priority == 0 && TableCardRules.isManaRockNow(ai, sa) ? -MANA_ROCK_PRIORITY : -priority;
+                final int priority = ask(ai, behavior -> behavior.priority(ai, sa), 0);
+                return priority == 0 && TableSpellBehavior.isManaRockNow(ai, sa) ? -MANA_ROCK_PRIORITY : -priority;
             }));
         }
     }

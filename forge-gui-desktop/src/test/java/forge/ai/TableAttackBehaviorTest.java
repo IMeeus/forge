@@ -6,24 +6,23 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import forge.game.Game;
-import forge.game.TableRules;
 import forge.game.card.Card;
 import forge.game.combat.Combat;
 import forge.game.player.Player;
 import forge.game.zone.ZoneType;
 
-/** The table rules on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
-public class TableAttackRulesTest extends AITest {
-    private static final TableRules SAFE = TableRules.parse("safe-knockouts");
+/** The table behavior on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
+public class TableAttackBehaviorTest extends AITest {
+    private static final TableBehavior SAFE = TableBehavior.parse("safe-knockouts");
 
     private Game game;
     private Player ai;
     private Player weak;
     private Player other;
 
-    private void table(final TableRules rules, final int aiLife, final int weakLife, final int aiBears, final int otherBears) {
+    private void table(final TableBehavior rules, final int aiLife, final int weakLife, final int aiBears, final int otherBears) {
         game = initAndCreateThreePlayerGame();
-        game.getRules().setTableRules(rules);
+        game.getPlayers().forEach(p -> ((LobbyPlayerAi) p.getLobbyPlayer()).setTableBehavior(rules));
         weak = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);
         other = game.getPlayers().get(2);
@@ -58,7 +57,7 @@ public class TableAttackRulesTest extends AITest {
 
     @Test
     public void plainForgeSendsEveryoneForAKnockout() {
-        table(TableRules.NONE, 20, 4, 4, 0);
+        table(TableBehavior.NONE, 20, 4, 4, 0);
         Assert.assertEquals(attackersOfWeak().size(), 4);
     }
 
@@ -107,7 +106,7 @@ public class TableAttackRulesTest extends AITest {
 
     @Test
     public void noKnockoutThatLetsAnotherPlayerKillYou() {
-        table(TableRules.NONE, 2, 3, 2, 2);
+        table(TableBehavior.NONE, 2, 3, 2, 2);
         Assert.assertEquals(attackersOfWeak().size(), 2, "without the rule");
         table(SAFE, 2, 3, 2, 2);
         Assert.assertTrue(attackersOfWeak().size() < 2, "with the rule");
@@ -124,7 +123,7 @@ public class TableAttackRulesTest extends AITest {
     @Test
     public void handsAreKeptFromThreeLands() {
         for (final int lands : new int[] {0, 2, 3, 7}) {
-            table(TableRules.parse("mulligan"), 20, 20, 0, 0);
+            table(TableBehavior.parse("mulligan"), 20, 20, 0, 0);
             for (int i = 0; i < 7; i++) {
                 addCardToZone(i < lands ? "Forest" : "Runeclaw Bear", ai, ZoneType.Hand);
                 addCardToZone("Forest", ai, ZoneType.Library);

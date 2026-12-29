@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
-import forge.game.TableRules;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
@@ -13,16 +12,12 @@ import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 
-/** How the AI attacks under the {@link TableRules}; {@link AiAttackController} asks here. */
-final class TableAttackRules {
+/** How the AI attacks under the {@link TableBehavior}; {@link AiAttackController} asks here. */
+final class TableAttackBehavior {
     private static final int BLOCKERS_TO_EXPECT = 3;
     private static final int COMMANDER_DAMAGE = 21;
 
-    private TableAttackRules() {
-    }
-
-    static boolean has(final Player ai, final TableRules.Rule rule) {
-        return ai.getGame().getRules().getTableRules().has(rule);
+    private TableAttackBehavior() {
     }
 
     /** The untapped creatures of this player that can block the attacker. */
@@ -62,9 +57,9 @@ final class TableAttackRules {
                 || attacker.isCommander() && defender.getCommanderDamage(attacker) + damage >= COMMANDER_DAMAGE);
     }
 
-    /** The rule commander-safety. A commander that wants to die needs a strat that says so; no deck has one so far. */
+    /** The rule commander-safety. A commander that wants to die needs a behavior that says so; no deck has one so far. */
     static boolean keepsCommanderHome(final Player ai, final Card attacker, final Player defender) {
-        return has(ai, TableRules.Rule.COMMANDER_SAFETY) && attacker.isCommander()
+        return TableBehavior.has(ai, TableBehavior.Rule.COMMANDER_SAFETY) && attacker.isCommander()
                 && !survives(ai, attacker, defender) && !finishes(attacker, defender);
     }
 

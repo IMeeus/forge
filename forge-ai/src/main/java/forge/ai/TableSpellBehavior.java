@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import forge.game.TableRules;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
@@ -20,20 +19,20 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** How the AI uses board wipes and removal under the {@link TableRules}. */
-public final class TableCardRules {
+/** How the AI uses board wipes and removal under the {@link TableBehavior}. */
+public final class TableSpellBehavior {
     /** Of the strongest creatures on the table, how many are worth a removal spell, and how good they have to be. */
     private static final int STRONGEST = 3;
     private static final int STRONG_CREATURE = 250;
     private static final int STRONG_MANA_VALUE = 3;
     private static final int FULL_HAND = 7;
 
-    private TableCardRules() {
+    private TableSpellBehavior() {
     }
 
     /** The rule board-wipes: whether to cast this; null when the rule is off or this is not a plain board wipe. */
     public static Boolean judgeWipe(final Player ai, final SpellAbility sa) {
-        if (!TableAttackRules.has(ai, TableRules.Rule.BOARD_WIPES) || !isWipe(sa)) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.BOARD_WIPES) || !isWipe(sa)) {
             return null;
         }
         final List<Card> lost = lostTo(ai, sa);
@@ -72,7 +71,7 @@ public final class TableCardRules {
     static boolean isGoodTrade(final Player ai, final List<Card> lost) {
         final List<Card> theirs = CardLists.filter(lost, c -> c.getController().isOpponentOf(ai));
         final List<Card> ours = CardLists.filter(lost, c -> c.getController().equals(ai));
-        return theirs.size() >= 3 && DeckStrat.worth(theirs) >= 2 * DeckStrat.worth(ours);
+        return theirs.size() >= 3 && DeckBehavior.worth(theirs) >= 2 * DeckBehavior.worth(ours);
     }
 
     /** We would die in this combat or the next one, and not without the creatures that are lost. */
@@ -82,7 +81,7 @@ public final class TableCardRules {
             return ComputerUtilCombat.lifeInSeriousDanger(ai, combat)
                     && power(CardLists.filter(combat.getAttackersOf(ai), c -> !lost.contains(c) && !combat.isBlocked(c))) < ai.getLife();
         }
-        return TableAttackRules.diesNextTurn(ai, ai.getOpponents(), null) && ai.getOpponents().stream()
+        return TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null) && ai.getOpponents().stream()
                 .allMatch(o -> power(CardLists.filter(o.getCreaturesInPlay(), c -> !lost.contains(c)
                         && ComputerUtilCombat.canAttackNextTurn(c, ai))) < ai.getLife());
     }
@@ -96,7 +95,7 @@ public final class TableCardRules {
      * if there is one.
      */
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {
-        return TableAttackRules.has(ai, TableRules.Rule.MANA_ROCKS) && sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai)
+        return TableBehavior.has(ai, TableBehavior.Rule.MANA_ROCKS) && sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai)
                 && ai.getGame().getStack().isEmpty() && isManaRock(sa.getHostCard());
     }
 
@@ -107,7 +106,7 @@ public final class TableCardRules {
     }
 
     static boolean removalIsWorthIt(final Player ai, final SpellAbility sa) {
-        if (!TableAttackRules.has(ai, TableRules.Rule.SAVE_REMOVAL) || !isRemoval(sa)) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.SAVE_REMOVAL) || !isRemoval(sa)) {
             return true;
         }
         final Card target = sa.getTargetCard();
@@ -133,7 +132,7 @@ public final class TableCardRules {
     static Card mostImportant(final Player ai, final SpellAbility sa) {
         return ai.getOpponents().getCardsIn(ZoneType.Battlefield).stream().filter(c -> sa.canTarget(c) && matters(ai, c))
                 .max(Comparator.<Card>comparingInt(c -> ComputerUtil.evaluateBoardPosition(ai, c.getController()))
-                        .thenComparingInt(TableCardRules::strength).thenComparingInt(c -> -c.getId())).orElse(null);
+                        .thenComparingInt(TableSpellBehavior::strength).thenComparingInt(c -> -c.getId())).orElse(null);
     }
 
     static boolean matters(final Player ai, final Card c) {
@@ -148,7 +147,7 @@ public final class TableCardRules {
         if (!c.isCreature()) {
             return c.isPlaneswalker() || !c.isLand() && c.getCMC() >= STRONG_MANA_VALUE && c.getManaAbilities().isEmpty();
         }
-        return strength(c) >= STRONG_CREATURE && DeckStrat.opposingCreatures(ai).stream().filter(o -> strength(o) > strength(c)).count() < STRONGEST;
+        return strength(c) >= STRONG_CREATURE && DeckBehavior.opposingCreatures(ai).stream().filter(o -> strength(o) > strength(c)).count() < STRONGEST;
     }
 
     /** Its controller kills us with it, in this combat or on their next turn, and not without it. */
@@ -158,7 +157,7 @@ public final class TableCardRules {
             return ComputerUtilCombat.lifeInSeriousDanger(ai, combat);
         }
         final List<Card> others = CardLists.filter(c.getController().getCreaturesInPlay(), o -> !o.equals(c) && ComputerUtilCombat.canAttackNextTurn(o, ai));
-        return power(others) < ai.getLife() && TableAttackRules.diesNextTurn(ai, List.of(c.getController()), null);
+        return power(others) < ai.getLife() && TableAttackBehavior.diesNextTurn(ai, List.of(c.getController()), null);
     }
 
     private static boolean killsOurCommander(final Player ai, final Card c) {

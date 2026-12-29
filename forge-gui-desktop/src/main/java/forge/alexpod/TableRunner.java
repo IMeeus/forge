@@ -20,9 +20,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import forge.ai.DeckStrat;
+import forge.ai.DeckBehavior;
+import forge.ai.TableBehavior;
 import forge.alexpod.TableSchedule.TableGame;
-import forge.game.TableRules;
 
 /**
  * Plays a run of Commander games on several {@link TableWorker} processes and keeps its results; alex-pod/sim.sh starts it.
@@ -43,9 +43,9 @@ public final class TableRunner {
     private final int games;
     private final int gameSeconds;
     private final long stopAt;
-    private final TableRules rules;
+    private final TableBehavior table;
     private final TableStyles styles;
-    private final String strats;
+    private final String deckBehaviors;
     private int next;
 
     private TableRunner(final Path podDir, final Map<String, String> options) throws IOException {
@@ -56,9 +56,9 @@ public final class TableRunner {
         final long seed = Long.parseLong(options.getOrDefault("seed", "1"));
         schedule = new TableSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
-        rules = TableRules.parse(options.getOrDefault("rules", "none"));
+        table = TableBehavior.parse(options.getOrDefault("table", "none"));
         styles = TableStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
-        strats = stratsOf(options.getOrDefault("strats", "none"), decks);
+        deckBehaviors = behaviorsOf(options.getOrDefault("decks-behavior", "none"), decks);
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
         stopAt = options.containsKey("minutes")
                 ? System.nanoTime() + TimeUnit.MINUTES.toNanos(Long.parseLong(options.get("minutes"))) : Long.MAX_VALUE;
@@ -66,7 +66,7 @@ public final class TableRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\nplans=" + strats + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -104,15 +104,15 @@ public final class TableRunner {
         }
     }
 
-    /** "none", "all" (every deck that has a strat) or some of the decks. */
-    static String stratsOf(final String text, final List<String> decks) {
+    /** "none", "all" (every deck that has a behavior) or some of the decks. */
+    static String behaviorsOf(final String text, final List<String> decks) {
         if (text.equals("none")) {
             return text;
         }
-        final List<String> asked = text.equals("all") ? decks.stream().filter(DeckStrat::exists).toList() : List.of(text.split(","));
+        final List<String> asked = text.equals("all") ? decks.stream().filter(DeckBehavior::exists).toList() : List.of(text.split(","));
         for (final String deck : asked) {
-            if (!decks.contains(deck) || !DeckStrat.exists(deck)) {
-                throw new IllegalArgumentException("No strat for " + deck + " in this run");
+            if (!decks.contains(deck) || !DeckBehavior.exists(deck)) {
+                throw new IllegalArgumentException("No behavior for " + deck + " in this run");
             }
         }
         return asked.isEmpty() ? "none" : String.join(",", asked.stream().sorted().toList());
@@ -240,7 +240,7 @@ public final class TableRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString(), strats));
+                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }

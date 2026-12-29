@@ -33,7 +33,7 @@ public class LondonMulligan extends AbstractMulligan {
 
     @Override
     public int tuckCardsDuringMulligan() {
-        if (timesMulliganed == 0 || player.getGame().getRules().getTableRules().has(forge.game.TableRules.Rule.MULLIGAN)) {
+        if (timesMulliganed == 0 || player.getGame().getRules().hasFreeMulligans()) {
             return 0;
         }
 

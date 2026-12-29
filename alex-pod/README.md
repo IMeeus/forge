@@ -11,22 +11,26 @@ Plays AI-versus-AI Commander games between the decks in `decks/` and reports win
 
 ## Who decides
 
-The deck's strat first, then the table rules, then Forge (with the deck's style). Each only speaks up where it has something to say, so the more specific one wins.
+Each layer only speaks up where it has something to say, and the first one that does wins:
+
+1. **Deck behavior**: what this deck wants.
+2. **Table behavior**: how we play in general.
+3. **Forge**, with the deck's style.
 
 The `/tune-deck` skill describes how to teach a deck to play.
 
-## Table rules
+## Table behavior
 
-Off unless asked for with `rules=`: `all`, or some of these, separated by commas. They hold for every player.
+Off unless asked for with `table=`: `all`, or some of these, separated by commas. It holds for every player.
 
-| Rule | What it does |
+| Name | What it does |
 |---|---|
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers |
 | `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
-| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. Wipes that bring creatures back are left to the strat |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
-| `mana-rocks` | Mana rocks come first in the first main phase, right after the land |
+| `mana-rocks` | Mana rocks go before other spells in the first main phase |
 
 `logs=yes` keeps the log of every game.
 
@@ -37,11 +41,11 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 - `styles/decks.txt` has each deck's own style.
 - `styles/*.ai` are the styles: aggro, midrange, control, ramp and politics. Each lists only the Forge AI settings that differ from the default; edit them freely.
 
-## Deck strats
+## Deck behavior
 
-Off unless asked for with `strats=`: `all`, or some decks. A strat plays a deck the way its page in `strats/` says; what the page does not mention goes by the table rules, and after that Forge. So far: `cloud`, `nelly-borca`, `terra` and `teval`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `nelly-borca`, `terra` and `teval`.
 
-The page is the source: change it first, then the code (`forge-ai/.../*Strat.java`) and its tests (`*StratTest`). If a strat crashes Forge decides instead, and the report says how often that happened.
+How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
 ## New decks
 
@@ -57,8 +61,9 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 
 ## Changes to Forge's own code
 
-- Table rules: `TableRules`, `TableAttackRules` and `TableCardRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
-- Strats: `DeckStrat` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
+- Table behavior: `TableBehavior`, `TableAttackBehavior` and `TableSpellBehavior` are ours, set per player on `LobbyPlayerAi`, with hooks in `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
+- Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
+- Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.

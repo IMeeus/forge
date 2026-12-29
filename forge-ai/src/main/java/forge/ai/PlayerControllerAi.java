@@ -435,7 +435,7 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity decided = DeckStrat.ask(player, strat -> strat.choose(player, sa, optionList), null);
+        final GameEntity decided = DeckBehavior.ask(player, behavior -> behavior.choose(player, sa, optionList), null);
         if (decided != null) {
             return (T) decided;
         }
@@ -923,8 +923,8 @@ public class PlayerControllerAi extends PlayerController {
         if (isBasicLandDeckVariant()) {
             return true; // Momir Basic / MoJhoSto: the deck is all basic lands and the avatar does the work, there is nothing to mulligan for
         }
-        if (player.getGame().getRules().getTableRules().has(TableRules.Rule.MULLIGAN) && canFindThreeLands()) {
-            return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= TableRules.LANDS_TO_KEEP;
+        if (TableBehavior.has(player, TableBehavior.Rule.MULLIGAN) && canFindThreeLands()) {
+            return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= TableBehavior.LANDS_TO_KEEP;
         }
         if (brains.useSmartMulligan()) {
             try {
@@ -949,7 +949,7 @@ public class PlayerControllerAi extends PlayerController {
     /** Without enough lands in the deck the free mulligans would never end. */
     private boolean canFindThreeLands() {
         return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS)
-                + CardLists.count(player.getCardsIn(ZoneType.Library), CardPredicates.LANDS) >= 2 * TableRules.LANDS_TO_KEEP;
+                + CardLists.count(player.getCardsIn(ZoneType.Library), CardPredicates.LANDS) >= 2 * TableBehavior.LANDS_TO_KEEP;
     }
 
     @Override
@@ -2100,7 +2100,7 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity decided = DeckStrat.ask(player, strat -> strat.choose(player, sa, fetchList), null);
+        final GameEntity decided = DeckBehavior.ask(player, behavior -> behavior.choose(player, sa, fetchList), null);
         if (decided != null) {
             return (Card) decided;
         }

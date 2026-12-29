@@ -24,7 +24,7 @@ public class  DamageAllAi extends SpellAbilityAi {
         if (!ai.getGame().getStack().isEmpty()) {
             return new AiAbilityDecision(0, AiPlayDecision.StackNotEmpty);
         }
-        final Boolean wipe = TableCardRules.judgeWipe(ai, sa);
+        final Boolean wipe = TableSpellBehavior.judgeWipe(ai, sa);
         if (wipe != null) {
             return wipe ? new AiAbilityDecision(100, AiPlayDecision.WillPlay) : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
         }

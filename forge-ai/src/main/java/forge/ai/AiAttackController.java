@@ -26,7 +26,6 @@ import forge.ai.simulation.LegalityGuard;
 import org.apache.commons.lang3.StringUtils;
 import forge.ai.ability.AnimateAi;
 import forge.game.GameEntity;
-import forge.game.TableRules;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.ProtectEffect;
@@ -1267,9 +1266,9 @@ public class AiAttackController {
             return false;
         }
         final List<Card> all = this.attackers;
-        // a deck's strat goes before the table rules: it can keep a creature out of any knockout
+        // a deck's behavior goes before the table behavior: it can keep a creature out of any knockout
         final List<Card> unwilling = CardLists.filter(all, c -> Boolean.FALSE.equals(
-                DeckStrat.ask(ai, strat -> strat.joinsKnockout(ai, c, defendingOpponent), null)));
+                DeckBehavior.ask(ai, behavior -> behavior.joinsKnockout(ai, c, defendingOpponent), null)));
         if (!unwilling.isEmpty()) {
             this.attackers = new ArrayList<>(all);
             this.attackers.removeAll(unwilling);
@@ -1285,16 +1284,16 @@ public class AiAttackController {
         }
     }
 
-    /** Whether the table rules allow this knockout, and which of the attackers it can do without. */
+    /** Whether the table behavior allow this knockout, and which of the attackers it can do without. */
     private boolean tableAllowsKnockout(final Combat combat, final List<Card> spare) {
         if (ai.getOpponents().size() < 2) {
             return true;
         }
-        if (!TableAttackRules.has(ai, TableRules.Rule.SAFE_KNOCKOUTS)) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.SAFE_KNOCKOUTS)) {
             return true;
         }
         final List<Card> all = this.attackers;
-        final List<Card> needed = TableAttackRules.fewestNeeded(all, some -> {
+        final List<Card> needed = TableAttackBehavior.fewestNeeded(all, some -> {
             this.attackers = some;
             return doAssault();
         });
@@ -1303,7 +1302,7 @@ public class AiAttackController {
         attacking.addAll(needed);
         final PlayerCollection survivors = survivors();
         survivors.remove(defendingOpponent);
-        if (!TableAttackRules.isWorthTheRisk(ai, survivors, attacking)) {
+        if (!TableAttackBehavior.isWorthTheRisk(ai, survivors, attacking)) {
             return false;
         }
         spare.addAll(all);
@@ -2143,11 +2142,11 @@ public class AiAttackController {
     private final boolean shouldAttack(final Card attacker, final List<Card> defenders, final Combat combat, final GameEntity defender,
                                        final boolean exaltedStrategy) {
         AITimeoutTracker.check();
-        final Boolean decided = DeckStrat.ask(ai, strat -> strat.attacks(ai, attacker, defender, combat), null);
+        final Boolean decided = DeckBehavior.ask(ai, behavior -> behavior.attacks(ai, attacker, defender, combat), null);
         if (decided != null) {
             return decided;
         }
-        if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackRules.keepsCommanderHome(ai, attacker, p)) {
+        if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackBehavior.keepsCommanderHome(ai, attacker, p)) {
             return false;
         }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?

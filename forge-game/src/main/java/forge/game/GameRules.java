@@ -18,7 +18,7 @@ public class GameRules {
     private boolean allowCheatShuffle = false;
     private final Set<GameType> appliedVariants = EnumSet.noneOf(GameType.class);
     private int simTimeout = 120;
-    private TableRules tableRules = TableRules.NONE;
+    private boolean freeMulligans;
 
     // it's a preference, not rule... but I could hardly find a better place for it
     private boolean useGrayText;
@@ -149,11 +149,12 @@ public class GameRules {
         this.warnAboutAICards = warnAboutAICards;
     }
 
-    public TableRules getTableRules() {
-        return tableRules;
+    /** Every mulligan draws a full hand and nobody puts cards on the bottom. */
+    public boolean hasFreeMulligans() {
+        return freeMulligans;
     }
-    public void setTableRules(final TableRules tableRules) {
-        this.tableRules = tableRules;
+    public void setFreeMulligans(final boolean freeMulligans) {
+        this.freeMulligans = freeMulligans;
     }
 
     public int getSimTimeout() {

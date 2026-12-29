@@ -76,7 +76,7 @@ public final class TableReport {
 
         final int failures = results.stream().mapToInt(TableResult::stratFailures).sum();
         if (failures > 0) {
-            sb.append("WARNING: deck strats crashed ").append(failures).append(" times and Forge decided instead; see worker-*.log\n");
+            sb.append("WARNING: deck behaviors crashed ").append(failures).append(" times and Forge decided instead; see worker-*.log\n");
         }
         sb.append("\nWin rate per deck (25% is average)\n");
         appendSorted(sb, "  ", perDeck(ended));

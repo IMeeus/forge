@@ -14,7 +14,8 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
 
     private boolean rotateProfileEachGame;
     private AIOption option;
-    private DeckStrat deckStrat;
+    private DeckBehavior deckBehavior;
+    private TableBehavior tableBehavior = TableBehavior.NONE;
 
     public LobbyPlayerAi(String name, Set<AIOption> options) {
         this(new PlayerIdentity(name, -1, -1, ""), options);
@@ -26,11 +27,18 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
         }
     }
 
-    public DeckStrat getDeckStrat() {
-        return deckStrat;
+    public DeckBehavior getDeckBehavior() {
+        return deckBehavior;
     }
-    public void setDeckStrat(final DeckStrat deckStrat) {
-        this.deckStrat = deckStrat;
+    public void setDeckBehavior(final DeckBehavior deckBehavior) {
+        this.deckBehavior = deckBehavior;
+    }
+
+    public TableBehavior getTableBehavior() {
+        return tableBehavior;
+    }
+    public void setTableBehavior(final TableBehavior tableBehavior) {
+        this.tableBehavior = tableBehavior;
     }
 
     public void setAiProfile(String profileName) {

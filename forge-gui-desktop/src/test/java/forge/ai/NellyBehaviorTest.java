@@ -13,21 +13,21 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** The rules of alex-pod/strats/nelly-borca.md, by number. */
-public class NellyStratTest extends AITest {
+/** The rules at the top of {@link NellyBehavior}, by number. */
+public class NellyBehaviorTest extends AITest {
     private Game game;
     private Player ai;
     private Player first;
     private Player second;
-    private NellyStrat strat;
+    private NellyBehavior behavior;
 
     private void table() {
         game = initAndCreateThreePlayerGame();
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);
         second = game.getPlayers().get(2);
-        strat = new NellyStrat();
-        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
+        behavior = new NellyBehavior();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckBehavior(behavior);
         for (final Player p : game.getPlayers()) {
             fillLibrary(p, 10);
         }
@@ -45,8 +45,8 @@ public class NellyStratTest extends AITest {
         return sa;
     }
 
-    private DeckStrat.Advice judge(final String card) {
-        return strat.judge(ai, spell(card));
+    private DeckBehavior.Advice judge(final String card) {
+        return behavior.judge(ai, spell(card));
     }
 
     private void eliminate(final Player p) {
@@ -74,7 +74,7 @@ public class NellyStratTest extends AITest {
         final Card giant = creature("Hill Giant", second);
         for (final String card : List.of("Martial Impetus", "Shiny Impetus", "Vow of Duty", "Spectacular Showdown", "Redemption Arc")) {
             final SpellAbility sa = spell(card);
-            Assert.assertEquals(strat.judge(ai, sa), DeckStrat.Advice.PLAY, card);
+            Assert.assertEquals(behavior.judge(ai, sa), DeckBehavior.Advice.PLAY, card);
             Assert.assertEquals(sa.getTargets().getFirstTargetedCard(), giant, card);
         }
     }
@@ -83,16 +83,16 @@ public class NellyStratTest extends AITest {
     public void rule1NeverOnOurOwn() {
         table();
         creature("Serra Angel", ai);
-        Assert.assertEquals(judge("Shiny Impetus"), DeckStrat.Advice.HOLD);
+        Assert.assertEquals(judge("Shiny Impetus"), DeckBehavior.Advice.HOLD);
     }
 
     @Test
     public void rule3DisruptDecorumNeedsCreaturesToGoad() {
         table();
         creature("Hill Giant", first);
-        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.HOLD);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckBehavior.Advice.HOLD);
         creature("Hill Giant", second);
-        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckBehavior.Advice.PLAY);
     }
 
     @Test
@@ -101,10 +101,10 @@ public class NellyStratTest extends AITest {
         final Card giant = creature("Hill Giant", first);
         creature("Hill Giant", first);
         eliminate(second);
-        Assert.assertEquals(judge("Disrupt Decorum"), DeckStrat.Advice.HOLD);
-        Assert.assertEquals(judge("Immortal Obligation"), DeckStrat.Advice.HOLD);
+        Assert.assertEquals(judge("Disrupt Decorum"), DeckBehavior.Advice.HOLD);
+        Assert.assertEquals(judge("Immortal Obligation"), DeckBehavior.Advice.HOLD);
         final SpellAbility vow = spell("Vow of Duty");
-        Assert.assertEquals(strat.judge(ai, vow), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(behavior.judge(ai, vow), DeckBehavior.Advice.PLAY);
         Assert.assertEquals(vow.getTargets().getFirstTargetedCard().getName(), giant.getName());
     }
 
@@ -113,9 +113,9 @@ public class NellyStratTest extends AITest {
         table();
         final Card nelly = creature("Nelly Borca, Impulsive Accuser", ai);
         creature("Craw Wurm", first);
-        Assert.assertEquals(strat.attacks(ai, nelly, first, new Combat(ai)), Boolean.TRUE, "one blocker, which she suspects");
+        Assert.assertEquals(behavior.attacks(ai, nelly, first, new Combat(ai)), Boolean.TRUE, "one blocker, which she suspects");
         creature("Craw Wurm", first);
-        Assert.assertEquals(strat.attacks(ai, nelly, first, new Combat(ai)), Boolean.FALSE, "two blockers");
+        Assert.assertEquals(behavior.attacks(ai, nelly, first, new Combat(ai)), Boolean.FALSE, "two blockers");
     }
 
     private Card suspectedBy(final Card nelly) {
@@ -161,8 +161,8 @@ public class NellyStratTest extends AITest {
         table();
         game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
         final SpellAbility nelly = spell("Nelly Borca, Impulsive Accuser");
-        Assert.assertEquals(strat.judge(ai, nelly), DeckStrat.Advice.PLAY);
-        Assert.assertTrue(strat.priority(ai, nelly) > strat.priority(ai, spell("Shiny Impetus")));
+        Assert.assertEquals(behavior.judge(ai, nelly), DeckBehavior.Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, nelly) > behavior.priority(ai, spell("Shiny Impetus")));
     }
 
     @Test
@@ -173,7 +173,7 @@ public class NellyStratTest extends AITest {
             sa.setActivatingPlayer(first);
             sa.getTargets().add(ai);
             game.getStack().addAndUnfreeze(sa);
-            Assert.assertEquals(judge("Deflecting Palm"), burn.equals("Shock") ? DeckStrat.Advice.HOLD : DeckStrat.Advice.NONE, burn);
+            Assert.assertEquals(judge("Deflecting Palm"), burn.equals("Shock") ? DeckBehavior.Advice.HOLD : DeckBehavior.Advice.NONE, burn);
         }
     }
 
@@ -182,14 +182,14 @@ public class NellyStratTest extends AITest {
         for (final String card : List.of("Deflecting Palm", "Comeuppance", "Take the Bait", "Selfless Squire", "Gideon's Sacrifice")) {
             table();
             creature("Runeclaw Bear", ai);
-            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " on our own turn");
+            Assert.assertEquals(judge(card), DeckBehavior.Advice.HOLD, card + " on our own turn");
             attack(second, "Craw Wurm", "Craw Wurm");
-            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " when someone else is attacked");
+            Assert.assertEquals(judge(card), DeckBehavior.Advice.HOLD, card + " when someone else is attacked");
             attack(ai, "Runeclaw Bear");
-            Assert.assertEquals(judge(card), DeckStrat.Advice.HOLD, card + " against a bear");
+            Assert.assertEquals(judge(card), DeckBehavior.Advice.HOLD, card + " against a bear");
             ai.setLife(12, null);
             attack(ai, "Craw Wurm", "Craw Wurm");
-            Assert.assertEquals(judge(card), DeckStrat.Advice.PLAY, card + " when it would kill us");
+            Assert.assertEquals(judge(card), DeckBehavior.Advice.PLAY, card + " when it would kill us");
         }
     }
 
@@ -200,18 +200,18 @@ public class NellyStratTest extends AITest {
         creature("Serra Angel", ai);
         attack(ai, "Craw Wurm");
         final SpellAbility sa = spell("Gideon's Sacrifice");
-        Assert.assertEquals(strat.judge(ai, sa), DeckStrat.Advice.PLAY);
-        Assert.assertEquals(strat.choose(ai, sa, ai.getCreaturesInPlay()), taunter);
+        Assert.assertEquals(behavior.judge(ai, sa), DeckBehavior.Advice.PLAY);
+        Assert.assertEquals(behavior.choose(ai, sa, ai.getCreaturesInPlay()), taunter);
     }
 
     @Test
     public void rule11ManaStaysOpenForATrick() {
         table();
         addCards("Plains", 6, ai);
-        Assert.assertEquals(judge("Serra Angel"), DeckStrat.Advice.NONE, "no trick in hand");
+        Assert.assertEquals(judge("Serra Angel"), DeckBehavior.Advice.NONE, "no trick in hand");
         addCardToZone("Deflecting Palm", ai, ZoneType.Hand);
-        Assert.assertEquals(judge("Serra Angel"), DeckStrat.Advice.HOLD, "5 of 6 mana");
-        Assert.assertEquals(judge("Wall of Omens"), DeckStrat.Advice.NONE, "2 of 6 mana");
+        Assert.assertEquals(judge("Serra Angel"), DeckBehavior.Advice.HOLD, "5 of 6 mana");
+        Assert.assertEquals(judge("Wall of Omens"), DeckBehavior.Advice.NONE, "2 of 6 mana");
     }
 
     @Test
@@ -221,15 +221,15 @@ public class NellyStratTest extends AITest {
         final SpellAbility sa = heritage.getTriggers().get(0).ensureAbility();
         sa.setActivatingPlayer(ai);
         attack(ai, "Craw Wurm");
-        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.HOLD);
+        Assert.assertEquals(behavior.aimTrigger(ai, sa), DeckBehavior.Advice.HOLD);
         attack(second, "Craw Wurm");
-        Assert.assertEquals(strat.aimTrigger(ai, sa), DeckStrat.Advice.PLAY);
+        Assert.assertEquals(behavior.aimTrigger(ai, sa), DeckBehavior.Advice.PLAY);
     }
 
     @Test
     public void aCrashIsCountedAndForgeDecides() {
         table();
-        Assert.assertEquals(DeckStrat.ask(ai, p -> { throw new IllegalStateException("test"); }, "Forge"), "Forge");
-        Assert.assertEquals(strat.getFailures(), 1);
+        Assert.assertEquals(DeckBehavior.ask(ai, p -> { throw new IllegalStateException("test"); }, "Forge"), "Forge");
+        Assert.assertEquals(behavior.getFailures(), 1);
     }
 }

@@ -21,7 +21,8 @@ import com.google.common.collect.Maps;
 import forge.GuiDesktop;
 import forge.LobbyPlayer;
 import forge.ai.LobbyPlayerAi;
-import forge.ai.DeckStrat;
+import forge.ai.DeckBehavior;
+import forge.ai.TableBehavior;
 import forge.deck.Deck;
 import forge.deck.io.DeckSerializer;
 import forge.game.Game;
@@ -29,7 +30,6 @@ import forge.game.GameLogEntry;
 import forge.game.GameRules;
 import forge.game.GameType;
 import forge.game.Match;
-import forge.game.TableRules;
 import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
 import forge.gui.GuiBase;
@@ -64,10 +64,10 @@ public final class TableWorker {
         initialize();
         final Path podDir = Path.of(args[0]);
         final File deckDir = podDir.resolve("decks").toFile();
-        final TableRules tableRules = TableRules.parse(args[1]);
+        final TableBehavior tableBehavior = TableBehavior.parse(args[1]);
         TableStyles.load(podDir.resolve("styles"));
         final TableStyles styles = TableStyles.parse(args[2], TableRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
-        final Set<String> strats = Set.of(args[3].split(","));
+        final Set<String> deckBehaviors = Set.of(args[3].split(","));
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -78,7 +78,7 @@ public final class TableWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles, strats,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableBehavior, styles, deckBehaviors,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -107,17 +107,18 @@ public final class TableWorker {
     }
 
     static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableRules tableRules, final TableStyles styles, final Set<String> strats, final Path logFile) throws InterruptedException {
+                          final TableBehavior tableBehavior, final TableStyles styles, final Set<String> deckBehaviors, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
-        rules.setTableRules(tableRules);
+        rules.setFreeMulligans(tableBehavior.has(TableBehavior.Rule.MULLIGAN));
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
             final LobbyPlayer player = GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name));
-            if (strats.contains(name)) {
-                ((LobbyPlayerAi) player).setDeckStrat(DeckStrat.create(name));
+            ((LobbyPlayerAi) player).setTableBehavior(tableBehavior);
+            if (deckBehaviors.contains(name)) {
+                ((LobbyPlayerAi) player).setDeckBehavior(DeckBehavior.create(name));
             }
             players.add(RegisteredPlayer.forCommander(deck).setPlayer(player));
         }
@@ -151,8 +152,8 @@ public final class TableWorker {
             logWriter.join();
             writeLog(game, logFile);
         }
-        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getDeckStrat()).filter(Objects::nonNull)
-                .mapToInt(DeckStrat::getFailures).sum();
+        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getDeckBehavior()).filter(Objects::nonNull)
+                .mapToInt(DeckBehavior::getFailures).sum();
         final int rounds = game.getRegisteredPlayers().stream().mapToInt(Player::getTurn).max().orElse(0);
         return new TableResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
     }

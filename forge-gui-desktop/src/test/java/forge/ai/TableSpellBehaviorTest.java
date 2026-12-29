@@ -6,7 +6,6 @@ import org.testng.annotations.Test;
 
 import forge.game.Game;
 import forge.game.GameType;
-import forge.game.TableRules;
 import forge.game.card.Card;
 import forge.game.combat.Combat;
 import forge.game.phase.PhaseType;
@@ -14,8 +13,8 @@ import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
-/** The table rules commander-safety, board-wipes and save-removal, and that a deck's strat goes before them. */
-public class TableCardRulesTest extends AITest {
+/** The table behavior commander-safety, board-wipes and save-removal, and that a deck's behavior goes before them. */
+public class TableSpellBehaviorTest extends AITest {
     private Game game;
     private Player ai;
     private Player first;
@@ -35,7 +34,7 @@ public class TableCardRulesTest extends AITest {
     }
 
     private void rules(final String text) {
-        game.getRules().setTableRules(TableRules.parse(text));
+        game.getPlayers().forEach(p -> ((LobbyPlayerAi) p.getLobbyPlayer()).setTableBehavior(TableBehavior.parse(text)));
     }
 
     private Card creature(final String name, final Player p) {
@@ -54,8 +53,8 @@ public class TableCardRulesTest extends AITest {
         return ((PlayerControllerAi) ai.getController()).getAi().canPlaySa(sa) == AiPlayDecision.WillPlay;
     }
 
-    private void strat(final DeckStrat strat) {
-        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
+    private void behavior(final DeckBehavior behavior) {
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckBehavior(behavior);
     }
 
     private Card commander(final String name) {
@@ -72,22 +71,22 @@ public class TableCardRulesTest extends AITest {
     public void commanderStaysHomeWhenItCouldDie() {
         final Card giant = commander("Hill Giant");
         creature("Craw Wurm", first);
-        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, giant, first));
-        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, giant, second), "nobody there");
+        Assert.assertTrue(TableAttackBehavior.keepsCommanderHome(ai, giant, first));
+        Assert.assertFalse(TableAttackBehavior.keepsCommanderHome(ai, giant, second), "nobody there");
         Assert.assertFalse(attacks(giant, first));
         rules("mulligan");
-        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, giant, first), "rule off");
+        Assert.assertFalse(TableAttackBehavior.keepsCommanderHome(ai, giant, first), "rule off");
     }
 
     @Test
     public void commanderCountsDoubleBlocksAndIndestructible() {
         final Card wurm = commander("Craw Wurm"); // 6/4
         creature("Runeclaw Bear", first);
-        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+        Assert.assertFalse(TableAttackBehavior.keepsCommanderHome(ai, wurm, first));
         creature("Runeclaw Bear", first);
-        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first), "two bears deal 4");
+        Assert.assertTrue(TableAttackBehavior.keepsCommanderHome(ai, wurm, first), "two bears deal 4");
         wurm.addIntrinsicKeyword("Indestructible");
-        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+        Assert.assertFalse(TableAttackBehavior.keepsCommanderHome(ai, wurm, first));
     }
 
     @Test
@@ -96,20 +95,20 @@ public class TableCardRulesTest extends AITest {
         wurm.addIntrinsicKeyword("Trample");
         creature("Hill Giant", first);
         creature("Hill Giant", first);
-        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+        Assert.assertTrue(TableAttackBehavior.keepsCommanderHome(ai, wurm, first));
         first.setLife(1, null);
-        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first), "both giants together take 6");
+        Assert.assertTrue(TableAttackBehavior.keepsCommanderHome(ai, wurm, first), "both giants together take 6");
         first.getCreaturesInPlay().get(0).setTapped(true);
         creature("Typhoid Rats", first);
         first.setLife(2, null);
-        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first), "2 damage tramples over a giant and a rat");
+        Assert.assertFalse(TableAttackBehavior.keepsCommanderHome(ai, wurm, first), "2 damage tramples over a giant and a rat");
     }
 
     @Test
     public void stratOverrulesCommanderSafety() {
         final Card giant = commander("Hill Giant");
         creature("Craw Wurm", first);
-        strat(new DeckStrat() {
+        behavior(new DeckBehavior() {
             @Override
             protected Boolean attacks(final Player p, final Card attacker, final forge.game.GameEntity defender, final Combat combat) {
                 return true;
@@ -124,7 +123,7 @@ public class TableCardRulesTest extends AITest {
         final Card giant = creature("Hill Giant", ai);
         creature("Storm Crow", second);
         first.setLife(3, null);
-        strat(new DeckStrat() {
+        behavior(new DeckBehavior() {
             @Override
             protected Boolean joinsKnockout(final Player p, final Card attacker, final Player defender) {
                 return attacker.equals(giant) ? Boolean.FALSE : null;
@@ -138,7 +137,7 @@ public class TableCardRulesTest extends AITest {
         final Combat combat = new Combat(ai);
         ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, combat);
         Assert.assertFalse(combat.isAttacking(giant));
-        strat(null);
+        behavior(null);
         final Combat without = new Combat(ai);
         ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, without);
         Assert.assertTrue(without.isAttacking(giant, first));
@@ -150,14 +149,14 @@ public class TableCardRulesTest extends AITest {
         final SpellAbility wrath = spell("Wrath of God");
         creature("Craw Wurm", second);
         creature("Craw Wurm", second);
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE, "two creatures");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.FALSE, "two creatures");
         creature("Craw Wurm", first);
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.TRUE);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.TRUE);
         creature("Craw Wurm", ai);
         creature("Craw Wurm", ai);
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE, "we lose too much");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.FALSE, "we lose too much");
         rules("mulligan");
-        Assert.assertNull(TableCardRules.judgeWipe(ai, wrath));
+        Assert.assertNull(TableSpellBehavior.judgeWipe(ai, wrath));
     }
 
     @Test
@@ -166,9 +165,9 @@ public class TableCardRulesTest extends AITest {
         creature("Craw Wurm", first);
         creature("Craw Wurm", second);
         creature("Darksteel Colossus", ai);
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Wrath of God")), Boolean.TRUE, "the Colossus stays");
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Languish")), Boolean.TRUE, "-4/-4 takes the wurms, not the Colossus");
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Pyroclasm")), Boolean.FALSE, "2 damage takes nothing");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, spell("Wrath of God")), Boolean.TRUE, "the Colossus stays");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, spell("Languish")), Boolean.TRUE, "-4/-4 takes the wurms, not the Colossus");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, spell("Pyroclasm")), Boolean.FALSE, "2 damage takes nothing");
     }
 
     @Test
@@ -176,15 +175,15 @@ public class TableCardRulesTest extends AITest {
         creature("Craw Wurm", first);
         creature("Craw Wurm", ai).setTapped(true);
         final SpellAbility wrath = spell("Wrath of God");
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.FALSE);
         ai.getCreaturesInPlay().get(0).addIntrinsicKeyword("CARDNAME can't block.");
         ai.setLife(6, null);
-        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.TRUE);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.TRUE);
     }
 
     @Test
     public void wipesThatBringCreaturesBackAreNotJudged() {
-        Assert.assertNull(TableCardRules.judgeWipe(ai, spell("Living Death")));
+        Assert.assertNull(TableSpellBehavior.judgeWipe(ai, spell("Living Death")));
     }
 
     @Test
@@ -192,12 +191,12 @@ public class TableCardRulesTest extends AITest {
         addCards("Plains", 4, ai);
         final SpellAbility wrath = spell("Wrath of God");
         Assert.assertFalse(plays(wrath));
-        strat(always());
+        behavior(always());
         Assert.assertTrue(plays(wrath));
     }
 
-    private static DeckStrat always() {
-        return new DeckStrat() {
+    private static DeckBehavior always() {
+        return new DeckBehavior() {
             @Override
             protected Advice judge(final Player p, final SpellAbility sa) {
                 return Advice.PLAY;
@@ -211,31 +210,31 @@ public class TableCardRulesTest extends AITest {
         final Card bear = creature("Runeclaw Bear", first);
         final SpellAbility murder = spell("Murder");
         murder.getTargets().add(bear);
-        Assert.assertFalse(TableCardRules.removalIsWorthIt(ai, murder));
+        Assert.assertFalse(TableSpellBehavior.removalIsWorthIt(ai, murder));
         rules("mulligan");
-        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder), "without the rule");
+        Assert.assertTrue(TableSpellBehavior.removalIsWorthIt(ai, murder), "without the rule");
         rules("all");
         final Card dragon = creature("Shivan Dragon", second);
-        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder));
+        Assert.assertTrue(TableSpellBehavior.removalIsWorthIt(ai, murder));
         Assert.assertEquals(murder.getTargetCard(), dragon);
     }
 
     @Test
     public void whatMatters() {
         final Card bear = creature("Runeclaw Bear", first);
-        Assert.assertFalse(TableCardRules.matters(ai, bear));
+        Assert.assertFalse(TableSpellBehavior.matters(ai, bear));
         ai.setLife(2, null);
-        Assert.assertTrue(TableCardRules.matters(ai, bear), "it kills us");
+        Assert.assertTrue(TableSpellBehavior.matters(ai, bear), "it kills us");
         ai.setLife(40, null);
         creature("Craw Wurm", ai);
         first.setLife(6, null);
-        Assert.assertTrue(TableCardRules.matters(ai, bear), "the last blocker before a knockout");
+        Assert.assertTrue(TableSpellBehavior.matters(ai, bear), "the last blocker before a knockout");
         first.setLife(40, null);
         bear.setCommander(true);
-        Assert.assertTrue(TableCardRules.matters(ai, bear));
-        Assert.assertFalse(TableCardRules.matters(ai, addCard("Mind Stone", first)));
-        Assert.assertFalse(TableCardRules.matters(ai, addCard("Worn Powerstone", first)));
-        Assert.assertTrue(TableCardRules.matters(ai, addCard("Rhystic Study", first)));
+        Assert.assertTrue(TableSpellBehavior.matters(ai, bear));
+        Assert.assertFalse(TableSpellBehavior.matters(ai, addCard("Mind Stone", first)));
+        Assert.assertFalse(TableSpellBehavior.matters(ai, addCard("Worn Powerstone", first)));
+        Assert.assertTrue(TableSpellBehavior.matters(ai, addCard("Rhystic Study", first)));
     }
 
     @Test
@@ -243,9 +242,9 @@ public class TableCardRulesTest extends AITest {
         final SpellAbility murder = spell("Murder");
         murder.getTargets().add(creature("Runeclaw Bear", first));
         addCardsToZone("Forest", 5, ai);
-        Assert.assertFalse(TableCardRules.removalIsWorthIt(ai, murder), "six cards");
+        Assert.assertFalse(TableSpellBehavior.removalIsWorthIt(ai, murder), "six cards");
         addCardsToZone("Forest", 1, ai);
-        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder));
+        Assert.assertTrue(TableSpellBehavior.removalIsWorthIt(ai, murder));
     }
 
     private void addCardsToZone(final String name, final int count, final Player p) {
@@ -259,7 +258,7 @@ public class TableCardRulesTest extends AITest {
         addCards("Swamp", 3, ai);
         final Card bear = creature("Runeclaw Bear", first);
         final SpellAbility murder = spell("Murder");
-        strat(new DeckStrat() {
+        behavior(new DeckBehavior() {
             @Override
             protected Advice judge(final Player p, final SpellAbility sa) {
                 return playOn(sa, bear);
@@ -272,11 +271,11 @@ public class TableCardRulesTest extends AITest {
     public void strongCreaturesAreAboveTheBar() {
         for (final String name : new String[] {"Craw Wurm", "Serra Angel", "Sun Titan"}) {
             final Card c = creature(name, first);
-            Assert.assertTrue(TableCardRules.matters(ai, c), name);
+            Assert.assertTrue(TableSpellBehavior.matters(ai, c), name);
             first.getZone(ZoneType.Battlefield).remove(c);
         }
         for (final String name : new String[] {"Hill Giant", "Llanowar Elves", "Solemn Simulacrum"}) {
-            Assert.assertFalse(TableCardRules.matters(ai, creature(name, first)), name);
+            Assert.assertFalse(TableSpellBehavior.matters(ai, creature(name, first)), name);
         }
     }
 
@@ -288,17 +287,17 @@ public class TableCardRulesTest extends AITest {
         final SpellAbility bear = spell("Savannah Lions");
         Assert.assertTrue(plays(ring) && plays(signet));
         final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(bear, ring));
-        DeckStrat.sortByPriority(ai, all);
+        DeckBehavior.sortByPriority(ai, all);
         Assert.assertEquals(all.get(0), ring);
         game.getPhaseHandler().devModeSet(PhaseType.MAIN1, first);
-        Assert.assertFalse(TableCardRules.isManaRockNow(ai, ring), "not our turn");
+        Assert.assertFalse(TableSpellBehavior.isManaRockNow(ai, ring), "not our turn");
     }
 
     @Test
     public void whatIsAManaRock() {
-        Assert.assertTrue(TableCardRules.isManaRock(addCard("Mind Stone", ai)));
-        Assert.assertFalse(TableCardRules.isManaRock(addCard("Lotus Petal", ai)), "used up");
-        Assert.assertFalse(TableCardRules.isManaRock(addCard("Palladium Myr", ai)), "a creature");
-        Assert.assertFalse(TableCardRules.isManaRock(addCard("Skullclamp", ai)));
+        Assert.assertTrue(TableSpellBehavior.isManaRock(addCard("Mind Stone", ai)));
+        Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Lotus Petal", ai)), "used up");
+        Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Palladium Myr", ai)), "a creature");
+        Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Skullclamp", ai)));
     }
 }

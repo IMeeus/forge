@@ -1,5 +1,5 @@
 # Politics: a strong defence so that others look like better targets, creatures and tricks saved for the right moment.
-# Forge has no settings for making opponents fight each other; that takes a deck strat.
+# Forge has no settings for making opponents fight each other; that takes deck behavior.
 TABLE_CAREFUL_ATTACKER=true
 FLAT_MC_DECK_PLAN=control
 CHANCE_TO_ATTACK_INTO_TRADE=0

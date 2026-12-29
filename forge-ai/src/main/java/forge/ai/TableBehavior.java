@@ -1,15 +1,18 @@
-package forge.game;
+package forge.ai;
 
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import forge.game.player.Player;
+
 /**
- * How Alex's Commander pod plays. Every rule is off unless asked for, and then holds for every AI player. A deck's strat
- * is asked before these rules, and Forge's own judgement comes after them.
+ * How a player at Alex's Commander table plays in general: attacking, wiping, removal. Every rule is off unless asked for.
+ * The {@link DeckBehavior} is asked first, and Forge's own judgement comes last. What the AI does with the mulligan rule
+ * is here; that a mulligan is free is {@link forge.game.GameRules#hasFreeMulligans}.
  */
-public record TableRules(Set<Rule> on) {
+public record TableBehavior(Set<Rule> on) {
     public enum Rule {
         /** Redraw seven cards for free until the hand has three lands, then keep it whatever else is in it. */
         MULLIGAN,
@@ -33,13 +36,13 @@ public record TableRules(Set<Rule> on) {
         }
     }
 
-    public static final TableRules NONE = new TableRules(Set.of());
-    public static final TableRules ALL = new TableRules(EnumSet.allOf(Rule.class));
+    public static final TableBehavior NONE = new TableBehavior(Set.of());
+    public static final TableBehavior ALL = new TableBehavior(EnumSet.allOf(Rule.class));
 
     public static final int LANDS_TO_KEEP = 3;
 
     /** "none", "all", or some of the rules, separated by commas. */
-    public static TableRules parse(final String text) {
+    public static TableBehavior parse(final String text) {
         if (text.equals("none")) {
             return NONE;
         }
@@ -49,9 +52,14 @@ public record TableRules(Set<Rule> on) {
         final Set<Rule> on = EnumSet.noneOf(Rule.class);
         for (final String name : text.split(",")) {
             on.add(Arrays.stream(Rule.values()).filter(r -> r.toString().equals(name)).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown table rule " + name)));
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown table behavior " + name)));
         }
-        return new TableRules(on);
+        return new TableBehavior(on);
+    }
+
+    /** Whether this player follows a rule. */
+    static boolean has(final Player p, final Rule rule) {
+        return p.getLobbyPlayer() instanceof LobbyPlayerAi ai && ai.getTableBehavior().has(rule);
     }
 
     public boolean has(final Rule rule) {
