@@ -74,6 +74,10 @@ public final class PodReport {
                 ended.stream().mapToInt(PodResult::turns).average().orElse(0),
                 ended.stream().mapToLong(PodResult::millis).average().orElse(0) / 1000));
 
+        final int failures = results.stream().mapToInt(PodResult::planFailures).sum();
+        if (failures > 0) {
+            sb.append("WARNING: deck plans crashed ").append(failures).append(" times and Forge decided instead; see worker-*.log\n");
+        }
         sb.append("\nWin rate per deck (25% is average)\n");
         appendSorted(sb, "  ", perDeck(ended));
 

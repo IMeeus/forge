@@ -11,12 +11,17 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.google.common.collect.Maps;
 
 import forge.GuiDesktop;
+import forge.LobbyPlayer;
+import forge.ai.LobbyPlayerAi;
+import forge.ai.PodPlan;
 import forge.deck.Deck;
 import forge.deck.io.DeckSerializer;
 import forge.game.Game;
@@ -62,6 +67,7 @@ public final class PodWorker {
         final TableRules tableRules = TableRules.parse(args[1]);
         PodStyles.load(podDir.resolve("styles"));
         final PodStyles styles = PodStyles.parse(args[2], PodRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
+        final Set<String> plans = Set.of(args[3].split(","));
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -72,7 +78,7 @@ public final class PodWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles, plans,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -101,7 +107,7 @@ public final class PodWorker {
     }
 
     static PodResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableRules tableRules, final PodStyles styles, final Path logFile) throws InterruptedException {
+                          final TableRules tableRules, final PodStyles styles, final Set<String> plans, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
@@ -109,8 +115,11 @@ public final class PodWorker {
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
-            players.add(RegisteredPlayer.forCommander(deck)
-                    .setPlayer(GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name))));
+            final LobbyPlayer player = GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name));
+            if (plans.contains(name)) {
+                ((LobbyPlayerAi) player).setPodPlan(PodPlan.create(name));
+            }
+            players.add(RegisteredPlayer.forCommander(deck).setPlayer(player));
         }
         // A match of its own for each game: otherwise the loser of the last game would start.
         final Match match = new Match(rules, players, "alex-pod");
@@ -142,8 +151,10 @@ public final class PodWorker {
             logWriter.join();
             writeLog(game, logFile);
         }
+        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getPodPlan()).filter(Objects::nonNull)
+                .mapToInt(PodPlan::getFailures).sum();
         final int rounds = game.getRegisteredPlayers().stream().mapToInt(Player::getTurn).max().orElse(0);
-        return new PodResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis);
+        return new PodResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
     }
 
     /** So that a game stopped at the time limit can still be read. */

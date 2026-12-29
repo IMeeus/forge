@@ -14,12 +14,20 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
     private String aiProfile = "";
     private boolean rotateProfileEachGame;
     private AIOption option;
+    private PodPlan podPlan;
 
     public LobbyPlayerAi(String name, Set<AIOption> options) {
         super(name);
         if (options != null && !options.isEmpty()) {
             option = options.iterator().next();
         }
+    }
+
+    public PodPlan getPodPlan() {
+        return podPlan;
+    }
+    public void setPodPlan(final PodPlan podPlan) {
+        this.podPlan = podPlan;
     }
 
     public void setAiProfile(String profileName) {

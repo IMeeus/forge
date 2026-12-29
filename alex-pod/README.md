@@ -28,6 +28,12 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 - `styles/decks.txt` has each deck's own style.
 - `styles/*.ai` are the styles: aggro, midrange, control, ramp and politics. Each lists only the Forge AI settings that differ from the default; edit them freely.
 
+## Deck plans
+
+Off unless asked for with `plans=`: `all`, or some decks. A plan plays a deck the way its page in `plans/` says; what the page does not mention goes by the deck's style or plain Forge. So far: `nelly-borca`.
+
+The page is the source: change it first, then the code (`forge-ai/.../PodPlan*.java`) and its tests (`PodPlan*Test`). If a plan crashes Forge decides instead, and the report says how often that happened.
+
 ## New decks
 
     ./import.sh https://archidekt.com/decks/123/name my-deck
@@ -43,6 +49,7 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 ## Changes to Forge's own code
 
 - Table rules: `TableRules` and `PodAttackRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi` and `AiAttackController`.
+- Plans: `PodPlan` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi` and `LobbyPlayerAi`.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `POD_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.

@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import forge.ai.PodPlan;
 import forge.alexpod.PodSchedule.PodGame;
 import forge.game.TableRules;
 
@@ -44,6 +45,7 @@ public final class PodRunner {
     private final long stopAt;
     private final TableRules rules;
     private final PodStyles styles;
+    private final String plans;
     private int next;
 
     private PodRunner(final Path podDir, final Map<String, String> options) throws IOException {
@@ -56,6 +58,7 @@ public final class PodRunner {
         games = Integer.parseInt(options.getOrDefault("games", "60"));
         rules = TableRules.parse(options.getOrDefault("rules", "none"));
         styles = PodStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
+        plans = plansOf(options.getOrDefault("plans", "none"), decks);
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
         stopAt = options.containsKey("minutes")
                 ? System.nanoTime() + TimeUnit.MINUTES.toNanos(Long.parseLong(options.get("minutes"))) : Long.MAX_VALUE;
@@ -63,7 +66,7 @@ public final class PodRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\nplans=" + plans + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -99,6 +102,20 @@ public final class PodRunner {
         case "log" -> new PodRunner(podDir, options).log(Integer.parseInt(options.get("game")));
         default -> throw new IllegalArgumentException("Unknown command " + args[0]);
         }
+    }
+
+    /** "none", "all" (every deck that has a plan) or some of the decks. */
+    static String plansOf(final String text, final List<String> decks) {
+        if (text.equals("none")) {
+            return text;
+        }
+        final List<String> asked = text.equals("all") ? decks.stream().filter(PodPlan::exists).toList() : List.of(text.split(","));
+        for (final String deck : asked) {
+            if (!decks.contains(deck) || !PodPlan.exists(deck)) {
+                throw new IllegalArgumentException("No plan for " + deck + " in this run");
+            }
+        }
+        return asked.isEmpty() ? "none" : String.join(",", asked.stream().sorted().toList());
     }
 
     static List<String> allDecks(final Path dir) throws IOException {
@@ -223,7 +240,7 @@ public final class PodRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString()));
+                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString(), plans));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }
@@ -264,7 +281,7 @@ public final class PodRunner {
             }
             return new PodResult(g.number(), g.seed(), g.seats(),
                     answer == null ? PodResult.End.UNFINISHED : PodResult.End.CRASHED, "", 0, 0,
-                    (System.nanoTime() - start) / 1_000_000);
+                    (System.nanoTime() - start) / 1_000_000, 0);
         }
 
         void kill() throws InterruptedException {

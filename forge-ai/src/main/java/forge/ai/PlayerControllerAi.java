@@ -420,6 +420,10 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
+        final GameEntity planned = PodPlan.ask(player, plan -> plan.choose(player, sa, optionList), null);
+        if (planned != null) {
+            return (T) planned;
+        }
         return SpellApiToAi.Converter.get(sa).chooseSingleEntity(player, sa, optionList, isOptional, targetedPlayer, params);
     }
 

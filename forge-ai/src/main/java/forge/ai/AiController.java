@@ -1038,6 +1038,14 @@ public class AiController {
             return AiPlayDecision.TimingRestrictions;
         }
 
+        switch (PodPlan.ask(player, plan -> plan.judge(player, sa), PodPlan.Advice.NONE)) {
+        case PLAY:
+            return AiPlayDecision.WillPlay;
+        case HOLD:
+            return AiPlayDecision.AnotherTime;
+        default:
+        }
+
         final Card card = sa.getHostCard();
 
         // Trying to play a card that has Buyback without a Buyback cost, look for possible additional considerations
@@ -2808,6 +2816,7 @@ public class AiController {
         if (ComputerUtilAbility.sortSpellAbilities(all)) { // put best spells first
             reportSortFallback(all);
         }
+        PodPlan.sortByPriority(player, all);
 
         // read on this thread, before the evaluation thread starts: the plan is fixed for the whole game
         final ComboPlan combos = deckPlan(player).combos;
@@ -3000,6 +3009,9 @@ public class AiController {
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {
         if (sa instanceof WrappedAbility)
             return doTrigger(((WrappedAbility) sa).getWrappedAbility(), mandatory);
+        final PodPlan.Advice aimed = PodPlan.ask(player, plan -> plan.aimTrigger(player, sa), PodPlan.Advice.NONE);
+        if (aimed == PodPlan.Advice.PLAY || aimed == PodPlan.Advice.HOLD && !mandatory)
+            return aimed == PodPlan.Advice.PLAY;
         if (sa.getApi() != null)
             return SpellApiToAi.Converter.get(sa).doTrigger(player, sa, mandatory);
         if (sa.getPayCosts().isFree() && !sa.usesTargeting()) {

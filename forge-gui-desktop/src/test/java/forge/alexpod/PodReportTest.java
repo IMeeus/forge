@@ -11,7 +11,7 @@ public class PodReportTest {
     private static final List<String> SEATS = List.of("a", "b", "c", "d");
 
     private static PodResult game(final int n, final End end, final String winner) {
-        return new PodResult(n, n, SEATS, end, winner, 40, 11, 1000);
+        return new PodResult(n, n, SEATS, end, winner, 40, 11, 1000, 0);
     }
 
     @Test

@@ -1545,6 +1545,10 @@ public class AiAttackController {
      */
     public final boolean shouldAttack(final Card attacker, final List<Card> defenders, final Combat combat, final GameEntity defender) {
         AITimeoutTracker.check();
+        final Boolean planned = PodPlan.ask(ai, plan -> plan.attacks(ai, attacker, defender, combat), null);
+        if (planned != null) {
+            return planned;
+        }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?
         if (attacker.hasSVar("NonCombatPriority") && !attacker.hasKeyword(Keyword.VIGILANCE)) {
             // For each level of priority, enemy has to have life as much as the creature's power
