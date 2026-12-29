@@ -38,6 +38,9 @@ public abstract class DeckStrat {
     private static final Map<String, Supplier<DeckStrat>> STRATS = Map.of("cloud", CloudStrat::new, "nelly-borca", NellyStrat::new,
             "terra", TerraStrat::new, "teval", TevalStrat::new);
 
+    /** Where a mana rock comes when the strat doesn't say. */
+    private static final int MANA_ROCK_PRIORITY = 100;
+
     private int failures;
 
     public static boolean exists(final String deck) {
@@ -130,8 +133,13 @@ public abstract class DeckStrat {
     }
 
     static void sortByPriority(final Player ai, final List<SpellAbility> all) {
+        // sort() keeps the order of what is equal, so the strat goes before the table rule
+        all.sort(Comparator.comparing(sa -> !TableCardRules.isManaRockNow(ai, sa)));
         if (of(ai) != null) {
-            all.sort(Comparator.comparingInt(sa -> -ask(ai, strat -> strat.priority(ai, sa), 0)));
+            all.sort(Comparator.comparingInt(sa -> {
+                final int priority = ask(ai, strat -> strat.priority(ai, sa), 0);
+                return priority == 0 && TableCardRules.isManaRockNow(ai, sa) ? -MANA_ROCK_PRIORITY : -priority;
+            }));
         }
     }
 

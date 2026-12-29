@@ -12,6 +12,7 @@ import forge.game.card.Card;
 import forge.game.card.CardLists;
 import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
+import forge.game.cost.CostSacrifice;
 import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
@@ -94,6 +95,17 @@ public final class TableCardRules {
      * The rule save-removal, asked after Forge has chosen a target: false to keep the spell. Moves it to a better target
      * if there is one.
      */
+    static boolean isManaRockNow(final Player ai, final SpellAbility sa) {
+        return TableAttackRules.has(ai, TableRules.Rule.MANA_ROCKS) && sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai)
+                && ai.getGame().getStack().isEmpty() && isManaRock(sa.getHostCard());
+    }
+
+    /** An artifact that keeps making mana; not a creature, nor one that is used up by it. */
+    static boolean isManaRock(final Card c) {
+        return c.isArtifact() && !c.isCreature() && !c.isLand() && c.getManaAbilities().stream()
+                .anyMatch(m -> m.getPayCosts() != null && m.getPayCosts().hasTapCost() && !m.getPayCosts().hasSpecificCostType(CostSacrifice.class));
+    }
+
     static boolean removalIsWorthIt(final Player ai, final SpellAbility sa) {
         if (!TableAttackRules.has(ai, TableRules.Rule.SAVE_REMOVAL) || !isRemoval(sa)) {
             return true;

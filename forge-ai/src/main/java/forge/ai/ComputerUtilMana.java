@@ -341,7 +341,7 @@ public class ComputerUtilMana {
         // while ordinary sources can cover the cost on their own. Once they can't, the filters have to be
         // activated first, while there are still sources left to pay for them. A filter land's own colorless
         // mana doesn't count, since tapping the land for it uses up the filter.
-        final boolean filtersFirst = freeMana(orderedCards) < cost.getConvertedManaCost();
+        final boolean filtersFirst = freeMana(orderedCards) < cost.getConvertedManaCost() || !coversColors(cost, sourcesForShards);
 
         for (final ManaCostShard shard : sourcesForShards.keySet()) {
             final List<SpellAbility> newAbilities = new ArrayList<>(sourcesForShards.get(shard));
@@ -2875,6 +2875,38 @@ public class ComputerUtilMana {
         }
         return shards.stream().allMatch(shard -> sourcesForShards.get(shard).stream()
                 .anyMatch(m -> getManaToActivate(m) == 0 && !m.getHostCard().equals(filter.getHostCard())));
+    }
+
+    /** Whether the sources that need no other mana can pay all colored shards of this cost, each with mana of its own. */
+    private static boolean coversColors(final ManaCostBeingPaid cost, final Multimap<ManaCostShard, SpellAbility> sourcesForShards) {
+        final List<ManaCostShard> colored = new ArrayList<>();
+        for (final ManaCostShard shard : cost.getDistinctShards()) {
+            // Phyrexian mana can be paid with life, and generic mana with anything
+            if (!shard.isGeneric() && shard != ManaCostShard.X && !shard.isPhyrexian()) {
+                colored.addAll(Collections.nCopies(cost.getUnpaidShards(shard), shard));
+            }
+        }
+        return coversColors(colored, 0, sourcesForShards, new HashMap<>());
+    }
+
+    private static boolean coversColors(final List<ManaCostShard> colored, final int next, final Multimap<ManaCostShard, SpellAbility> sourcesForShards,
+            final Map<Card, Integer> used) {
+        if (next == colored.size()) {
+            return true;
+        }
+        final Set<Card> tried = new HashSet<>();
+        for (final SpellAbility m : sourcesForShards.get(colored.get(next))) {
+            final Card host = m.getHostCard();
+            if (getManaToActivate(m) > 0 || used.getOrDefault(host, 0) >= mostManaGenerated(m) || !tried.add(host)) {
+                continue;
+            }
+            used.merge(host, 1, Integer::sum);
+            if (coversColors(colored, next + 1, sourcesForShards, used)) {
+                return true;
+            }
+            used.merge(host, -1, Integer::sum);
+        }
+        return false;
     }
 
     /** A filter that produces no more mana than it costs, so it only changes the color. */

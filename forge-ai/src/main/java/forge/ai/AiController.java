@@ -1187,6 +1187,9 @@ public class AiController {
             return AiPlayDecision.AnotherTime;
         default:
         }
+        if (TableCardRules.isManaRockNow(player, sa)) {
+            return AiPlayDecision.WillPlay;
+        }
 
         if (ComputerUtilAbility.shouldWaitForUginLabyrinthReturn(player, sa)) {
             return AiPlayDecision.AnotherTime;
@@ -2295,6 +2298,8 @@ public class AiController {
         }
 
         CardCollection inHand = CardLists.filter(player.getCardsIn(ZoneType.Hand), CardPredicates.NON_LANDS);
+        // the land may be what a commander is waiting for
+        inHand.addAll(CardLists.filter(player.getCommanders(), c -> c.isInZone(ZoneType.Command)));
         CardCollectionView otb = player.getCardsIn(ZoneType.Battlefield);
 
         if (getBoolProperty(AiProps.HOLD_LAND_DROP_ONLY_IF_HAVE_OTHER_PERMS) && !otb.anyMatch(CardPredicates.NON_LANDS)) {

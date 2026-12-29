@@ -279,4 +279,26 @@ public class TableCardRulesTest extends AITest {
             Assert.assertFalse(TableCardRules.matters(ai, creature(name, first)), name);
         }
     }
+
+    @Test
+    public void manaRocksComeFirst() {
+        addCards("Plains", 3, ai);
+        final SpellAbility ring = spell("Sol Ring");
+        final SpellAbility signet = spell("Arcane Signet");
+        final SpellAbility bear = spell("Savannah Lions");
+        Assert.assertTrue(plays(ring) && plays(signet));
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(bear, ring));
+        DeckStrat.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), ring);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, first);
+        Assert.assertFalse(TableCardRules.isManaRockNow(ai, ring), "not our turn");
+    }
+
+    @Test
+    public void whatIsAManaRock() {
+        Assert.assertTrue(TableCardRules.isManaRock(addCard("Mind Stone", ai)));
+        Assert.assertFalse(TableCardRules.isManaRock(addCard("Lotus Petal", ai)), "used up");
+        Assert.assertFalse(TableCardRules.isManaRock(addCard("Palladium Myr", ai)), "a creature");
+        Assert.assertFalse(TableCardRules.isManaRock(addCard("Skullclamp", ai)));
+    }
 }

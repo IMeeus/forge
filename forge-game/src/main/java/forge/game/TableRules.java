@@ -23,7 +23,9 @@ public record TableRules(Set<Rule> on) {
         /** Wipe the board when the opponents together lose much more than the caster, or to stay alive. */
         BOARD_WIPES,
         /** Keep removal for what matters. */
-        SAVE_REMOVAL;
+        SAVE_REMOVAL,
+        /** Mana rocks come first in the first main phase, right after the land. */
+        MANA_ROCKS;
 
         @Override
         public String toString() {

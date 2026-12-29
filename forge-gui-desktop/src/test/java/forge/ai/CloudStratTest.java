@@ -496,4 +496,30 @@ public class CloudStratTest extends AITest {
         ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, new Combat(ai));
         Assert.assertEquals(strat.getFailures(), 0);
     }
+
+    @Test
+    public void rule1CloudBeforeARockWhenThereIsNoManaForBoth() {
+        addCard("Explorer's Scope", ai);
+        final Card cloud = addCardToZone(CLOUD, ai, ZoneType.Command);
+        cloud.setCommander(true);
+        ai.addCommander(cloud);
+        addCards("Forest", 5, ai);
+        final SpellAbility cast = cloud.getFirstSpellAbility();
+        cast.setActivatingPlayer(ai);
+        Assert.assertTrue(strat.priority(ai, cast) > strat.priority(ai, spell("Arcane Signet")) && strat.priority(ai, spell("Arcane Signet")) > 0);
+        Assert.assertEquals(strat.priority(ai, spell("Sol Ring")), 0, "mana for both: the table rule puts it first");
+    }
+
+    @Test
+    public void filterLandsFixColors() {
+        for (final String[] cards : new String[][] {{"Fire-Lit Thicket", "Plains", "Bonders' Enclave", "Rootbound Crag", "Ash Barrens", "Sol Ring"},
+                {"Hero's Heirloom", "Fire-Lit Thicket", "Plains", "Bonders' Enclave", "Rootbound Crag", "Ash Barrens", "Sol Ring"}, {"Fire-Lit Thicket", "Plains", "Rootbound Crag", "Ash Barrens", "Sol Ring"}}) {
+            table();
+            for (final String c : cards) {
+                addCard(c, ai);
+            }
+            game.getAction().checkStateEffects(true);
+            Assert.assertTrue(ComputerUtilMana.canPayManaCost(spell(CLOUD), ai, 0, false), String.join(", ", cards));
+        }
+    }
 }

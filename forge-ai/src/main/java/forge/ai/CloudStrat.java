@@ -122,6 +122,10 @@ final class CloudStrat extends DeckStrat {
         if (spell && name.equals(CLOUD)) {
             return equipment(ai).isEmpty() ? -1 : 90;
         }
+        if (TableCardRules.isManaRockNow(ai, sa) && cloud(ai) == null && !equipment(ai).isEmpty() && canAffordCloud(ai)
+                && ComputerUtilMana.getAvailableManaEstimate(ai) - host.getCMC() + (name.equals("Sol Ring") ? 2 : 1) < costOfCloud(ai)) {
+            return 85; // Cloud first when there is no mana for both
+        }
         if (sa.isForetelling()) {
             return -2;
         }
