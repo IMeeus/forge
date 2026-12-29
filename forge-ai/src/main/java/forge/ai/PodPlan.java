@@ -37,7 +37,7 @@ public abstract class PodPlan {
 
     /** All decks that have a plan. */
     private static final Map<String, Supplier<PodPlan>> PLANS = Map.of("nelly-borca", PodPlanNelly::new,
-            "teval", PodPlanTeval::new);
+            "terra", PodPlanTerra::new, "teval", PodPlanTeval::new);
 
     private int failures;
 

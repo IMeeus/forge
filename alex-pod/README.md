@@ -29,7 +29,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck plans
 
-Off unless asked for with `plans=`: `all`, or some decks. A plan plays a deck the way its page in `plans/` says; what the page does not mention goes by the deck's style or plain Forge. So far: `nelly-borca` and `teval`.
+Off unless asked for with `plans=`: `all`, or some decks. A plan plays a deck the way its page in `plans/` says; what the page does not mention goes by the deck's style or plain Forge. So far: `nelly-borca`, `terra` and `teval`.
 
 The page is the source: change it first, then the code (`forge-ai/.../PodPlan*.java`) and its tests (`PodPlan*Test`). If a plan crashes Forge decides instead, and the report says how often that happened.
 
