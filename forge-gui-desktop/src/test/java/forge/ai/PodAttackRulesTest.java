@@ -1,7 +1,6 @@
 package forge.ai;
 
 import java.util.List;
-import java.util.Map;
 
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -72,14 +71,6 @@ public class PodAttackRulesTest extends AITest {
         fillLibrary(weak, 5);
         addCards("Forest", 60, weak); // a bigger threat than the player about to kill
         Assert.assertEquals(attackersOfWeak().size(), 1);
-    }
-
-    @Test
-    public void targetIsAnOutstandingThreatOrElseTheMostLife() {
-        table(TableRules.NONE, 20, 10, 0, 0);
-        Assert.assertEquals(PodAttackRules.chooseTarget(Map.of(weak, 150, other, 100), 1.5), weak);
-        Assert.assertEquals(PodAttackRules.chooseTarget(Map.of(weak, 149, other, 100), 1.5), other);
-        Assert.assertEquals(PodAttackRules.chooseTarget(Map.of(weak, 100, other, 20), 1.5), weak);
     }
 
     @Test

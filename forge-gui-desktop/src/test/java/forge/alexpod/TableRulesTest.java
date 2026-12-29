@@ -8,10 +8,10 @@ import forge.game.TableRules;
 public class TableRulesTest {
     @Test
     public void textRoundTrip() {
-        for (final String s : new String[] {"none", "mulligan", "mulligan,attack-target:2.0,safe-knockouts"}) {
+        for (final String s : new String[] {"none", "mulligan", "safe-knockouts"}) {
             Assert.assertEquals(TableRules.parse(s).toString(), s);
         }
-        Assert.assertEquals(TableRules.parse("all").toString(), "mulligan,attack-target:1.5,safe-knockouts");
+        Assert.assertEquals(TableRules.parse("all").toString(), "mulligan,safe-knockouts");
         Assert.assertEquals(TableRules.parse(TableRules.ALL.toString()), TableRules.ALL);
     }
 

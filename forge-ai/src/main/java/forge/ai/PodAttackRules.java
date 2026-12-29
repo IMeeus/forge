@@ -1,9 +1,7 @@
 package forge.ai;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 import forge.game.TableRules;
@@ -12,7 +10,6 @@ import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
-import forge.util.Aggregates;
 
 /** How the AI attacks under the pod's {@link TableRules}; {@link AiAttackController} asks here. */
 final class PodAttackRules {
@@ -21,20 +18,6 @@ final class PodAttackRules {
 
     static TableRules rules(final Player ai) {
         return ai.getGame().getRules().getTableRules();
-    }
-
-    /** The biggest threat if it stands out, otherwise the most life among the players it does not stand out from. */
-    static Player chooseTarget(final Map<Player, Integer> threatScores, final double margin) {
-        final int highest = Collections.max(threatScores.values());
-        final List<Player> close = new ArrayList<>();
-        for (final Map.Entry<Player, Integer> e : threatScores.entrySet()) {
-            if (e.getValue() == highest || e.getValue() * margin > highest) {
-                close.add(e.getKey());
-            }
-        }
-        final int mostLife = close.stream().mapToInt(Player::getLife).max().orElseThrow();
-        close.removeIf(p -> p.getLife() < mostLife);
-        return Aggregates.random(close);
     }
 
     /** Leaves out attackers, the weakest first and those with vigilance last, as long as the rest still kills. */

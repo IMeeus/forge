@@ -505,10 +505,6 @@ public class AiAttackController {
             }
             threatScores.put(opp, score);
         }
-        final double margin = PodAttackRules.rules(ai).threatMargin();
-        if (forCombatDmg && margin > 0) {
-            return PodAttackRules.chooseTarget(threatScores, margin);
-        }
         // round away slightly so a single land drop doesn't mean players with earlier turn order are predictably attacked
         // grows with game age since by then threat ranges become less narrow
         int threatLimit = Collections.max(threatScores.values()) - 10 - ai.getGame().getPhaseHandler().getTurn();

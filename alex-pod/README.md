@@ -16,7 +16,6 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 | Rule | What it does |
 |---|---|
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
-| `attack-target:1.5` | Attack the biggest threat if it scores 1.5 times the next one, otherwise whoever has the most life of those within that range |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway |
 
 `logs=yes` keeps the log of every game.
