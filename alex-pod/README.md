@@ -1,6 +1,6 @@
 # Pod simulator
 
-Plays AI-versus-AI Commander games between the decks in `decks/` and reports win rates. Plain Forge 2.0.16, except for the changes listed below.
+Plays AI-versus-AI Commander games between the decks in `decks/` and reports win rates. Forge as of 29 December 2026 (f5f880922e, between 2.0.16 and 2.0.17), except for the changes listed below.
 
     ./build.sh                                  # after every code change
     ./test.sh                                   # our own tests
@@ -54,5 +54,4 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
-- `ChangeZoneAi`: chooses an opponent only when the card targets one.
 - The AI gets 60 seconds per decision instead of 5 (set in `PodWorker`). At 5 it sometimes did nothing on a big board.

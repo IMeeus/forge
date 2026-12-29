@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
@@ -115,7 +116,7 @@ final class PodPlanTeval extends PodPlan {
             return null;
         }
         final Collection<Card> have = inPlayOrHand(ai);
-        final List<Card> cards = options.stream().filter(Card.class::isInstance).map(Card.class::cast).toList();
+        final List<Card> cards = options.stream().filter(Card.class::isInstance).map(Card.class::cast).collect(Collectors.toList());
         final boolean jarad = best(have, Set.of(JARAD)) != null;
         final boolean giant = best(have, GIANTS) != null;
         if (jarad && giant || !jarad && !giant && ai.getLandsInPlay().size() < 4) {
@@ -150,7 +151,7 @@ final class PodPlanTeval extends PodPlan {
     }
 
     private static Card best(final Collection<Card> cards, final Set<String> names) {
-        return hardestHitter(cards.stream().filter(c -> names.contains(c.getName())).toList());
+        return hardestHitter(cards.stream().filter(c -> names.contains(c.getName())).collect(Collectors.toList()));
     }
 
     /** The half of the combo that is in our graveyard while we have the other half; null if there is none. */
@@ -172,7 +173,7 @@ final class PodPlanTeval extends PodPlan {
     }
 
     private static Card toSacrifice(final Player ai, final SpellAbility sa) {
-        final List<Integer> lives = ai.getOpponents().stream().filter(Player::canLoseLife).map(Player::getLife).sorted().toList();
+        final List<Integer> lives = ai.getOpponents().stream().filter(Player::canLoseLife).map(Player::getLife).sorted().collect(Collectors.toList());
         if (lives.isEmpty()) {
             return null;
         }
@@ -238,7 +239,7 @@ final class PodPlanTeval extends PodPlan {
     @Override
     protected List<Card> delveOrder(final Player ai, final List<Card> graveyard) {
         final Collection<Card> lands = CardLists.filter(graveyard, CardPredicates.LANDS);
-        final List<Card> lastLands = lands.stream().filter(c -> !USEFUL_IN_GRAVEYARD.contains(c.getName())).limit(2).toList();
+        final List<Card> lastLands = lands.stream().filter(c -> !USEFUL_IN_GRAVEYARD.contains(c.getName())).limit(2).collect(Collectors.toList());
         final List<Card> order = new ArrayList<>(graveyard);
         order.sort(Comparator.<Card>comparingInt(c -> keepRank(c, lastLands))
                 .thenComparingInt(c -> c.isCreature() ? ComputerUtilCard.evaluateCreature(c) : 0));

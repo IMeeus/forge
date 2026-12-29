@@ -17,7 +17,6 @@
  */
 package forge.gamemodes.match.input;
 
-import com.google.common.collect.Sets;
 import forge.game.GameEntity;
 import forge.game.GameEntityView;
 import forge.game.card.Card;
@@ -26,23 +25,25 @@ import forge.game.card.CardLists;
 import forge.game.card.CardView;
 import forge.game.combat.AttackingBand;
 import forge.game.combat.Combat;
+import forge.game.combat.CombatExplainer;
 import forge.game.combat.CombatUtil;
-import forge.game.event.GameEventCombatUpdate;
+import forge.game.event.GameEventCombatChanged;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 import forge.game.staticability.StaticAbilityMustAttack;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.Selection;
 import forge.gui.events.UiEventAttackerDeclared;
+import forge.gui.util.SOptionPane;
 import forge.player.PlayerControllerHuman;
 import forge.trackable.TrackableObject;
 import forge.util.ITriggerEvent;
 import forge.util.Localizer;
+import forge.util.ThreadUtil;
 import forge.util.collect.FCollectionView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * <p>
@@ -61,6 +62,8 @@ public class InputAttack extends InputSyncronizedBase {
     private final Player playerAttacks;
     private AttackingBand activeBand = null;
     private boolean potentialBanding;
+    // why the last selected creature(s) couldn't be declared as attacker, shown with the prompt
+    private String rejectionReason = null;
 
     public InputAttack(PlayerControllerHuman controller, Player attacks0, Combat combat0) {
         super(controller);
@@ -100,6 +103,22 @@ public class InputAttack extends InputSyncronizedBase {
 
     @Override
     protected final void onOk() {
+        // only refused when this player can make the attack legal with their own creatures (CR 805.10b)
+        final List<String> invalidReasons = CombatExplainer.explainInvalidAttack(combat, playerAttacks);
+        if (!invalidReasons.isEmpty()) {
+            final String attackErrors = String.join("\n", invalidReasons);
+            //must run in game thread to prevent problems for mobile game
+            ThreadUtil.invokeInGameThread(() -> {
+                final Localizer localizer = Localizer.getInstance();
+                final String title = localizer.getMessage("lblCombatDeclareAttackersStep");
+                final List<String> options = List.of(localizer.getMessage("lblOK"), localizer.getMessage("lblShowLegalAttacks"));
+                // only suggest legal attacks when asked for, closing the dialog counts as OK
+                if (getController().getGui().showOptionDialog(attackErrors, title, SOptionPane.WARNING_ICON, options, 0) == 1) {
+                    getController().getGui().message(CombatExplainer.suggestLegalAttacks(combat, playerAttacks), title);
+                }
+            });
+            return;
+        }
         // Propaganda costs could have been paid here.
         stop();
     }
@@ -120,7 +139,6 @@ public class InputAttack extends InputSyncronizedBase {
 
     void alphaStrike() {
         final List<Player> defenders = playerAttacks.getOpponents();
-        final Set<CardView> refreshCards = Sets.newHashSet();
 
         for (final Card c : playerAttacks.getCreaturesInPlay()) {
             if (combat.isAttacking(c)) {
@@ -132,7 +150,7 @@ public class InputAttack extends InputSyncronizedBase {
                 for (final GameEntity defender : mustAttack) {
                     if (combat.getDefenders().contains(defender) && CombatUtil.canAttack(c, defender)) {
                         combat.addAttacker(c, defender);
-                        refreshCards.add(CardView.get(c));
+                        fireAttackerDeclared(c, defender);
                         break;
                     }
                 }
@@ -143,24 +161,24 @@ public class InputAttack extends InputSyncronizedBase {
 
             if (currentDefender != null && CombatUtil.canAttack(c, currentDefender)) {
                 combat.addAttacker(c, currentDefender);
-                refreshCards.add(CardView.get(c));
+                fireAttackerDeclared(c, currentDefender);
                 continue;
             }
 
             for (final Player defender : defenders) {
                 if (CombatUtil.canAttack(c, defender)) {
                     combat.addAttacker(c, defender);
-                    refreshCards.add(CardView.get(c));
+                    fireAttackerDeclared(c, defender);
                     break;
                 }
             }
         }
-        getController().getGui().updateCards(refreshCards);
         updateMessage();
     }
 
     @Override
     protected final void onPlayerSelected(Player selected, final ITriggerEvent triggerEvent) {
+        rejectionReason = null;
         if (defenders.contains(selected)) {
             setCurrentDefender(selected);
         } else {
@@ -171,6 +189,7 @@ public class InputAttack extends InputSyncronizedBase {
     @Override
     protected final boolean onCardSelected(final Card card, final List<Card> otherCardsToSelect, final ITriggerEvent triggerEvent) {
         disablePrompt();
+        rejectionReason = null;
         final List<Card> att = combat.getAttackers();
         if (triggerEvent != null && triggerEvent.getButton() == 3 && att.contains(card)) {
             undeclareAttacker(card);
@@ -237,16 +256,26 @@ public class InputAttack extends InputSyncronizedBase {
             }
 
             declareAttacker(card);
+            final List<String> reasons = new ArrayList<>();
             if (otherCardsToSelect != null) {
                 for (Card c : otherCardsToSelect) {
                     if (CombatUtil.canAttack(c, currentDefender)) {
                         declareAttacker(c);
+                    } else if (playerAttacks.getZone(ZoneType.Battlefield).contains(c) && c.isCreature()) {
+                        reasons.add(CombatExplainer.whyCantAttack(c, currentDefender));
                     }
                 }
             }
+            rejectionReason = reasons.isEmpty() ? null : String.join("\n", reasons);
 
             updateMessage();
             return true;
+        }
+
+        if (playerAttacks.getZone(ZoneType.Battlefield).contains(card) && card.isCreature()) {
+            rejectionReason = CombatExplainer.whyCantAttack(card, currentDefender);
+            updateMessage();
+            return false;
         }
 
         updatePrompt();
@@ -276,8 +305,11 @@ public class InputAttack extends InputSyncronizedBase {
     private void declareAttacker(final Card card) {
         combat.removeFromCombat(card);
         combat.addAttacker(card, currentDefender, activeBand);
+        fireAttackerDeclared(card, currentDefender);
+    }
 
-        card.getGame().getMatch().fireEvent(new UiEventAttackerDeclared(CardView.get(card), GameEntityView.get(currentDefender)));
+    private static void fireAttackerDeclared(final Card card, final GameEntity defender) {
+        card.getGame().getMatch().fireEvent(new UiEventAttackerDeclared(CardView.get(card), GameEntityView.get(defender)));
     }
 
     private boolean undeclareAttacker(final Card card) {
@@ -291,6 +323,7 @@ public class InputAttack extends InputSyncronizedBase {
 
     private void setCurrentDefender(final GameEntity def) {
         currentDefender = def;
+        rejectionReason = null;
         if (def != null) {
             potentialBanding = isBandingPossible();
         }
@@ -334,6 +367,9 @@ public class InputAttack extends InputSyncronizedBase {
         if (potentialBanding) {
             message += localizer.getMessage("lblSelectBandingTarget");
         }
+        if (rejectionReason != null) {
+            message += "\n\n" + rejectionReason;
+        }
         showMessage(message);
 
         updatePrompt();
@@ -342,8 +378,7 @@ public class InputAttack extends InputSyncronizedBase {
         // Can't reuse showMessage() — it also resets currentDefender.
         showSelection();
 
-        if (combat != null)
-            getController().getGame().fireEvent(GameEventCombatUpdate.fromCards(combat.getAttackers(), combat.getAllBlockers()));
+        getController().getGame().fireEvent(new GameEventCombatChanged());
 
         getController().getGui().showCombat(); // redraw sword icons
     }
