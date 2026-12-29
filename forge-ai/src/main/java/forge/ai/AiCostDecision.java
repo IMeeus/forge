@@ -512,6 +512,10 @@ public class AiCostDecision extends CostDecisionMakerBase {
         }
 
         int c = cost.getAbilityAmount(ability);
+        final Card planned = c == 1 ? PodPlan.ask(player, plan -> plan.sacrifice(player, ability), null) : null;
+        if (planned != null) {
+            return PaymentDecision.card(planned);
+        }
 
         final AiController aic = ((PlayerControllerAi)player.getController()).getAi();
         CardCollectionView list = aic.chooseSacrificeType(cost.getType(), ability, isEffect(), c, null);

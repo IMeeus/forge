@@ -39,8 +39,7 @@ final class PodPlanNelly extends PodPlan {
         final String name = sa.getHostCard().getName();
         final boolean oneLeft = ai.getOpponents().size() < 2;
         if (sa.isSpell() && name.equals(NELLY)) { // rule 2
-            final PhaseHandler ph = ai.getGame().getPhaseHandler();
-            return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty() ? Advice.PLAY : Advice.NONE;
+            return isOwnMain(ai) ? Advice.PLAY : Advice.NONE;
         }
         if (sa.isSpell() && TRICKS.contains(name)) {
             return judgeTrick(ai, sa, name, oneLeft);
@@ -135,10 +134,6 @@ final class PodPlanNelly extends PodPlan {
             return playOn(sa, target);
         }
         return target == null ? Advice.NONE : playOn(sa, target);
-    }
-
-    private static List<Card> blockersAgainst(final Card attacker, final Player defender) {
-        return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));
     }
 
     /** Rule 6. */

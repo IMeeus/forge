@@ -2981,6 +2981,13 @@ public class AiController {
         CardCollection toExile = new CardCollection();
         int numToExile = Math.min(grave.size(), genericCost);
 
+        final List<Card> planned = PodPlan.ask(player, plan -> plan.delveOrder(player, grave), null);
+        if (planned != null) {
+            toExile.addAll(planned.subList(0, numToExile));
+            grave.removeAll(toExile);
+            return toExile;
+        }
+
         for (int i = 0; i < numToExile; i++) {
             Card chosen = null;
             for (final Card c : grave) {

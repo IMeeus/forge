@@ -1,0 +1,200 @@
+package forge.ai;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+
+import forge.game.GameEntity;
+import forge.game.ability.ApiType;
+import forge.game.card.Card;
+import forge.game.card.CardLists;
+import forge.game.card.CardPredicates;
+import forge.game.combat.Combat;
+import forge.game.keyword.Keyword;
+import forge.game.phase.PhaseHandler;
+import forge.game.phase.PhaseType;
+import forge.game.player.Player;
+import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
+
+/** Teval, the Balanced Scale. The numbers are those of the rules in alex-pod/plans/teval.md. */
+final class PodPlanTeval extends PodPlan {
+    private static final String TEVAL = "Teval, the Balanced Scale";
+    private static final String JARAD = "Jarad, Golgari Lich Lord";
+    private static final Set<String> USEFUL_IN_GRAVEYARD = Set.of("Life from the Loam", "Drownyard Temple",
+            "Reassembling Skeleton", "Gravecrawler", "Woe Strider", "Wonder");
+    private static final Set<String> GIANTS = Set.of("Lord of Extinction", "Consuming Aberration");
+    /** About what Forge gives a 4/4 flyer. */
+    private static final int GOOD_CREATURE = 320;
+    private static final int SMALL_CREATURE = 200;
+
+    @Override
+    protected Advice judge(final Player ai, final SpellAbility sa) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        if (ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.MAIN1) && ai.getGame().getStack().isEmpty()
+                && !sa.isManaAbility() && sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().getCMC() > 0) { // rule 2
+            return Advice.HOLD;
+        }
+        final String name = sa.getHostCard().getName();
+        if (!sa.isSpell()) {
+            if (name.equals("Memorial to Folly") && sa.getApi() == ApiType.ChangeZone) {
+                final Card half = missingHalf(ai, sa);
+                return half == null ? Advice.NONE : playOn(sa, half);
+            }
+            return name.equals(JARAD) ? judgeJarad(ai, sa) : Advice.NONE;
+        }
+        return switch (name) {
+        case TEVAL -> isOwnMain(ai) ? Advice.PLAY : Advice.NONE; // rule 1
+        case "Victimize" -> judgeVictimize(ai, sa);
+        case "Living Death" -> isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Necromantic Selection" -> { // rule 9
+            final List<Card> theirs = opposingCreatures(ai);
+            yield isOwnMain(ai) && theirs.size() >= 3 && worth(theirs) >= 2 * worth(ai.getCreaturesInPlay()) ? Advice.PLAY : Advice.HOLD;
+        }
+        case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 ? Advice.NONE : Advice.HOLD; // rule 10
+        case "Consuming Aberration" -> ai.getOpponents().getCardsIn(ZoneType.Graveyard).size() >= 5 ? Advice.NONE : Advice.HOLD;
+        default -> Advice.NONE;
+        };
+    }
+
+    private static boolean isTeval(final Card c) {
+        return c.getName().equals(TEVAL);
+    }
+
+    /** Rule 8. */
+    private static boolean livingDeathIsGood(final Player ai) {
+        final int after = worth(ai.getCardsIn(ZoneType.Graveyard));
+        final int gain = after - worth(ai.getCreaturesInPlay());
+        return gain >= GOOD_CREATURE && ai.getOpponents().stream().allMatch(o -> {
+            final int theirs = worth(o.getCardsIn(ZoneType.Graveyard));
+            return after > theirs && gain > theirs - worth(o.getCreaturesInPlay());
+        });
+    }
+
+    /** Rules 7 and 11. */
+    private static Advice judgeVictimize(final Player ai, final SpellAbility sa) {
+        if (ai.getCreaturesInPlay().stream().allMatch(PodPlanTeval::isTeval)) {
+            return Advice.HOLD;
+        }
+        final SpellAbility back = sa.getSubAbility();
+        final List<Card> graveyard = CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), back::canTarget);
+        final Card jarad = best(graveyard, Set.of(JARAD));
+        final Card giant = best(graveyard, GIANTS);
+        if (!isOwnMain(ai) || jarad == null || giant == null) {
+            return Advice.NONE;
+        }
+        back.resetTargets();
+        back.getTargets().add(jarad);
+        back.getTargets().add(giant);
+        return Advice.PLAY;
+    }
+
+    private static Card best(final Collection<Card> cards, final Set<String> names) {
+        return hardestHitter(cards.stream().filter(c -> names.contains(c.getName())).toList());
+    }
+
+    /** The half of the combo that is in our graveyard while we have the other half; null if there is none. */
+    private static Card missingHalf(final Player ai, final SpellAbility sa) {
+        final Collection<Card> have = new ArrayList<>(ai.getCreaturesInPlay());
+        have.addAll(ai.getCardsIn(ZoneType.Hand));
+        final List<Card> graveyard = CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget);
+        final boolean jarad = best(have, Set.of(JARAD)) != null;
+        final boolean giant = best(have, GIANTS) != null;
+        return jarad == giant ? null : best(graveyard, jarad ? GIANTS : Set.of(JARAD));
+    }
+
+    /** Rules 6, 12 and 13. */
+    private static Advice judgeJarad(final Player ai, final SpellAbility sa) {
+        if (sa.getApi() == ApiType.LoseLife) {
+            return toSacrifice(ai, sa) != null ? Advice.PLAY : Advice.HOLD;
+        }
+        final int lands = best(ai.getCreaturesInPlay(), GIANTS) != null ? 6 : 8;
+        return sa.getApi() == ApiType.ChangeZone && ai.getLandsInPlay().size() < lands ? Advice.HOLD : Advice.NONE;
+    }
+
+    private static Card toSacrifice(final Player ai, final SpellAbility sa) {
+        final List<Integer> lives = ai.getOpponents().stream().filter(Player::canLoseLife).map(Player::getLife).sorted().toList();
+        if (lives.isEmpty()) {
+            return null;
+        }
+        final List<Card> able = CardLists.filter(ai.getCreaturesInPlay(), c -> !c.equals(sa.getHostCard()) && c.canBeSacrificedBy(sa, false));
+        final Card killer = able.stream().filter(c -> c.getNetPower() >= lives.get(0))
+                .min(Comparator.comparing(PodPlanTeval::isTeval).thenComparingInt(ComputerUtilCard::evaluateCreature)
+                        .thenComparingInt(Card::getId)).orElse(null);
+        final Card giant = best(able, GIANTS);
+        if (killer != null || giant == null) {
+            return killer;
+        }
+        final boolean hugeHit = 2 * giant.getNetPower() >= lives.get(lives.size() - 1);
+        final boolean lastChance = giant.getNetPower() >= 10 && !ai.getGame().getStack().isEmpty()
+                && ComputerUtil.predictThreatenedObjects(ai, null).contains(giant);
+        return hugeHit || lastChance ? giant : null;
+    }
+
+    @Override
+    protected Card sacrifice(final Player ai, final SpellAbility sa) {
+        return sa.getHostCard().getName().equals(JARAD) && sa.getApi() == ApiType.LoseLife ? toSacrifice(ai, sa) : null;
+    }
+
+    /** Rules 1 and 11; Jarad's sacrifice comes before everything. */
+    @Override
+    protected int priority(final Player ai, final SpellAbility sa) {
+        final String name = sa.getHostCard().getName();
+        if (!sa.isSpell()) {
+            return name.equals(JARAD) && sa.getApi() == ApiType.LoseLife ? 3 : 0;
+        }
+        if (name.equals(JARAD) && best(ai.getCreaturesInPlay(), GIANTS) != null
+                || GIANTS.contains(name) && best(ai.getCreaturesInPlay(), Set.of(JARAD)) != null) {
+            return 2;
+        }
+        return name.equals(TEVAL) || name.equals("Victimize") && judgeVictimize(ai, sa) == Advice.PLAY ? 1 : 0;
+    }
+
+    /** Rules 3 and 11. */
+    @Override
+    protected Advice aimTrigger(final Player ai, final SpellAbility sa) {
+        if (sa.usesTargeting() && Set.of("Meren of Clan Nel Toth", "Timeless Witness").contains(sa.getHostCard().getName())) {
+            final Card half = missingHalf(ai, sa);
+            return half == null ? Advice.NONE : playOn(sa, half);
+        }
+        if (!sa.getHostCard().getName().equals("Hedron Crab") || !sa.usesTargeting() || !sa.canTarget(ai)
+                || ai.getCardsIn(ZoneType.Library).size() < 25) {
+            return Advice.NONE;
+        }
+        sa.resetTargets();
+        sa.getTargets().add(ai);
+        return Advice.PLAY;
+    }
+
+    /** Rule 4. */
+    @Override
+    protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        if (!isTeval(attacker) || !(defender instanceof Player player) || ai.getLife() <= 10) {
+            return null;
+        }
+        return survives(ai, attacker, blockersAgainst(attacker, player));
+    }
+
+    /** Rule 5. */
+    @Override
+    protected List<Card> delveOrder(final Player ai, final List<Card> graveyard) {
+        final Collection<Card> lands = CardLists.filter(graveyard, CardPredicates.LANDS);
+        final List<Card> lastLands = lands.stream().filter(c -> !USEFUL_IN_GRAVEYARD.contains(c.getName())).limit(2).toList();
+        final List<Card> order = new ArrayList<>(graveyard);
+        order.sort(Comparator.<Card>comparingInt(c -> keepRank(c, lastLands))
+                .thenComparingInt(c -> c.isCreature() ? ComputerUtilCard.evaluateCreature(c) : 0));
+        return order;
+    }
+
+    private static int keepRank(final Card c, final List<Card> lastLands) {
+        if (USEFUL_IN_GRAVEYARD.contains(c.getName()) || c.hasKeyword(Keyword.FLASHBACK) || lastLands.contains(c)) {
+            return 3;
+        }
+        if (c.isCreature()) {
+            return ComputerUtilCard.evaluateCreature(c) < SMALL_CREATURE ? 2 : 4;
+        }
+        return c.isLand() ? 1 : 0;
+    }
+}

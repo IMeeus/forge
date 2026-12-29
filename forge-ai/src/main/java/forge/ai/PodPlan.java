@@ -12,6 +12,8 @@ import forge.game.card.Card;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
 import forge.game.combat.Combat;
+import forge.game.combat.CombatUtil;
+import forge.game.phase.PhaseHandler;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
@@ -34,7 +36,8 @@ public abstract class PodPlan {
     }
 
     /** All decks that have a plan. */
-    private static final Map<String, Supplier<PodPlan>> PLANS = Map.of("nelly-borca", PodPlanNelly::new);
+    private static final Map<String, Supplier<PodPlan>> PLANS = Map.of("nelly-borca", PodPlanNelly::new,
+            "teval", PodPlanTeval::new);
 
     private int failures;
 
@@ -100,7 +103,32 @@ public abstract class PodPlan {
         return null;
     }
 
+    /** Picks what to sacrifice as a cost; null: no opinion. */
+    protected Card sacrifice(final Player ai, final SpellAbility sa) {
+        return null;
+    }
+
+    /** The graveyard in the order in which delve exiles it; null: no opinion. */
+    protected List<Card> delveOrder(final Player ai, final List<Card> graveyard) {
+        return null;
+    }
+
     // Shared building blocks.
+
+    /** One of our main phases, with nothing waiting to resolve. */
+    protected static boolean isOwnMain(final Player ai) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty();
+    }
+
+    /** The untapped creatures of this player that can block the attacker. */
+    protected static List<Card> blockersAgainst(final Card attacker, final Player defender) {
+        return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));
+    }
+
+    protected static int worth(final Collection<Card> cards) {
+        return cards.stream().filter(Card::isCreature).mapToInt(ComputerUtilCard::evaluateCreature).sum();
+    }
 
     static void sortByPriority(final Player ai, final List<SpellAbility> all) {
         if (of(ai) != null) {
