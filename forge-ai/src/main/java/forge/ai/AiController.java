@@ -1421,6 +1421,16 @@ public class AiController {
 
     public CardCollection getCardsToDiscard(final int min, final int max, final CardCollection validCards, final SpellAbility sa) {
         if (validCards.size() > min) {
+            final Card wanted = min < 1 ? null : DeckBehavior.ask(player, behavior -> behavior.discard(player, validCards, sa), null);
+            if (wanted != null) {
+                final CardCollection result = new CardCollection(wanted);
+                if (min > 1) {
+                    final CardCollection rest = new CardCollection(validCards);
+                    rest.remove(wanted);
+                    result.addAll(getCardsToDiscard(min - 1, max - 1, rest, sa));
+                }
+                return result;
+            }
             // the High Tide loop keeps its Stroke of Genius, High Tide, untap spells and counterspells
             final CardCollection tideSafe = LoopRunner.withoutTideKeys(player, validCards);
             if (tideSafe.size() >= min && tideSafe.size() < validCards.size()) {
@@ -3766,7 +3776,7 @@ public class AiController {
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {
         if (sa instanceof WrappedAbility)
             return doTrigger(((WrappedAbility) sa).getWrappedAbility(), mandatory);
-        final DeckBehavior.Advice aimed = DeckBehavior.ask(player, behavior -> behavior.aimTrigger(player, sa), DeckBehavior.Advice.NONE);
+        final DeckBehavior.Advice aimed = CardBehavior.aimTrigger(player, sa);
         if (aimed == DeckBehavior.Advice.PLAY || aimed == DeckBehavior.Advice.HOLD && !mandatory)
             return aimed == DeckBehavior.Advice.PLAY;
         if (sa.getApi() != null)

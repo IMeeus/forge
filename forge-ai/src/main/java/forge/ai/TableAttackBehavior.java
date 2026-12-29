@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
+import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
@@ -97,6 +98,24 @@ final class TableAttackBehavior {
     static int lifeLostNextTurn(final Player ai, final CardCollection cantBlock) {
         final int left = ComputerUtil.predictNextCombatsRemainingLife(ai, true, true, 0, cantBlock, ai.getOpponents());
         return left == Integer.MIN_VALUE ? ai.getLife() : Math.max(0, ai.getLife() - left);
+    }
+
+    /**
+     * The rule keep-defence: with this creature and those already attacking away, the swing back would cost more than a
+     * third of our life, and less with this creature at home.
+     */
+    static boolean isNeededAtHome(final Player ai, final Card c, final Combat combat) {
+        if (c.hasKeyword(Keyword.VIGILANCE)) {
+            return false;
+        }
+        final CardCollection away = new CardCollection();
+        if (combat != null) {
+            away.addAll(CardLists.filter(combat.getAttackers(), a -> !a.equals(c) && a.getController().equals(ai) && !a.hasKeyword(Keyword.VIGILANCE)));
+        }
+        final CardCollection awayToo = new CardCollection(away);
+        awayToo.add(c);
+        final int lost = lifeLostNextTurn(ai, awayToo);
+        return 3 * lost > ai.getLife() && lifeLostNextTurn(ai, away) < lost;
     }
 
     /** Whether any of these players could kill the AI on their own; they are not expected to work together. */

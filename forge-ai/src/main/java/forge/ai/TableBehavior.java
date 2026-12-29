@@ -23,12 +23,17 @@ public record TableBehavior(Set<Rule> on) {
         SAFE_KNOCKOUTS,
         /** A commander attacks only if it survives, or if that knocks a player out. */
         COMMANDER_SAFETY,
-        /** Wipe the board when the opponents together lose much more than the caster, or to stay alive. */
+        /** Wipe the board when the opponents together lose much more than the caster, or to stay alive; before casting creatures. */
         BOARD_WIPES,
         /** Keep removal for what matters. */
         SAVE_REMOVAL,
-        /** Mana rocks come first in the first main phase, right after the land. */
-        MANA_ROCKS;
+        /** Mana rocks come before other spells in the first main phase. */
+        MANA_ROCKS,
+        /**
+         * A creature stays home if the swing back would otherwise cost more than a third of our life, and it makes that less;
+         * not when it has vigilance, or when it knocks a player out.
+         */
+        KEEP_DEFENCE;
 
         @Override
         public String toString() {

@@ -2149,6 +2149,10 @@ public class AiAttackController {
         if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackBehavior.keepsCommanderHome(ai, attacker, p)) {
             return false;
         }
+        if (defender instanceof Player p && attacker.getController().equals(ai) && TableBehavior.has(ai, TableBehavior.Rule.KEEP_DEFENCE)
+                && !TableAttackBehavior.finishes(attacker, p) && TableAttackBehavior.isNeededAtHome(ai, attacker, combat)) {
+            return false;
+        }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?
         if (holdsBackForTapAbility(attacker)) {
             return false;

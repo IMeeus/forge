@@ -44,7 +44,7 @@ Done when all tests pass and every rule in the comments has a test, or is report
 
 ## 4. Play rounds
 
-A **round** is 10 games with table, card and deck behavior and styles on and `logs=yes`. Read all ten logs, turn by turn for this deck.
+A **round** is 10 games with this deck at the table (about `games=15`; it isn't in every game), with table, card and deck behavior and styles on and `logs=yes`. Read all ten logs, turn by turn for this deck.
 
 For each odd play, find out whether it was a mistake or the right call before changing anything. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. To find a cause, replay that one game with one switch off or with temporary logging.
 

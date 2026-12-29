@@ -160,6 +160,20 @@ public class TableSpellBehaviorTest extends AITest {
     }
 
     @Test
+    public void aWipeGoesBeforeOurCreatures() {
+        final SpellAbility bear = spell("Runeclaw Bear");
+        final SpellAbility wrath = spell("Wrath of God");
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(bear, wrath));
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), bear, "nothing to wipe");
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), wrath);
+    }
+
+    @Test
     public void wipeCountsOnlyWhatIsReallyLost() {
         creature("Craw Wurm", first);
         creature("Craw Wurm", first);
@@ -299,5 +313,45 @@ public class TableSpellBehaviorTest extends AITest {
         Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Lotus Petal", ai)), "used up");
         Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Palladium Myr", ai)), "a creature");
         Assert.assertFalse(TableSpellBehavior.isManaRock(addCard("Skullclamp", ai)));
+    }
+
+    @Test
+    public void keepDefenceWhenTheSwingBackHurts() {
+        final Card giant = creature("Craw Wurm", ai);
+        creature("Hill Giant", first).setTapped(true);
+        ai.setLife(9, null);
+        Assert.assertFalse(TableAttackBehavior.isNeededAtHome(ai, giant, new Combat(ai)), "3 of 9 is a third");
+        ai.setLife(8, null);
+        Assert.assertTrue(TableAttackBehavior.isNeededAtHome(ai, giant, new Combat(ai)));
+        Assert.assertFalse(attacks(giant, second));
+        giant.addIntrinsicKeyword("Vigilance");
+        Assert.assertFalse(TableAttackBehavior.isNeededAtHome(ai, giant, new Combat(ai)));
+    }
+
+    @Test
+    public void keepDefenceCountsWhoIsAlreadyAttacking() {
+        final Card one = creature("Craw Wurm", ai);
+        final Card two = creature("Craw Wurm", ai);
+        creature("Hill Giant", first).setTapped(true);
+        ai.setLife(8, null);
+        final Combat combat = new Combat(ai);
+        Assert.assertFalse(TableAttackBehavior.isNeededAtHome(ai, one, combat), "the other one can block");
+        combat.addAttacker(one, second);
+        Assert.assertTrue(TableAttackBehavior.isNeededAtHome(ai, two, combat));
+    }
+
+    @Test
+    public void aDeckGoesBeforeKeepDefence() {
+        final Card giant = creature("Craw Wurm", ai);
+        creature("Hill Giant", first).setTapped(true);
+        ai.setLife(8, null);
+        Assert.assertFalse(attacks(giant, second));
+        behavior(new DeckBehavior() {
+            @Override
+            protected Boolean attacks(final Player p, final Card attacker, final forge.game.GameEntity defender, final Combat combat) {
+                return true;
+            }
+        });
+        Assert.assertTrue(attacks(giant, second));
     }
 }

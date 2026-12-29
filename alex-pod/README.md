@@ -29,9 +29,10 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers |
 | `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
-| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. Wipes that bring creatures back are left to the deck |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
+| `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out |
 
 `logs=yes` keeps the log of every game.
 
@@ -48,7 +49,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `nelly-borca`, `terra` and `teval`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `nelly-borca`, `sauron`, `terra` and `teval`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
@@ -74,6 +75,8 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
+- `AmassAi`: no amass for X=0, and X is as large as can be paid.
+- `AiController`: the deck can say what to discard.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors.

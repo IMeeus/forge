@@ -435,7 +435,7 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity decided = DeckBehavior.ask(player, behavior -> behavior.choose(player, sa, optionList), null);
+        final GameEntity decided = CardBehavior.choose(player, sa, optionList);
         if (decided != null) {
             return (T) decided;
         }
@@ -2100,7 +2100,7 @@ public class PlayerControllerAi extends PlayerController {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
-        final GameEntity decided = DeckBehavior.ask(player, behavior -> behavior.choose(player, sa, fetchList), null);
+        final GameEntity decided = CardBehavior.choose(player, sa, fetchList);
         if (decided != null) {
             return (Card) decided;
         }

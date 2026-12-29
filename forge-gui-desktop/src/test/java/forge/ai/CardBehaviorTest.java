@@ -6,6 +6,7 @@ import org.testng.annotations.Test;
 
 import forge.ai.DeckBehavior.Advice;
 import forge.game.Game;
+import forge.game.GameActionUtil;
 import forge.game.card.Card;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -105,5 +106,123 @@ public class CardBehaviorTest extends AITest {
         final SpellAbility sa = spell("Shiny Impetus");
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
         Assert.assertEquals(sa.getTargetCard(), wurm);
+    }
+
+    @Test
+    public void reanimateTakesTheBestCreatureWeCanAfford() {
+        final SpellAbility sa = spell("Reanimate");
+        inGraveyard(ai, "Runeclaw Bear");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "too small");
+        inGraveyard(first, "Inferno Titan");
+        inGraveyard(ai, "The Balrog of Moria");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "The Balrog of Moria");
+        ai.setLife(16, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "Inferno Titan", "leaves 10 life");
+        ai.setLife(15, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+    }
+
+    @Test
+    public void extractWaitsForAStrongCreature() {
+        final SpellAbility sa = spell("Extract from Darkness");
+        inGraveyard(ai, "Runeclaw Bear");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        inGraveyard(first, "Inferno Titan");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        final Card chosen = (Card) CardBehavior.choose(ai, sa.getSubAbility(), game.getCardsIn(ZoneType.Graveyard));
+        Assert.assertEquals(chosen.getName(), "Inferno Titan");
+    }
+
+    @Test
+    public void greedilyCountsWhatItsDamageKills() {
+        final SpellAbility sa = spell("Too Greedily, Too Deep");
+        inGraveyard(ai, "Bronze Guardian");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        inGraveyard(ai, "Inferno Titan");
+        creature("Hill Giant", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "Inferno Titan");
+        creature("Serra Angel", ai);
+        creature("Serra Angel", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "it kills our own angels");
+    }
+
+    @Test
+    public void subjugateForThreeCreatures() {
+        creature("Runeclaw Bear", first);
+        creature("Runeclaw Bear", second);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(judge("Subjugate the Hobbits"), Advice.HOLD);
+        creature("Runeclaw Bear", second);
+        Assert.assertEquals(judge("Subjugate the Hobbits"), Advice.PLAY);
+    }
+
+    @Test
+    public void knollspineSwapsASmallHand() {
+        final Card dragon = creature("Knollspine Dragon", ai);
+        final SpellAbility swap = dragon.getTriggers().get(0).ensureAbility();
+        swap.setActivatingPlayer(ai);
+        inHand(3);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, swap), Advice.HOLD, "no damage yet");
+        first.receiveDamage(org.apache.commons.lang3.tuple.Pair.of(4, true));
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, swap), Advice.PLAY);
+        Assert.assertEquals(swap.getSubAbility().getTargets().getFirstTargetedPlayer(), first);
+        inHand(1);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, swap), Advice.HOLD, "four for four");
+        Assert.assertEquals(judge("Knollspine Dragon"), Advice.HOLD);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Knollspine Dragon"), Advice.PLAY);
+    }
+
+    private void inHand(final int cards) {
+        for (int i = 0; i < cards; i++) {
+            addCardToZone("Forest", ai, ZoneType.Hand);
+        }
+    }
+
+    @Test
+    public void summonsNeedsAnArmyOfThree() {
+        addCards("Island", 2, ai);
+        addCards("Mountain", 2, ai);
+        final SpellAbility sa = spell("Summons of Saruman");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "X is 2");
+        addCard("Mountain", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(3));
+    }
+
+    @Test
+    public void summonsFlashbackLeavesWhatWeWantBack() {
+        addCards("Island", 3, ai);
+        addCards("Mountain", 3, ai);
+        final Card summons = addCardToZone("Summons of Saruman", ai, ZoneType.Graveyard);
+        inGraveyard(ai, "Inferno Titan", "Deep Analysis", "Forest", "Forest");
+        final SpellAbility back = GameActionUtil.getAlternativeCosts(summons.getFirstSpellAbility(), ai, false).stream()
+                .filter(SpellAbility::isFlashback).findFirst().orElseThrow();
+        back.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, back), Advice.HOLD, "two lands to exile");
+        inGraveyard(ai, "Forest");
+        Assert.assertEquals(CardBehavior.judge(ai, back), Advice.PLAY);
+        Assert.assertTrue(ComputerUtil.handlePlayingSpellAbility(ai, back, null));
+        Assert.assertEquals(ai.getCardsIn(ZoneType.Exile).stream().filter(Card::isLand).count(), 3);
+        Assert.assertTrue(ai.getCardsIn(ZoneType.Graveyard).anyMatch(c -> c.getName().equals("Inferno Titan")));
+    }
+
+    @Test
+    public void forgeDoesNotAmassForNothing() {
+        lobby().setCardBehavior(null);
+        creature("Orcish Bowmasters", ai);
+        final Card army = addToken("b_0_0_orc_army", ai);
+        army.addCounterInternal(forge.game.card.CounterEnumType.P1P1, 2, ai, false, null, null);
+        addCard("Island", ai);
+        addCard("Mountain", ai);
+        final SpellAbility sa = spell("Summons of Saruman");
+        final AiController brain = ((PlayerControllerAi) ai.getController()).getAi();
+        Assert.assertNotEquals(brain.canPlaySa(sa), AiPlayDecision.WillPlay);
+        addCards("Mountain", 2, ai);
+        Assert.assertEquals(brain.canPlaySa(sa), AiPlayDecision.WillPlay);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(2));
     }
 }

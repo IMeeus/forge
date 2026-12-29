@@ -6,7 +6,7 @@ set -eo pipefail
 if [ $# = 0 ]; then
   set -- $(cd "$ROOT/forge-gui-desktop/src/test/java" && ls forge/alexpod/*Test.java forge/ai/*BehaviorTest.java | sed 's#/#.#g; s#\.java$##')
 fi
-PROCESSES=${PROCESSES:-4}
+PROCESSES=${PROCESSES:-6}
 out=$POD/.tools/test-output
 groups=() pids=()
 i=0; for c in "$@"; do g=$((i++ % PROCESSES)); groups[g]="${groups[g]:+${groups[g]},}$c"; done

@@ -2,6 +2,7 @@ package forge.ai;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -9,6 +10,7 @@ import java.util.function.Supplier;
 
 import forge.game.GameEntity;
 import forge.game.card.Card;
+import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
 import forge.game.combat.Combat;
@@ -36,10 +38,12 @@ public abstract class DeckBehavior {
 
     /** All decks that have a behavior. */
     private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new, "nelly-borca", NellyBehavior::new,
-            "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+            "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
+    /** Before our own creatures, which it would take along. */
+    private static final int WIPE_PRIORITY = 80;
 
     private int failures;
 
@@ -115,6 +119,11 @@ public abstract class DeckBehavior {
         return null;
     }
 
+    /** Picks the first card to discard from these; null: no opinion. */
+    protected Card discard(final Player ai, final CardCollectionView options, final SpellAbility sa) {
+        return null;
+    }
+
     /** The graveyard in the order in which delve exiles it; null: no opinion. */
     protected List<Card> delveOrder(final Player ai, final List<Card> graveyard) {
         return null;
@@ -133,14 +142,19 @@ public abstract class DeckBehavior {
     }
 
     static void sortByPriority(final Player ai, final List<SpellAbility> all) {
-        // sort() keeps the order of what is equal, so the behavior goes before the table behavior
-        all.sort(Comparator.comparing(sa -> !TableSpellBehavior.isManaRockNow(ai, sa)));
-        if (of(ai) != null) {
-            all.sort(Comparator.comparingInt(sa -> {
-                final int priority = ask(ai, behavior -> behavior.priority(ai, sa), 0);
-                return priority == 0 && TableSpellBehavior.isManaRockNow(ai, sa) ? -MANA_ROCK_PRIORITY : -priority;
-            }));
+        final Map<SpellAbility, Integer> priorities = new IdentityHashMap<>();
+        for (final SpellAbility sa : all) {
+            final int deck = ask(ai, behavior -> behavior.priority(ai, sa), 0);
+            priorities.put(sa, deck != 0 ? deck : tablePriority(ai, sa));
         }
+        all.sort(Comparator.comparingInt(sa -> -priorities.get(sa))); // keeps the order of what is equal
+    }
+
+    private static int tablePriority(final Player ai, final SpellAbility sa) {
+        if (TableSpellBehavior.isManaRockNow(ai, sa)) {
+            return MANA_ROCK_PRIORITY;
+        }
+        return sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? WIPE_PRIORITY : 0;
     }
 
     protected static Advice playOn(final SpellAbility sa, final Card target) {

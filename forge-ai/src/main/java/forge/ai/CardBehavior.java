@@ -1,13 +1,22 @@
 package forge.ai;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import forge.ai.DeckBehavior.Advice;
+import forge.game.GameEntity;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
+import forge.game.keyword.Keyword;
+import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
+import forge.game.trigger.TriggerType;
 import forge.game.zone.ZoneType;
 import forge.util.AITimeoutTracker;
 
@@ -19,6 +28,13 @@ import forge.util.AITimeoutTracker;
  *
  * Living Death: only when we gain clearly from it (a good flyer's worth or more), gain more than every opponent, and
  *     have the best creatures afterwards. What we have in play counts as lost.
+ * Reanimate: for a strong creature in any graveyard, the best one, as long as we keep at least 10 life.
+ * Extract from Darkness: once a strong creature is in any graveyard; it takes the best one.
+ * Too Greedily, Too Deep: for the strong creature that leaves us best off, counting what its damage kills on both sides.
+ * Subjugate the Hobbits: when it takes at least three creatures from the opponents.
+ * Knollspine Dragon: after combat. It swaps our hand only if that gives us more cards.
+ * Summons of Saruman: only for 3 or more. The flashback leaves strong creatures and cards with flashback in the
+ *     graveyard, and we keep 15 cards in the library.
  * Shiny Impetus: on an opponent's creature, the one that hits hardest and can attack someone else. With one opponent
  *     left Forge decides.
  */
@@ -27,8 +43,19 @@ import forge.util.AITimeoutTracker;
 public final class CardBehavior {
     private static final String LIVING_DEATH = "Living Death";
     private static final String SHINY_IMPETUS = "Shiny Impetus";
+    private static final String SUMMONS = "Summons of Saruman";
+    private static final String EXTRACT = "Extract from Darkness";
+    private static final String KNOLLSPINE = "Knollspine Dragon";
+    private static final Comparator<Card> BEST = Comparator.comparingInt(CardBehavior::valueOnArrival).thenComparingInt(c -> -c.getId());
     /** About what Forge gives a 4/4 flyer. */
     private static final int GOOD_CREATURE = 320;
+
+    /** From what Forge gives a 5/5 for five mana: what is worth bringing back. */
+    private static final int STRONG_CREATURE = 250;
+    private static final int ARRIVAL_BONUS = 50;
+    private static final int LIFE_TO_KEEP = 10;
+    private static final int SMALLEST_ARMY = 3;
+    private static final int LIBRARY_TO_KEEP = 15;
 
     private int failures;
 
@@ -41,13 +68,31 @@ public final class CardBehavior {
 
     static Advice judge(final Player ai, final SpellAbility sa) {
         final Advice deck = DeckBehavior.ask(ai, d -> d.judge(ai, sa), Advice.NONE);
-        return deck != Advice.NONE ? deck : guarded(ai, () -> judgeCard(ai, sa));
+        return deck != Advice.NONE ? deck : guarded(ai, () -> judgeCard(ai, sa), Advice.NONE);
     }
 
-    private static Advice guarded(final Player ai, final java.util.function.Supplier<Advice> question) {
+    static Advice aimTrigger(final Player ai, final SpellAbility sa) {
+        final Advice deck = DeckBehavior.ask(ai, d -> d.aimTrigger(ai, sa), Advice.NONE);
+        return deck != Advice.NONE ? deck : guarded(ai, () -> aimCard(ai, sa), Advice.NONE);
+    }
+
+    static GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        final GameEntity deck = DeckBehavior.ask(ai, d -> d.choose(ai, sa, options), null);
+        return deck != null ? deck : guarded(ai, () -> chooseCard(sa, options), null);
+    }
+
+    /** What to exile as a cost; null: no opinion. */
+    static CardCollection exile(final Player ai, final SpellAbility sa, final int amount) {
+        return guarded(ai, () -> {
+            final List<Card> cards = sa.getHostCard().getName().equals(SUMMONS) && sa.isFlashback() ? toExile(ai, sa) : List.of();
+            return cards.size() < amount || amount < 1 ? null : new CardCollection(cards.subList(0, amount));
+        }, null);
+    }
+
+    private static <T> T guarded(final Player ai, final Supplier<T> question, final T fallback) {
         final CardBehavior cards = ai.getLobbyPlayer() instanceof LobbyPlayerAi p ? p.getCardBehavior() : null;
         if (cards == null) {
-            return Advice.NONE;
+            return fallback;
         }
         try {
             return question.get();
@@ -58,7 +103,7 @@ public final class CardBehavior {
                 System.err.println("Card behavior of " + ai + " crashed");
                 e.printStackTrace();
             }
-            return Advice.NONE;
+            return fallback;
         }
     }
 
@@ -71,8 +116,96 @@ public final class CardBehavior {
         return switch (sa.getHostCard().getName()) {
         case LIVING_DEATH -> DeckBehavior.isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
         case SHINY_IMPETUS -> ai.getOpponents().size() < 2 ? Advice.NONE : DeckBehavior.playOn(sa, bestToGoad(ai, sa, false));
+        case "Reanimate" -> DeckBehavior.isOwnMain(ai) ? DeckBehavior.playOn(sa, best(graveyards(ai), c -> sa.canTarget(c)
+                && ai.getLife() - c.getCMC() >= LIFE_TO_KEEP)) : Advice.HOLD;
+        case EXTRACT -> DeckBehavior.isOwnMain(ai) && best(graveyards(ai), c -> true) != null ? Advice.PLAY : Advice.HOLD;
+        case "Too Greedily, Too Deep" -> judgeGreedily(ai, sa);
+        case "Subjugate the Hobbits" -> DeckBehavior.isOwnMain(ai) && CardLists.getValidCards(DeckBehavior.opposingCreatures(ai),
+                sa.getParam("AllValid"), ai, sa.getHostCard(), sa).size() >= 3 ? Advice.PLAY : Advice.HOLD;
+        case KNOLLSPINE -> DeckBehavior.isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
+        case SUMMONS -> judgeSummons(ai, sa);
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice aimCard(final Player ai, final SpellAbility sa) {
+        final SpellAbility draw = sa.getSubAbility();
+        if (!sa.getHostCard().getName().equals(KNOLLSPINE) || sa.getApi() != ApiType.Discard || draw == null || !draw.usesTargeting()) {
+            return Advice.NONE;
+        }
+        final Player hurt = ai.getOpponents().stream().filter(draw::canTarget).max(Comparator.comparingInt(GameEntity::getAssignedDamage)).orElse(null);
+        if (hurt == null || hurt.getAssignedDamage() <= ai.getCardsIn(ZoneType.Hand).size()) {
+            return Advice.HOLD;
+        }
+        draw.resetTargets();
+        draw.getTargets().add(hurt);
+        return Advice.PLAY;
+    }
+
+    private static GameEntity chooseCard(final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        return !sa.getHostCard().getName().equals(EXTRACT) ? null : options.stream().filter(Card.class::isInstance).map(Card.class::cast)
+                .max(BEST).orElse(null);
+    }
+
+    private static Collection<Card> graveyards(final Player ai) {
+        return ai.getGame().getCardsIn(ZoneType.Graveyard);
+    }
+
+    /** What a creature is worth when it is put into play now: with a bonus if something happens then. */
+    static int valueOnArrival(final Card c) {
+        final boolean arrives = c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
+                && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
+        return ComputerUtilCard.evaluateCreature(c) + (arrives ? ARRIVAL_BONUS : 0);
+    }
+
+    static boolean isStrong(final Card c) {
+        return c.isCreature() && ComputerUtilCard.evaluateCreature(c) >= STRONG_CREATURE;
+    }
+
+    private static Card best(final Collection<Card> cards, final Predicate<Card> allowed) {
+        return cards.stream().filter(c -> isStrong(c) && allowed.test(c)).max(BEST).orElse(null);
+    }
+
+    private static Advice judgeGreedily(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        final Card best = graveyards(ai).stream().filter(c -> isStrong(c) && sa.canTarget(c))
+                .max(Comparator.<Card>comparingInt(c -> gainWith(ai, c)).thenComparingInt(c -> -c.getId())).orElse(null);
+        return best == null || gainWith(ai, best) < STRONG_CREATURE ? Advice.HOLD : DeckBehavior.playOn(sa, best);
+    }
+
+    private static int gainWith(final Player ai, final Card c) {
+        int gain = valueOnArrival(c);
+        for (final Card other : ai.getGame().getCardsIn(ZoneType.Battlefield)) {
+            if (other.isCreature() && !other.hasKeyword(Keyword.INDESTRUCTIBLE)
+                    && ComputerUtilCombat.predictDamageTo(other, c.getNetPower(), c, false) >= ComputerUtilCombat.getDamageToKill(other, false)) {
+                gain += (other.getController().isOpponentOf(ai) ? 1 : -1) * ComputerUtilCard.evaluateCreature(other);
+            }
+        }
+        return gain;
+    }
+
+    private static List<Card> toExile(final Player ai, final SpellAbility sa) {
+        return CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), c -> !c.equals(sa.getHostCard()) && !isStrong(c) && !c.hasKeyword(Keyword.FLASHBACK));
+    }
+
+    private static Advice judgeSummons(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        final int x;
+        if (sa.costHasManaX()) {
+            x = ComputerUtilCost.setMaxXValue(sa, ai, false);
+        } else {
+            x = toExile(ai, sa).size();
+        }
+        final int size = Math.min(x, ai.getCardsIn(ZoneType.Library).size() - LIBRARY_TO_KEEP);
+        if (size < SMALLEST_ARMY) {
+            return Advice.HOLD;
+        }
+        sa.setXManaCostPaid(size);
+        return Advice.PLAY;
     }
 
     private static boolean livingDeathIsGood(final Player ai) {

@@ -5,6 +5,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import forge.ai.AiAbilityDecision;
 import forge.ai.AiPlayDecision;
+import forge.ai.ComputerUtilCost;
 import forge.ai.ComputerUtilCard;
 import forge.ai.SpellAbilityAi;
 import forge.game.Game;
@@ -25,6 +26,12 @@ public class AmassAi extends SpellAbilityAi {
         CardCollection aiArmies = CardLists.getType(ai.getCardsIn(ZoneType.Battlefield), "Army");
         Card host = sa.getHostCard();
         final Game game = ai.getGame();
+
+        // an amass for nothing changes nothing, whether there is an Army or not
+        if ("X".equals(sa.getParam("Num")) && "Count$xPaid".equals(sa.getSVar("X"))
+                && ComputerUtilCost.setMaxXValue(sa, ai, sa.isTrigger()) < 1) {
+            return new AiAbilityDecision(0, AiPlayDecision.CantAffordX);
+        }
 
         if (!aiArmies.isEmpty()) {
             if (aiArmies.anyMatch(CardPredicates.canReceiveCounters(CounterEnumType.P1P1))) {
