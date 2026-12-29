@@ -9,6 +9,12 @@ Plays AI-versus-AI Commander games between the decks in `decks/` and reports win
     ./sim.sh log name=look game=12              # one game again, with its full log
     ./repeat.sh "2 5"                           # do games still repeat exactly?
 
+## Who decides
+
+The deck's strat first, then the table rules, then Forge (with the deck's style). Each only speaks up where it has something to say, so the more specific one wins.
+
+The `/tune-deck` skill describes how to teach a deck to play.
+
 ## Table rules
 
 Off unless asked for with `rules=`: `all`, or some of these, separated by commas. They hold for every player.
@@ -17,6 +23,10 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 |---|---|
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers |
+| `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. Wipes that bring creatures back are left to the strat |
+| `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
+| `mana-rocks` | Mana rocks come first in the first main phase, right after the land |
 
 `logs=yes` keeps the log of every game.
 
@@ -29,7 +39,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck strats
 
-Off unless asked for with `strats=`: `all`, or some decks. A strat plays a deck the way its page in `strats/` says; what the page does not mention goes by the deck's style or plain Forge. So far: `nelly-borca`, `terra` and `teval`.
+Off unless asked for with `strats=`: `all`, or some decks. A strat plays a deck the way its page in `strats/` says; what the page does not mention goes by the table rules, and after that Forge. So far: `cloud`, `nelly-borca`, `terra` and `teval`.
 
 The page is the source: change it first, then the code (`forge-ai/.../*Strat.java`) and its tests (`*StratTest`). If a strat crashes Forge decides instead, and the report says how often that happened.
 
@@ -47,10 +57,12 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 
 ## Changes to Forge's own code
 
-- Table rules: `TableRules` and `TableAttackRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi` and `AiAttackController`.
-- Strats: `DeckStrat` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi` and `LobbyPlayerAi`.
+- Table rules: `TableRules`, `TableAttackRules` and `TableCardRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
+- Strats: `DeckStrat` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
+- `AiController`: a land isn't kept for after combat when the commander is waiting for it.
+- `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors.
