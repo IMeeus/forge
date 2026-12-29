@@ -25,11 +25,11 @@ Whatever is not on this page, Forge decides.
 
 8. Living Death: only when we gain clearly from it (a good flyer's worth or more), gain more than every opponent, and have the best board afterwards. Our Zombies and Teval count as lost.
 9. Necromantic Selection: when the opponents together lose at least twice as much as we do, and at least three creatures.
-10. Lord of Extinction: from ten cards in all graveyards together. Consuming Aberration: from five cards in the opponents' graveyards.
+10. Lord of Extinction: from ten cards in all graveyards together, and only with Jarad in play or a way to bring him back when he dies: Meren, Memorial to Folly, Phyrexian Reclamation, Nyx Weaver, Conduit of Worlds or Kotis in play or in hand, or Victimize, Timeless Witness, Shigeki, Living Death or Afterlife from the Loam in hand. Otherwise he stays in hand. We do not plan for exile. Consuming Aberration: from five cards in the opponents' graveyards.
 
 ## The combo: Jarad with a giant
 
-Jarad sacrifices Lord of Extinction or Consuming Aberration, and every opponent loses life equal to its power.
+Jarad sacrifices a giant (Lord of Extinction, Consuming Aberration or Multani), and every opponent loses life equal to its power.
 
 11. Work towards it: with one half in play or in hand, get the other half back from the graveyard before anything else (Meren, Timeless Witness, Memorial to Folly). With both halves in the graveyard, Victimize returns the pair. With one half in play, cast the other first.
 , Jarad may come back for a Swamp and a Forest from six lands on.

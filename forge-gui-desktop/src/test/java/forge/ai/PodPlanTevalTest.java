@@ -158,6 +158,12 @@ public class PodPlanTevalTest extends AITest {
         Assert.assertEquals(judge("Consuming Aberration"), PodPlan.Advice.NONE);
         Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD);
         inGraveyard(ai, "Forest", "Forest", "Forest", "Forest", "Forest");
+        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD, "no way to bring him back");
+        final Card victimize = addCardToZone("Victimize", ai, ZoneType.Hand);
+        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.NONE);
+        ai.getZone(ZoneType.Hand).remove(victimize);
+        Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.HOLD);
+        creature(JARAD, ai);
         Assert.assertEquals(judge("Lord of Extinction"), PodPlan.Advice.NONE);
     }
 
@@ -305,5 +311,17 @@ public class PodPlanTevalTest extends AITest {
         Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.NONE, "five mana needed");
         addCards("Forest", 5, ai);
         Assert.assertEquals(plan.judge(ai, conduit), PodPlan.Advice.PLAY);
+    }
+
+    @Test
+    public void rule13MultaniIsAGiantToo() {
+        final SpellAbility fling = ability(creature(JARAD, ai), ApiType.LoseLife);
+        final Card multani = creature("Multani, Yavimaya's Avatar", ai);
+        addCards("Forest", 10, ai);
+        first.setLife(20, null);
+        second.setLife(20, null);
+        game.getAction().checkStateEffects(true);
+        Assert.assertEquals(plan.judge(ai, fling), PodPlan.Advice.PLAY);
+        Assert.assertEquals(plan.sacrifice(ai, fling), multani);
     }
 }

@@ -25,7 +25,11 @@ final class PodPlanTeval extends PodPlan {
     private static final String JARAD = "Jarad, Golgari Lich Lord";
     private static final Set<String> USEFUL_IN_GRAVEYARD = Set.of("Life from the Loam", "Drownyard Temple",
             "Reassembling Skeleton", "Gravecrawler", "Woe Strider", "Wonder");
-    private static final Set<String> GIANTS = Set.of("Lord of Extinction", "Consuming Aberration");
+    private static final Set<String> GIANTS = Set.of("Lord of Extinction", "Consuming Aberration", "Multani, Yavimaya's Avatar");
+    private static final Set<String> BRINGS_BACK = Set.of("Meren of Clan Nel Toth", "Memorial to Folly", "Phyrexian Reclamation",
+            "Nyx Weaver", "Conduit of Worlds", "Kotis, Sibsig Champion");
+    private static final Set<String> BRINGS_BACK_FROM_HAND = Set.of("Victimize", "Timeless Witness", "Shigeki, Jukai Visionary",
+            "Living Death", "Afterlife from the Loam");
     private static final Set<String> DIG_SPELLS = Set.of("Grisly Salvage", "Grapple with the Past", "Forbidden Alchemy",
             "Satyr Wayfinder", "Stitcher's Supplier", "Welcome the Dead");
     private static final Set<String> DIG_ABILITIES = Set.of("Skull Prophet", "Shigeki, Jukai Visionary", "Tasigur, the Golden Fang");
@@ -55,10 +59,17 @@ final class PodPlanTeval extends PodPlan {
             final List<Card> theirs = opposingCreatures(ai);
             yield isOwnMain(ai) && theirs.size() >= 3 && worth(theirs) >= 2 * worth(ai.getCreaturesInPlay()) ? Advice.PLAY : Advice.HOLD;
         }
-        case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 ? Advice.NONE : Advice.HOLD; // rule 10
+        case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 && lordIsWorthTheRisk(ai) ? Advice.NONE : Advice.HOLD; // rule 10
         case "Consuming Aberration" -> ai.getOpponents().getCardsIn(ZoneType.Graveyard).size() >= 5 ? Advice.NONE : Advice.HOLD;
         default -> DIG_SPELLS.contains(name) && isOwnMain(ai) && canDig(ai) ? Advice.PLAY : Advice.NONE; // rule 14
         };
+    }
+
+    /** Rule 10. */
+    private static boolean lordIsWorthTheRisk(final Player ai) {
+        return best(ai.getCreaturesInPlay(), Set.of(JARAD)) != null
+                || ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> BRINGS_BACK.contains(c.getName()))
+                || ai.getCardsIn(ZoneType.Hand).anyMatch(c -> BRINGS_BACK.contains(c.getName()) || BRINGS_BACK_FROM_HAND.contains(c.getName()));
     }
 
     private static boolean isTeval(final Card c) {
