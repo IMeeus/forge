@@ -1,6 +1,7 @@
 package forge.ai.simulation;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import forge.ai.ComputerUtilCard;
 import forge.ai.ComputerUtilCost;
@@ -615,6 +616,11 @@ public final class ComboPlan {
      *                     caller and not per play
      */
     public Ruling massReanimationRuling(final Player ai, final SpellAbility sa, final boolean lifeInDanger) {
+        return massReanimationRuling(ai, sa, () -> lifeInDanger);
+    }
+
+    /** As above, but only finds out whether life is in danger when the play depends on it: only cascade spells do. */
+    public Ruling massReanimationRuling(final Player ai, final SpellAbility sa, final BooleanSupplier lifeInDanger) {
         if (ai == null || sa == null || sa.getHostCard() == null) {
             return Ruling.NO_OPINION;
         }
@@ -634,7 +640,7 @@ public final class ComboPlan {
             return Ruling.NO_OPINION;
         }
         final int creatures = ai.getCreaturesInPlay().size();
-        if (lifeInDanger) {
+        if (lifeInDanger.getAsBoolean()) {
             return creatures >= MASS_FULL_BOARD ? Ruling.NO_OPINION : Ruling.PLAY;
         }
         if (CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), CardPredicates.CREATURES).size() > MASS_CREATURES_READY

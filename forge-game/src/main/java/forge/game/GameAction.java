@@ -1072,6 +1072,9 @@ public class GameAction {
 
     // This doesn't check layers or if the ability gets removed by other effects
     public boolean hasStaticAbilityAffectingZone(ZoneType zone, StaticAbilityLayer layer) {
+        return hasStaticAbilityAffectingZone(zone, layer, stAb -> true);
+    }
+    public boolean hasStaticAbilityAffectingZone(ZoneType zone, StaticAbilityLayer layer, java.util.function.Predicate<StaticAbility> filter) {
         for (final Card ca : game.getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES)) {
             for (final StaticAbility stAb : ca.getStaticAbilities()) {
                 if (!stAb.checkConditions(StaticAbilityMode.Continuous)) {
@@ -1080,7 +1083,7 @@ public class GameAction {
                 if (layer != null && !stAb.getLayers().contains(layer)) {
                     continue;
                 }
-                if (ZoneType.listValueOf(stAb.getParamOrDefault("AffectedZone", ZoneType.Battlefield.toString())).contains(zone)) {
+                if (ZoneType.listValueOf(stAb.getParamOrDefault("AffectedZone", ZoneType.Battlefield.toString())).contains(zone) && filter.test(stAb)) {
                     return true;
                 }
             }

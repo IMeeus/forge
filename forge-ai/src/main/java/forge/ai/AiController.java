@@ -2823,7 +2823,7 @@ public class AiController {
             final Object evalLimit = AITimeoutTracker.arm(deadlineNanos, true);
             try {
                 //avoid ComputerUtil.aiLifeInDanger in loops as it slows down a lot.. call this outside loops will generally be fast...
-                final boolean isLifeInDanger = massReanimation && ComputerUtil.aiLifeInDanger(player, true, 0);
+                // ...and only when asked for: every priority pass comes here, and hardly any play depends on it (AiCache keeps the answer)
                 for (final SpellAbility sa : ComputerUtilAbility.getOriginalAndAltCostAbilities(all, player)) {
                     AITimeoutTracker.check();
 
@@ -2865,7 +2865,7 @@ public class AiController {
                     // a Living End style deck plays its cycling, fuel and cascade by its own rules, see ComboPlan
                     ComboPlan.Ruling ruling = ComboPlan.Ruling.NO_OPINION;
                     if (massReanimation) {
-                        ruling = combos.massReanimationRuling(player, sa, isLifeInDanger);
+                        ruling = combos.massReanimationRuling(player, sa, () -> ComputerUtil.aiLifeInDanger(player, true, 0));
                         if (ruling == ComboPlan.Ruling.SKIP) {
                             continue;
                         }

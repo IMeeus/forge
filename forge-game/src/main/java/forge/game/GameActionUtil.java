@@ -54,9 +54,11 @@ import forge.util.Lang;
 import forge.util.TextUtil;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <p>
@@ -67,6 +69,20 @@ import java.util.Map;
  * @version $Id$
  */
 public final class GameActionUtil {
+
+    /** Keywords that change how a spell is paid for or what it does once cast, but never give another way to cast it. */
+    private static final Set<String> PAYMENT_KEYWORDS = Set.of("Improvise", "Convoke", "Delve", "Cascade", "Storm");
+    private static final Set<String> HARMLESS_PARAMS = Set.of("Mode", "Affected", "AffectedZone", "AddKeyword", "Description",
+            "EffectZone", "Secondary", "Condition", "IsPresent", "PresentZone", "PresentCompare", "CheckSVar", "SVarCompare");
+
+    /**
+     * Whether all a continuous ability does is give such keywords. The search for alternative costs may ignore it then,
+     * which saves working out every continuous effect in the game twice for each spell considered.
+     */
+    static boolean addsOnlyPaymentKeywords(final StaticAbility stAb) {
+        return stAb.hasParam("AddKeyword") && HARMLESS_PARAMS.containsAll(stAb.getMapParams().keySet())
+                && PAYMENT_KEYWORDS.containsAll(Arrays.asList(stAb.getParam("AddKeyword").split(" & ")));
+    }
 
     private GameActionUtil() {
         throw new AssertionError();
@@ -247,7 +263,7 @@ public final class GameActionUtil {
                 }
 
                 // some needs to check after ability was put on the stack
-                if (game.getAction().hasStaticAbilityAffectingZone(ZoneType.Stack, StaticAbilityLayer.ABILITIES)) {
+                if (game.getAction().hasStaticAbilityAffectingZone(ZoneType.Stack, StaticAbilityLayer.ABILITIES, stAb -> !addsOnlyPaymentKeywords(stAb))) {
                     Map<StaticAbility, CardPlayOption> oldMayPlay = source.getMayPlay();
                     Zone oldZone = source.getLastKnownZone();
                     Card stackCopy = source;

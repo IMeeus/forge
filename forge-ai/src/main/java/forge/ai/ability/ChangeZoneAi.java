@@ -277,7 +277,6 @@ public class ChangeZoneAi extends SpellAbilityAi {
         final String sourceName = ComputerUtilAbility.getAbilitySourceName(sa);
         final String aiLogic = sa.getParamOrDefault("AILogic", "");
         List<ZoneType> origin = null;
-        final Player opponent = AiAttackController.choosePreferredDefenderPlayer(ai);
         boolean activateForCost = ComputerUtil.activateForCost(sa, ai);
 
         if (sa.hasParam("Origin")) {
@@ -314,6 +313,8 @@ public class ChangeZoneAi extends SpellAbilityAi {
         if (tgt != null && tgt.canTgtPlayer()) {
             sa.resetTargets();
             boolean isCurse = sa.isCurse();
+            // only chosen when needed: it predicts the next combat with every opponent
+            final Player opponent = isCurse ? AiAttackController.choosePreferredDefenderPlayer(ai) : null;
             if (isCurse && sa.canTarget(opponent)) {
                 sa.getTargets().add(opponent);
             } else if (!isCurse && sa.canTarget(ai)) {

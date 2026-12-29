@@ -303,7 +303,7 @@ public abstract class ReplacementEffect extends TriggerReplacementBase {
 
         return this.getId() == ((ReplacementEffect) o).getId();
     }
-    private static final int CLASS_HASH = ReplacementEffect.class.hashCode();
+    private static final int CLASS_HASH = ReplacementEffect.class.getName().hashCode();
     /** {@inheritDoc} */
     @Override
     public int hashCode() {

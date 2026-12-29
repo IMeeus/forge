@@ -482,7 +482,7 @@ public abstract class Trigger extends TriggerReplacementBase {
     /** {@inheritDoc} */
     @Override
     public int hashCode() {
-        return Objects.hash(Trigger.class, getId());
+        return Objects.hash(Trigger.class.getName(), getId());
     }
 
     /**
