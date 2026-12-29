@@ -14,8 +14,9 @@ Plays AI-versus-AI Commander games between the decks in `decks/` and reports win
 Each layer only speaks up where it has something to say, and the first one that does wins:
 
 1. **Deck behavior**: what this deck wants.
-2. **Table behavior**: how we play in general.
-3. **Forge**, with the deck's style.
+2. **Card behavior**: how anyone plays this card well.
+3. **Table behavior**: how we play in general.
+4. **Forge**, with the deck's style.
 
 The `/tune-deck` skill describes how to teach a deck to play.
 
@@ -33,6 +34,10 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
 
 `logs=yes` keeps the log of every game.
+
+## Card behavior
+
+Off unless asked for with `cards=all`. The rules, one entry per card, are at the top of `CardBehavior`.
 
 ## Deck styles
 
@@ -63,6 +68,7 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 
 - Table behavior: `TableBehavior`, `TableAttackBehavior` and `TableSpellBehavior` are ours, set per player on `LobbyPlayerAi`, with hooks in `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
 - Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
+- Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior.
 - Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.

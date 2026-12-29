@@ -90,10 +90,6 @@ public final class TableSpellBehavior {
         return creatures.stream().mapToInt(Card::getNetCombatDamage).sum();
     }
 
-    /**
-     * The rule save-removal, asked after Forge has chosen a target: false to keep the spell. Moves it to a better target
-     * if there is one.
-     */
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {
         return TableBehavior.has(ai, TableBehavior.Rule.MANA_ROCKS) && sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai)
                 && ai.getGame().getStack().isEmpty() && isManaRock(sa.getHostCard());
@@ -105,6 +101,10 @@ public final class TableSpellBehavior {
                 .anyMatch(m -> m.getPayCosts() != null && m.getPayCosts().hasTapCost() && !m.getPayCosts().hasSpecificCostType(CostSacrifice.class));
     }
 
+    /**
+     * The rule save-removal, asked after Forge has chosen a target: false to keep the spell. Moves it to a better target
+     * if there is one.
+     */
     static boolean removalIsWorthIt(final Player ai, final SpellAbility sa) {
         if (!TableBehavior.has(ai, TableBehavior.Rule.SAVE_REMOVAL) || !isRemoval(sa)) {
             return true;

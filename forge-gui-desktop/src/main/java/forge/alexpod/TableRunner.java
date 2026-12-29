@@ -44,6 +44,7 @@ public final class TableRunner {
     private final int gameSeconds;
     private final long stopAt;
     private final TableBehavior table;
+    private final String cards;
     private final TableStyles styles;
     private final String deckBehaviors;
     private int next;
@@ -57,6 +58,10 @@ public final class TableRunner {
         schedule = new TableSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
         table = TableBehavior.parse(options.getOrDefault("table", "none"));
+        cards = options.getOrDefault("cards", "none");
+        if (!cards.equals("none") && !cards.equals("all")) {
+            throw new IllegalArgumentException("cards= is none or all, not " + cards);
+        }
         styles = TableStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
         deckBehaviors = behaviorsOf(options.getOrDefault("decks-behavior", "none"), decks);
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
@@ -66,7 +71,7 @@ public final class TableRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\ncards=" + cards + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -240,7 +245,7 @@ public final class TableRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors));
+                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors, cards));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }

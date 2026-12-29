@@ -15,6 +15,7 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
     private boolean rotateProfileEachGame;
     private AIOption option;
     private DeckBehavior deckBehavior;
+    private CardBehavior cardBehavior;
     private TableBehavior tableBehavior = TableBehavior.NONE;
 
     public LobbyPlayerAi(String name, Set<AIOption> options) {
@@ -32,6 +33,14 @@ public class LobbyPlayerAi extends LobbyPlayer implements IGameEntitiesFactory {
     }
     public void setDeckBehavior(final DeckBehavior deckBehavior) {
         this.deckBehavior = deckBehavior;
+    }
+
+    /** Null when it is off. */
+    public CardBehavior getCardBehavior() {
+        return cardBehavior;
+    }
+    public void setCardBehavior(final CardBehavior cardBehavior) {
+        this.cardBehavior = cardBehavior;
     }
 
     public TableBehavior getTableBehavior() {

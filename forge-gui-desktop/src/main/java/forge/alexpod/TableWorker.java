@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,6 +19,7 @@ import com.google.common.collect.Maps;
 
 import forge.GuiDesktop;
 import forge.LobbyPlayer;
+import forge.ai.CardBehavior;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.DeckBehavior;
 import forge.ai.TableBehavior;
@@ -68,6 +68,7 @@ public final class TableWorker {
         TableStyles.load(podDir.resolve("styles"));
         final TableStyles styles = TableStyles.parse(args[2], TableRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
         final Set<String> deckBehaviors = Set.of(args[3].split(","));
+        final boolean cardBehavior = args[4].equals("all");
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -78,7 +79,7 @@ public final class TableWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableBehavior, styles, deckBehaviors,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableBehavior, styles, deckBehaviors, cardBehavior,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -107,7 +108,8 @@ public final class TableWorker {
     }
 
     static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableBehavior tableBehavior, final TableStyles styles, final Set<String> deckBehaviors, final Path logFile) throws InterruptedException {
+                          final TableBehavior tableBehavior, final TableStyles styles, final Set<String> deckBehaviors,
+                          final boolean cardBehavior, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
@@ -117,6 +119,7 @@ public final class TableWorker {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
             final LobbyPlayer player = GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name));
             ((LobbyPlayerAi) player).setTableBehavior(tableBehavior);
+            ((LobbyPlayerAi) player).setCardBehavior(cardBehavior ? new CardBehavior() : null);
             if (deckBehaviors.contains(name)) {
                 ((LobbyPlayerAi) player).setDeckBehavior(DeckBehavior.create(name));
             }
@@ -152,8 +155,9 @@ public final class TableWorker {
             logWriter.join();
             writeLog(game, logFile);
         }
-        final int failures = players.stream().map(p -> ((LobbyPlayerAi) p.getPlayer()).getDeckBehavior()).filter(Objects::nonNull)
-                .mapToInt(DeckBehavior::getFailures).sum();
+        final int failures = players.stream().map(p -> (LobbyPlayerAi) p.getPlayer())
+                .mapToInt(p -> (p.getDeckBehavior() == null ? 0 : p.getDeckBehavior().getFailures())
+                        + (p.getCardBehavior() == null ? 0 : p.getCardBehavior().getFailures())).sum();
         final int rounds = game.getRegisteredPlayers().stream().mapToInt(Player::getTurn).max().orElse(0);
         return new TableResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
     }

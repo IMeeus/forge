@@ -28,6 +28,7 @@ public class NellyBehaviorTest extends AITest {
         second = game.getPlayers().get(2);
         behavior = new NellyBehavior();
         ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckBehavior(behavior);
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setCardBehavior(new CardBehavior());
         for (final Player p : game.getPlayers()) {
             fillLibrary(p, 10);
         }
@@ -74,7 +75,7 @@ public class NellyBehaviorTest extends AITest {
         final Card giant = creature("Hill Giant", second);
         for (final String card : List.of("Martial Impetus", "Shiny Impetus", "Vow of Duty", "Spectacular Showdown", "Redemption Arc")) {
             final SpellAbility sa = spell(card);
-            Assert.assertEquals(behavior.judge(ai, sa), DeckBehavior.Advice.PLAY, card);
+            Assert.assertEquals(CardBehavior.judge(ai, sa), DeckBehavior.Advice.PLAY, card);
             Assert.assertEquals(sa.getTargets().getFirstTargetedCard(), giant, card);
         }
     }
@@ -83,7 +84,7 @@ public class NellyBehaviorTest extends AITest {
     public void rule1NeverOnOurOwn() {
         table();
         creature("Serra Angel", ai);
-        Assert.assertEquals(judge("Shiny Impetus"), DeckBehavior.Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, spell("Shiny Impetus")), DeckBehavior.Advice.HOLD);
     }
 
     @Test

@@ -52,8 +52,7 @@ import forge.game.zone.ZoneType;
  *
  * BIG SPELLS
  *
- * 8. Living Death: only when we gain clearly from it (a good flyer's worth or more), gain more than every
- *    opponent, and have the best board afterwards. Our Zombies and Teval count as lost.
+ * 8. Living Death: see CardBehavior.
  * 9. Necromantic Selection goes by the table behavior board-wipes.
  * 10. Lord of Extinction: from ten cards in all graveyards together, and only with Jarad in play or a way to bring
  *     him back when he dies: Meren, Memorial to Folly, Phyrexian Reclamation, Nyx Weaver, Conduit of Worlds or
@@ -108,8 +107,6 @@ final class TevalBehavior extends DeckBehavior {
     private static final Set<String> FETCHERS = Set.of("Memorial to Folly", "Phyrexian Reclamation", "Nyx Weaver",
             "Shigeki, Jukai Visionary", "Conduit of Worlds");
     private static final int LIBRARY_TO_KEEP = 15;
-    /** About what Forge gives a 4/4 flyer. */
-    private static final int GOOD_CREATURE = 320;
     private static final int SMALL_CREATURE = 200;
 
     @Override
@@ -126,7 +123,6 @@ final class TevalBehavior extends DeckBehavior {
         return switch (name) {
         case TEVAL -> isOwnMain(ai) ? Advice.PLAY : Advice.NONE; // rule 1
         case "Victimize" -> judgeVictimize(ai, sa);
-        case "Living Death" -> isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
         case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 && lordIsWorthTheRisk(ai) ? Advice.NONE : Advice.HOLD; // rule 10
         case "Consuming Aberration" -> ai.getOpponents().getCardsIn(ZoneType.Graveyard).size() >= 5 ? Advice.NONE : Advice.HOLD;
         default -> DIG_SPELLS.contains(name) && isOwnMain(ai) && canDig(ai) ? Advice.PLAY : Advice.NONE; // rule 14
@@ -142,16 +138,6 @@ final class TevalBehavior extends DeckBehavior {
 
     private static boolean isTeval(final Card c) {
         return c.getName().equals(TEVAL);
-    }
-
-    /** Rule 8. */
-    private static boolean livingDeathIsGood(final Player ai) {
-        final int after = worth(ai.getCardsIn(ZoneType.Graveyard));
-        final int gain = after - worth(ai.getCreaturesInPlay());
-        return gain >= GOOD_CREATURE && ai.getOpponents().stream().allMatch(o -> {
-            final int theirs = worth(o.getCardsIn(ZoneType.Graveyard));
-            return after > theirs && gain > theirs - worth(o.getCreaturesInPlay());
-        });
     }
 
     private static boolean canDig(final Player ai) {

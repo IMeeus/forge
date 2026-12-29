@@ -120,24 +120,6 @@ public class TevalBehaviorTest extends AITest {
     }
 
     @Test
-    public void rule8LivingDeathOnlyWhenItFavoursUs() {
-        inGraveyard(ai, "Avenger of Zendikar", "Noxious Gearhulk");
-        creature("Hill Giant", first);
-        Assert.assertEquals(judge("Living Death"), DeckBehavior.Advice.PLAY);
-        inGraveyard(second, "Shivan Dragon", "Craw Wurm", "Serra Angel");
-        Assert.assertEquals(judge("Living Death"), DeckBehavior.Advice.HOLD, "an opponent gets more");
-    }
-
-    @Test
-    public void rule8LivingDeathCountsWhatWeLose() {
-        inGraveyard(ai, "Avenger of Zendikar", "Noxious Gearhulk");
-        creature("Craw Wurm", first);
-        creature(TEVAL, ai);
-        creature("Colossal Dreadmaw", ai);
-        Assert.assertEquals(judge("Living Death"), DeckBehavior.Advice.HOLD);
-    }
-
-    @Test
     public void rule10BigCreaturesWaitForFullGraveyards() {
         for (int i = 0; i < 5; i++) {
             Assert.assertEquals(judge("Consuming Aberration"), DeckBehavior.Advice.HOLD);

@@ -104,7 +104,7 @@ final class NellyBehavior extends DeckBehavior {
         if (oneLeft && sa.isSpell() && USELESS_AGAINST_ONE.contains(name)) { // rule 5
             return Advice.HOLD;
         }
-        if (GOAD_ONE.contains(name) && (sa.isSpell() && !sa.getHostCard().isEquipment() || sa.getApi() == ApiType.Attach)) {
+        if (GOAD_ONE.contains(name) && !name.equals("Shiny Impetus") && (sa.isSpell() && !sa.getHostCard().isEquipment() || sa.getApi() == ApiType.Attach)) {
             return judgeGoad(ai, sa, name, oneLeft);
         }
         if (name.equals("Disrupt Decorum")) { // rule 3
@@ -130,14 +130,7 @@ final class NellyBehavior extends DeckBehavior {
         if (host.isAttachedToEntity() && host.getEntityAttachedTo() instanceof Card now && now.getController().isOpponentOf(ai)) {
             return Advice.HOLD; // the Blade is where it should be
         }
-        return playOn(sa, bestToGoad(ai, sa, oneLeft));
-    }
-
-    private static Card bestToGoad(final Player ai, final SpellAbility sa, final boolean oneLeft) {
-        final List<Card> able = CardLists.filter(opposingCreatures(ai), c -> sa.canTarget(c)
-                && (oneLeft || c.getNetCombatDamage() > 0 && canAttackAnotherThan(ai, c)));
-        final List<Card> fresh = CardLists.filter(able, c -> !c.isGoadedBy(ai) && !c.isSuspected());
-        return hardestHitter(fresh.isEmpty() ? able : fresh);
+        return playOn(sa, CardBehavior.bestToGoad(ai, sa, oneLeft));
     }
 
     /** Rule 2. */
@@ -172,7 +165,7 @@ final class NellyBehavior extends DeckBehavior {
                 }
             }
             if (target == null) {
-                target = bestToGoad(ai, sa, ai.getOpponents().size() < 2);
+                target = CardBehavior.bestToGoad(ai, sa, ai.getOpponents().size() < 2);
             }
             if (target == null) {
                 target = hardestHitter(CardLists.filter(opposingCreatures(ai), sa::canTarget));

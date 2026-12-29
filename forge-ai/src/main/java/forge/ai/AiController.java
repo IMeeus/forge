@@ -1180,7 +1180,7 @@ public class AiController {
             return AiPlayDecision.TimingRestrictions;
         }
 
-        switch (DeckBehavior.ask(player, behavior -> behavior.judge(player, sa), DeckBehavior.Advice.NONE)) {
+        switch (CardBehavior.judge(player, sa)) {
         case PLAY:
             return AiPlayDecision.WillPlay;
         case HOLD:
