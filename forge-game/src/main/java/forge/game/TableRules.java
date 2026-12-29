@@ -1,22 +1,42 @@
 package forge.game;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * The house rules of Alex's Commander pod. Every rule is off unless asked for, and then holds for every AI player.
- *
- * @param mulligan        redraw seven cards for free until the hand has three lands, then keep it whatever else is in it
- * @param safeKnockouts   knock out a player with as few attackers as it takes, and not if a survivor could then kill the attacker;
- *                        the other attackers may go to the next opponent
+ * How Alex's Commander pod plays. Every rule is off unless asked for, and then holds for every AI player. A deck's strat
+ * is asked before these rules, and Forge's own judgement comes after them.
  */
-public record TableRules(boolean mulligan, boolean safeKnockouts) {
-    public static final TableRules NONE = new TableRules(false, false);
-    public static final TableRules ALL = new TableRules(true, true);
+public record TableRules(Set<Rule> on) {
+    public enum Rule {
+        /** Redraw seven cards for free until the hand has three lands, then keep it whatever else is in it. */
+        MULLIGAN,
+        /**
+         * Knock out a player with as few attackers as it takes, and not if a survivor could then kill the attacker; the
+         * other attackers may go to the next opponent.
+         */
+        SAFE_KNOCKOUTS,
+        /** A commander attacks only if it survives, or if that knocks a player out. */
+        COMMANDER_SAFETY,
+        /** Wipe the board when the opponents together lose much more than the caster, or to stay alive. */
+        BOARD_WIPES,
+        /** Keep removal for what matters. */
+        SAVE_REMOVAL;
+
+        @Override
+        public String toString() {
+            return name().toLowerCase().replace('_', '-');
+        }
+    }
+
+    public static final TableRules NONE = new TableRules(Set.of());
+    public static final TableRules ALL = new TableRules(EnumSet.allOf(Rule.class));
 
     public static final int LANDS_TO_KEEP = 3;
 
-    /** "none", "all", or some of "mulligan,safe-knockouts". */
+    /** "none", "all", or some of the rules, separated by commas. */
     public static TableRules parse(final String text) {
         if (text.equals("none")) {
             return NONE;
@@ -24,28 +44,21 @@ public record TableRules(boolean mulligan, boolean safeKnockouts) {
         if (text.equals("all")) {
             return ALL;
         }
-        boolean mulligan = false;
-        boolean safe = false;
-        for (final String rule : text.split(",")) {
-            switch (rule) {
-            case "mulligan" -> mulligan = true;
-            case "safe-knockouts" -> safe = true;
-            default -> throw new IllegalArgumentException("Unknown table rule " + rule);
-            }
+        final Set<Rule> on = EnumSet.noneOf(Rule.class);
+        for (final String name : text.split(",")) {
+            on.add(Arrays.stream(Rule.values()).filter(r -> r.toString().equals(name)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown table rule " + name)));
         }
-        return new TableRules(mulligan, safe);
+        return new TableRules(on);
+    }
+
+    public boolean has(final Rule rule) {
+        return on.contains(rule);
     }
 
     /** What {@link #parse} reads; the same rules always give the same text. */
     @Override
     public String toString() {
-        final List<String> rules = new ArrayList<>();
-        if (mulligan) {
-            rules.add("mulligan");
-        }
-        if (safeKnockouts) {
-            rules.add("safe-knockouts");
-        }
-        return rules.isEmpty() ? "none" : String.join(",", rules);
+        return on.isEmpty() ? "none" : on.stream().sorted().map(Rule::toString).collect(Collectors.joining(","));
     }
 }

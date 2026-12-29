@@ -26,6 +26,7 @@ import forge.ai.simulation.LegalityGuard;
 import org.apache.commons.lang3.StringUtils;
 import forge.ai.ability.AnimateAi;
 import forge.game.GameEntity;
+import forge.game.TableRules;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.ProtectEffect;
@@ -1260,12 +1261,36 @@ public class AiAttackController {
         return false;
     }
 
-    /** Whether the pod's table rules allow this knockout, and which of the attackers it can do without. */
+    /** Whether to knock out the defending player with everything it takes; the creatures that stay out of it go to spare. */
+    private boolean knocksOut(final Combat combat, final List<Card> spare) {
+        if (!doAssault()) {
+            return false;
+        }
+        final List<Card> all = this.attackers;
+        // a deck's strat goes before the table rules: it can keep a creature out of any knockout
+        final List<Card> unwilling = CardLists.filter(all, c -> Boolean.FALSE.equals(
+                DeckStrat.ask(ai, strat -> strat.joinsKnockout(ai, c, defendingOpponent), null)));
+        if (!unwilling.isEmpty()) {
+            this.attackers = new ArrayList<>(all);
+            this.attackers.removeAll(unwilling);
+        }
+        try {
+            if (!unwilling.isEmpty() && !doAssault() || !tableAllowsKnockout(combat, spare)) {
+                return false;
+            }
+            spare.addAll(unwilling);
+            return true;
+        } finally {
+            this.attackers = all;
+        }
+    }
+
+    /** Whether the table rules allow this knockout, and which of the attackers it can do without. */
     private boolean tableAllowsKnockout(final Combat combat, final List<Card> spare) {
         if (ai.getOpponents().size() < 2) {
             return true;
         }
-        if (!TableAttackRules.rules(ai).safeKnockouts()) {
+        if (!TableAttackRules.has(ai, TableRules.Rule.SAFE_KNOCKOUTS)) {
             return true;
         }
         final List<Card> all = this.attackers;
@@ -1402,7 +1427,7 @@ public class AiAttackController {
 
             // TODO ideally requirements and attackMax are calculated first. so AI knows which attackers can't contribute
             final List<Card> spare = new ArrayList<>();
-            final boolean bAssault = doAssault() && tableAllowsKnockout(combat, spare);
+            final boolean bAssault = knocksOut(combat, spare);
 
             // Determine who will be attacked
             GameEntity defender = chooseDefender(combat, bAssault);
@@ -2121,6 +2146,9 @@ public class AiAttackController {
         final Boolean decided = DeckStrat.ask(ai, strat -> strat.attacks(ai, attacker, defender, combat), null);
         if (decided != null) {
             return decided;
+        }
+        if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackRules.keepsCommanderHome(ai, attacker, p)) {
+            return false;
         }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?
         if (holdsBackForTapAbility(attacker)) {

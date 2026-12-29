@@ -1,0 +1,282 @@
+package forge.ai;
+
+import org.testng.Assert;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import forge.game.Game;
+import forge.game.GameType;
+import forge.game.TableRules;
+import forge.game.card.Card;
+import forge.game.combat.Combat;
+import forge.game.phase.PhaseType;
+import forge.game.player.Player;
+import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
+
+/** The table rules commander-safety, board-wipes and save-removal, and that a deck's strat goes before them. */
+public class TableCardRulesTest extends AITest {
+    private Game game;
+    private Player ai;
+    private Player first;
+    private Player second;
+
+    @BeforeMethod
+    public void table() {
+        game = initAndCreateThreePlayerGame();
+        first = game.getPlayers().get(0);
+        ai = game.getPlayers().get(1);
+        second = game.getPlayers().get(2);
+        game.getPlayers().forEach(p -> fillLibrary(p, 20));
+        game.getPlayers().forEach(p -> p.setLife(40, null));
+        game.getRules().addAppliedVariant(GameType.Commander);
+        rules("all");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+    }
+
+    private void rules(final String text) {
+        game.getRules().setTableRules(TableRules.parse(text));
+    }
+
+    private Card creature(final String name, final Player p) {
+        final Card c = addCard(name, p);
+        c.setSickness(false);
+        return c;
+    }
+
+    private SpellAbility spell(final String name) {
+        final SpellAbility sa = addCardToZone(name, ai, ZoneType.Hand).getFirstSpellAbility();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private boolean plays(final SpellAbility sa) {
+        return ((PlayerControllerAi) ai.getController()).getAi().canPlaySa(sa) == AiPlayDecision.WillPlay;
+    }
+
+    private void strat(final DeckStrat strat) {
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckStrat(strat);
+    }
+
+    private Card commander(final String name) {
+        final Card c = creature(name, ai);
+        c.setCommander(true);
+        return c;
+    }
+
+    private boolean attacks(final Card c, final Player defender) {
+        return new AiAttackController(ai).shouldAttack(c, defender.getCreaturesInPlay(), new Combat(ai), defender);
+    }
+
+    @Test
+    public void commanderStaysHomeWhenItCouldDie() {
+        final Card giant = commander("Hill Giant");
+        creature("Craw Wurm", first);
+        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, giant, first));
+        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, giant, second), "nobody there");
+        Assert.assertFalse(attacks(giant, first));
+        rules("mulligan");
+        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, giant, first), "rule off");
+    }
+
+    @Test
+    public void commanderCountsDoubleBlocksAndIndestructible() {
+        final Card wurm = commander("Craw Wurm"); // 6/4
+        creature("Runeclaw Bear", first);
+        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+        creature("Runeclaw Bear", first);
+        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first), "two bears deal 4");
+        wurm.addIntrinsicKeyword("Indestructible");
+        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+    }
+
+    @Test
+    public void commanderTakesTheRiskForAKnockout() {
+        final Card wurm = commander("Craw Wurm");
+        wurm.addIntrinsicKeyword("Trample");
+        creature("Hill Giant", first);
+        creature("Hill Giant", first);
+        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first));
+        first.setLife(1, null);
+        Assert.assertTrue(TableAttackRules.keepsCommanderHome(ai, wurm, first), "both giants together take 6");
+        first.getCreaturesInPlay().get(0).setTapped(true);
+        creature("Typhoid Rats", first);
+        first.setLife(2, null);
+        Assert.assertFalse(TableAttackRules.keepsCommanderHome(ai, wurm, first), "2 damage tramples over a giant and a rat");
+    }
+
+    @Test
+    public void stratOverrulesCommanderSafety() {
+        final Card giant = commander("Hill Giant");
+        creature("Craw Wurm", first);
+        strat(new DeckStrat() {
+            @Override
+            protected Boolean attacks(final Player p, final Card attacker, final forge.game.GameEntity defender, final Combat combat) {
+                return true;
+            }
+        });
+        Assert.assertTrue(attacks(giant, first));
+    }
+
+    @Test
+    public void stratKeepsACreatureOutOfAKnockout() {
+        final Card bear = creature("Runeclaw Bear", ai);
+        final Card giant = creature("Hill Giant", ai);
+        creature("Storm Crow", second);
+        first.setLife(3, null);
+        strat(new DeckStrat() {
+            @Override
+            protected Boolean joinsKnockout(final Player p, final Card attacker, final Player defender) {
+                return attacker.equals(giant) ? Boolean.FALSE : null;
+            }
+
+            @Override
+            protected Boolean attacks(final Player p, final Card attacker, final forge.game.GameEntity defender, final Combat combat) {
+                return attacker.equals(giant) ? Boolean.FALSE : null;
+            }
+        });
+        final Combat combat = new Combat(ai);
+        ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, combat);
+        Assert.assertFalse(combat.isAttacking(giant));
+        strat(null);
+        final Combat without = new Combat(ai);
+        ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, without);
+        Assert.assertTrue(without.isAttacking(giant, first));
+        Assert.assertNotNull(bear);
+    }
+
+    @Test
+    public void wipeCountsAllOpponentsTogether() {
+        final SpellAbility wrath = spell("Wrath of God");
+        creature("Craw Wurm", second);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE, "two creatures");
+        creature("Craw Wurm", first);
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.TRUE);
+        creature("Craw Wurm", ai);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE, "we lose too much");
+        rules("mulligan");
+        Assert.assertNull(TableCardRules.judgeWipe(ai, wrath));
+    }
+
+    @Test
+    public void wipeCountsOnlyWhatIsReallyLost() {
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        creature("Darksteel Colossus", ai);
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Wrath of God")), Boolean.TRUE, "the Colossus stays");
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Languish")), Boolean.TRUE, "-4/-4 takes the wurms, not the Colossus");
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, spell("Pyroclasm")), Boolean.FALSE, "2 damage takes nothing");
+    }
+
+    @Test
+    public void wipeToStayAlive() {
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", ai).setTapped(true);
+        final SpellAbility wrath = spell("Wrath of God");
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.FALSE);
+        ai.getCreaturesInPlay().get(0).addIntrinsicKeyword("CARDNAME can't block.");
+        ai.setLife(6, null);
+        Assert.assertEquals(TableCardRules.judgeWipe(ai, wrath), Boolean.TRUE);
+    }
+
+    @Test
+    public void wipesThatBringCreaturesBackAreNotJudged() {
+        Assert.assertNull(TableCardRules.judgeWipe(ai, spell("Living Death")));
+    }
+
+    @Test
+    public void stratOverrulesBoardWipes() {
+        addCards("Plains", 4, ai);
+        final SpellAbility wrath = spell("Wrath of God");
+        Assert.assertFalse(plays(wrath));
+        strat(always());
+        Assert.assertTrue(plays(wrath));
+    }
+
+    private static DeckStrat always() {
+        return new DeckStrat() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        };
+    }
+
+    /** The rule itself: Forge's own timing of removal depends on chance. */
+    @Test
+    public void removalIsKeptForWhatMatters() {
+        final Card bear = creature("Runeclaw Bear", first);
+        final SpellAbility murder = spell("Murder");
+        murder.getTargets().add(bear);
+        Assert.assertFalse(TableCardRules.removalIsWorthIt(ai, murder));
+        rules("mulligan");
+        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder), "without the rule");
+        rules("all");
+        final Card dragon = creature("Shivan Dragon", second);
+        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder));
+        Assert.assertEquals(murder.getTargetCard(), dragon);
+    }
+
+    @Test
+    public void whatMatters() {
+        final Card bear = creature("Runeclaw Bear", first);
+        Assert.assertFalse(TableCardRules.matters(ai, bear));
+        ai.setLife(2, null);
+        Assert.assertTrue(TableCardRules.matters(ai, bear), "it kills us");
+        ai.setLife(40, null);
+        creature("Craw Wurm", ai);
+        first.setLife(6, null);
+        Assert.assertTrue(TableCardRules.matters(ai, bear), "the last blocker before a knockout");
+        first.setLife(40, null);
+        bear.setCommander(true);
+        Assert.assertTrue(TableCardRules.matters(ai, bear));
+        Assert.assertFalse(TableCardRules.matters(ai, addCard("Mind Stone", first)));
+        Assert.assertFalse(TableCardRules.matters(ai, addCard("Worn Powerstone", first)));
+        Assert.assertTrue(TableCardRules.matters(ai, addCard("Rhystic Study", first)));
+    }
+
+    @Test
+    public void fullHandLowersTheBar() {
+        final SpellAbility murder = spell("Murder");
+        murder.getTargets().add(creature("Runeclaw Bear", first));
+        addCardsToZone("Forest", 5, ai);
+        Assert.assertFalse(TableCardRules.removalIsWorthIt(ai, murder), "six cards");
+        addCardsToZone("Forest", 1, ai);
+        Assert.assertTrue(TableCardRules.removalIsWorthIt(ai, murder));
+    }
+
+    private void addCardsToZone(final String name, final int count, final Player p) {
+        for (int i = 0; i < count; i++) {
+            addCardToZone(name, p, ZoneType.Hand);
+        }
+    }
+
+    @Test
+    public void stratOverrulesSaveRemoval() {
+        addCards("Swamp", 3, ai);
+        final Card bear = creature("Runeclaw Bear", first);
+        final SpellAbility murder = spell("Murder");
+        strat(new DeckStrat() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return playOn(sa, bear);
+            }
+        });
+        Assert.assertTrue(plays(murder));
+    }
+
+    @Test
+    public void strongCreaturesAreAboveTheBar() {
+        for (final String name : new String[] {"Craw Wurm", "Serra Angel", "Sun Titan"}) {
+            final Card c = creature(name, first);
+            Assert.assertTrue(TableCardRules.matters(ai, c), name);
+            first.getZone(ZoneType.Battlefield).remove(c);
+        }
+        for (final String name : new String[] {"Hill Giant", "Llanowar Elves", "Solemn Simulacrum"}) {
+            Assert.assertFalse(TableCardRules.matters(ai, creature(name, first)), name);
+        }
+    }
+}

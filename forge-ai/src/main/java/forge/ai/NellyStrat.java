@@ -114,8 +114,8 @@ final class NellyStrat extends DeckStrat {
         if (sa.getApi() == ApiType.AlterAttribute && (name.equals(NELLY) || name.equals("Hot Pursuit"))) {
             if (combat != null && combat.isAttacking(sa.getHostCard())) {
                 final Card nelly = sa.getHostCard();
-                final List<Card> blockers = blockersAgainst(nelly, combat.getDefenderPlayerByAttacker(nelly));
-                if (!survives(ai, nelly, blockers)) {
+                final List<Card> blockers = TableAttackRules.blockersAgainst(nelly, combat.getDefenderPlayerByAttacker(nelly));
+                if (!TableAttackRules.survives(ai, nelly, blockers)) {
                     target = hardestHitter(CardLists.filter(blockers, sa::canTarget));
                 }
             }
@@ -142,12 +142,12 @@ final class NellyStrat extends DeckStrat {
         if (!attacker.getName().equals(NELLY) || !(defender instanceof Player player)) {
             return null;
         }
-        final List<Card> blockers = new ArrayList<>(blockersAgainst(attacker, player));
-        if (survives(ai, attacker, blockers)) {
+        final List<Card> blockers = new ArrayList<>(TableAttackRules.blockersAgainst(attacker, player));
+        if (TableAttackRules.survives(ai, attacker, blockers)) {
             return true;
         }
         blockers.remove(hardestHitter(blockers));
-        return survives(ai, attacker, blockers);
+        return TableAttackRules.survives(ai, attacker, blockers);
     }
 
     /** Rules 8 and 9. */

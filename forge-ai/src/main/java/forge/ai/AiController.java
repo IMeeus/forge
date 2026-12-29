@@ -1239,6 +1239,9 @@ public class AiController {
                 // the one reason the rollouts must not argue with (see isLegalDiscovery): the player casts the spell again
                 return apiDecision.decision() == AiPlayDecision.WouldBeRecast ? AiPlayDecision.WouldBeRecast : AiPlayDecision.CantPlayAi;
             }
+            if (!TableCardRules.removalIsWorthIt(player, sa)) {
+                return AiPlayDecision.AnotherTime;
+            }
             if (sa.isActivatedAbility() && !sa.isSpell() && !sa.isManaAbility() && sa.costHasManaX() && sa.getApi() != ApiType.RollPlanarDice) {
                 // An activated "{X}: ..." ability whose AI did not size X would be paid with X=0: the effect resolves for
                 // nothing (a 0/0 animate, a 0-point pump) and the AI repeats it at every priority pass. Size X to the mana

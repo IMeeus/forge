@@ -46,6 +46,10 @@ public class PumpAllAi extends PumpAiBase {
      */
     @Override
     protected AiAbilityDecision checkApiLogic(final Player ai, final SpellAbility sa) {
+        final Boolean wipe = TableCardRules.judgeWipe(ai, sa);
+        if (wipe != null) {
+            return wipe ? new AiAbilityDecision(100, AiPlayDecision.WillPlay) : new AiAbilityDecision(0, AiPlayDecision.CantPlayAi);
+        }
         final Card source = sa.getHostCard();
         final Game game = ai.getGame();
         final Combat combat = game.getCombat();

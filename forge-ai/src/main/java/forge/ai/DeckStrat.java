@@ -12,7 +12,6 @@ import forge.game.card.Card;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
 import forge.game.combat.Combat;
-import forge.game.combat.CombatUtil;
 import forge.game.phase.PhaseHandler;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
@@ -20,9 +19,9 @@ import forge.game.zone.ZoneType;
 import forge.util.AITimeoutTracker;
 
 /**
- * How one deck is meant to be played; written from its page in alex-pod/strats. Forge asks the strat first and decides
- * itself wherever the strat has no opinion, so a strat only holds what Forge gets wrong. One strat object serves one player
- * in one game.
+ * How one deck is meant to be played; written from its page in alex-pod/strats. Forge asks the strat first, then the
+ * {@link forge.game.TableRules}, and decides itself wherever those have no opinion, so a strat only holds what is special
+ * about its deck. One strat object serves one player in one game.
  */
 public abstract class DeckStrat {
     /** What a strat says about a spell or ability that Forge considers. */
@@ -36,17 +35,17 @@ public abstract class DeckStrat {
     }
 
     /** All decks that have a strat. */
-    private static final Map<String, Supplier<DeckStrat>> PLANS = Map.of("nelly-borca", NellyStrat::new,
+    private static final Map<String, Supplier<DeckStrat>> STRATS = Map.of("cloud", CloudStrat::new, "nelly-borca", NellyStrat::new,
             "terra", TerraStrat::new, "teval", TevalStrat::new);
 
     private int failures;
 
     public static boolean exists(final String deck) {
-        return PLANS.containsKey(deck);
+        return STRATS.containsKey(deck);
     }
 
     public static DeckStrat create(final String deck) {
-        return PLANS.get(deck).get();
+        return STRATS.get(deck).get();
     }
 
     static DeckStrat of(final Player p) {
@@ -98,6 +97,11 @@ public abstract class DeckStrat {
         return null;
     }
 
+    /** Whether a creature takes part in an attack that knocks this player out; null: no opinion. */
+    protected Boolean joinsKnockout(final Player ai, final Card attacker, final Player defender) {
+        return null;
+    }
+
     /** Picks a card or player while an effect resolves; null: no opinion. */
     protected GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
         return null;
@@ -119,11 +123,6 @@ public abstract class DeckStrat {
     protected static boolean isOwnMain(final Player ai) {
         final PhaseHandler ph = ai.getGame().getPhaseHandler();
         return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty();
-    }
-
-    /** The untapped creatures of this player that can block the attacker. */
-    protected static List<Card> blockersAgainst(final Card attacker, final Player defender) {
-        return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));
     }
 
     protected static int worth(final Collection<Card> cards) {
@@ -162,24 +161,5 @@ public abstract class DeckStrat {
     protected static boolean castThisTurn(final Player ai, final Collection<String> names) {
         return ai.getGame().getStack().getSpellsCastThisTurn().stream()
                 .anyMatch(sa -> ai.equals(sa.getActivatingPlayer()) && names.contains(sa.getHostCard().getName()));
-    }
-
-    /** Whether the attacker lives when the defending player blocks with any one or two of these creatures. */
-    protected static boolean survives(final Player ai, final Card attacker, final List<Card> blockers) {
-        int first = 0;
-        int second = 0;
-        for (final Card b : blockers) {
-            if (ComputerUtilCombat.canDestroyAttacker(ai, attacker, b, null, false)) {
-                return false;
-            }
-            final int power = b.getNetCombatDamage();
-            if (power > first) {
-                second = first;
-                first = power;
-            } else {
-                second = Math.max(second, power);
-            }
-        }
-        return second == 0 || first + second < ComputerUtilCombat.getDamageToKill(attacker, false);
     }
 }

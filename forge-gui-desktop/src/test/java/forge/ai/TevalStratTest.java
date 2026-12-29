@@ -138,18 +138,6 @@ public class TevalStratTest extends AITest {
     }
 
     @Test
-    public void rule9NecromanticSelectionHitsTheOpponentsHarder() {
-        creature("Craw Wurm", first);
-        creature("Craw Wurm", first);
-        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.HOLD, "two creatures");
-        creature("Craw Wurm", second);
-        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.PLAY);
-        creature(TEVAL, ai);
-        creature("Shivan Dragon", ai);
-        Assert.assertEquals(judge("Necromantic Selection"), DeckStrat.Advice.HOLD, "we lose too much");
-    }
-
-    @Test
     public void rule10BigCreaturesWaitForFullGraveyards() {
         for (int i = 0; i < 5; i++) {
             Assert.assertEquals(judge("Consuming Aberration"), DeckStrat.Advice.HOLD);

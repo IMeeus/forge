@@ -923,7 +923,7 @@ public class PlayerControllerAi extends PlayerController {
         if (isBasicLandDeckVariant()) {
             return true; // Momir Basic / MoJhoSto: the deck is all basic lands and the avatar does the work, there is nothing to mulligan for
         }
-        if (player.getGame().getRules().getTableRules().mulligan() && canFindThreeLands()) {
+        if (player.getGame().getRules().getTableRules().has(TableRules.Rule.MULLIGAN) && canFindThreeLands()) {
             return CardLists.count(player.getCardsIn(ZoneType.Hand), CardPredicates.LANDS) >= TableRules.LANDS_TO_KEEP;
         }
         if (brains.useSmartMulligan()) {

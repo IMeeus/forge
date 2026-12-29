@@ -8,16 +8,71 @@ import forge.game.TableRules;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
+import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 
 /** How the AI attacks under the {@link TableRules}; {@link AiAttackController} asks here. */
 final class TableAttackRules {
+    private static final int COMMANDER_DAMAGE = 21;
+
     private TableAttackRules() {
     }
 
-    static TableRules rules(final Player ai) {
-        return ai.getGame().getRules().getTableRules();
+    static boolean has(final Player ai, final TableRules.Rule rule) {
+        return ai.getGame().getRules().getTableRules().has(rule);
+    }
+
+    /** The untapped creatures of this player that can block the attacker. */
+    static List<Card> blockersAgainst(final Card attacker, final Player defender) {
+        return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));
+    }
+
+    /** Whether the attacker lives whichever one or two creatures this player blocks with. */
+    static boolean survives(final Player ai, final Card attacker, final Player defender) {
+        return survives(ai, attacker, blockersAgainst(attacker, defender));
+    }
+
+    static boolean survives(final Player ai, final Card attacker, final List<Card> blockers) {
+        if (blockers.isEmpty() || !CombatUtil.canBeBlocked(attacker, blockers, null)) {
+            return true;
+        }
+        int first = 0;
+        int second = 0;
+        for (final Card b : blockers) {
+            if (ComputerUtilCombat.canDestroyAttacker(ai, attacker, b, null, false)) {
+                return false;
+            }
+            final int power = b.getNetCombatDamage();
+            if (power > first) {
+                second = first;
+                first = power;
+            } else {
+                second = Math.max(second, power);
+            }
+        }
+        return second == 0 || attacker.hasKeyword(Keyword.INDESTRUCTIBLE)
+                || first + second < ComputerUtilCombat.getDamageToKill(attacker, false);
+    }
+
+    /** Whether this attacker on its own knocks the player out, however they block: by damage or by commander damage. */
+    static boolean finishes(final Card attacker, final Player defender) {
+        final List<Card> blockers = blockersAgainst(attacker, defender);
+        int damage = ComputerUtilCombat.damageIfUnblocked(attacker, defender, null, false);
+        if (!blockers.isEmpty() && CombatUtil.canBeBlocked(attacker, blockers, null)) {
+            if (!attacker.hasKeyword(Keyword.TRAMPLE)) {
+                return false;
+            }
+            damage -= blockers.stream().mapToInt(b -> ComputerUtilCombat.getDamageToKill(b, false)).sum();
+        }
+        return damage > 0 && (damage >= defender.getLife() && !defender.cantLoseForZeroOrLessLife()
+                || attacker.isCommander() && defender.getCommanderDamage(attacker) + damage >= COMMANDER_DAMAGE);
+    }
+
+    /** The rule commander-safety. A commander that wants to die needs a strat that says so; no deck has one so far. */
+    static boolean keepsCommanderHome(final Player ai, final Card attacker, final Player defender) {
+        return has(ai, TableRules.Rule.COMMANDER_SAFETY) && attacker.isCommander()
+                && !survives(ai, attacker, defender) && !finishes(attacker, defender);
     }
 
     /** Leaves out attackers, the weakest first and those with vigilance last, as long as the rest still kills. */
@@ -51,7 +106,7 @@ final class TableAttackRules {
     }
 
     /** Whether any of these players could kill the AI on their own; they are not expected to work together. */
-    private static boolean diesNextTurn(final Player ai, final List<Player> attackers, final CardCollection cantBlock) {
+    static boolean diesNextTurn(final Player ai, final List<Player> attackers, final CardCollection cantBlock) {
         return ComputerUtil.predictNextCombatsRemainingLife(ai, true, false, 0, cantBlock, attackers) == Integer.MIN_VALUE;
     }
 }

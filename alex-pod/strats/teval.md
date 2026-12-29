@@ -24,7 +24,7 @@ Whatever is not on this page, Forge decides.
 ## Big spells
 
 8. Living Death: only when we gain clearly from it (a good flyer's worth or more), gain more than every opponent, and have the best board afterwards. Our Zombies and Teval count as lost.
-9. Necromantic Selection: when the opponents together lose at least twice as much as we do, and at least three creatures.
+9. Necromantic Selection goes by the table rule `board-wipes`.
 10. Lord of Extinction: from ten cards in all graveyards together, and only with Jarad in play or a way to bring him back when he dies: Meren, Memorial to Folly, Phyrexian Reclamation, Nyx Weaver, Conduit of Worlds or Kotis in play or in hand, or Victimize, Timeless Witness, Shigeki, Living Death or Afterlife from the Loam in hand. Otherwise he stays in hand. We do not plan for exile. Consuming Aberration: from five cards in the opponents' graveyards.
 
 ## The combo: Jarad with a giant

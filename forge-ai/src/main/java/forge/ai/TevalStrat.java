@@ -56,10 +56,6 @@ final class TevalStrat extends DeckStrat {
         case TEVAL -> isOwnMain(ai) ? Advice.PLAY : Advice.NONE; // rule 1
         case "Victimize" -> judgeVictimize(ai, sa);
         case "Living Death" -> isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
-        case "Necromantic Selection" -> { // rule 9
-            final List<Card> theirs = opposingCreatures(ai);
-            yield isOwnMain(ai) && theirs.size() >= 3 && worth(theirs) >= 2 * worth(ai.getCreaturesInPlay()) ? Advice.PLAY : Advice.HOLD;
-        }
         case "Lord of Extinction" -> ai.getGame().getCardsIn(ZoneType.Graveyard).size() >= 10 && lordIsWorthTheRisk(ai) ? Advice.NONE : Advice.HOLD; // rule 10
         case "Consuming Aberration" -> ai.getOpponents().getCardsIn(ZoneType.Graveyard).size() >= 5 ? Advice.NONE : Advice.HOLD;
         default -> DIG_SPELLS.contains(name) && isOwnMain(ai) && canDig(ai) ? Advice.PLAY : Advice.NONE; // rule 14
@@ -232,7 +228,7 @@ final class TevalStrat extends DeckStrat {
         if (!isTeval(attacker) || !(defender instanceof Player player) || ai.getLife() <= 10) {
             return null;
         }
-        return survives(ai, attacker, blockersAgainst(attacker, player));
+        return TableAttackRules.survives(ai, attacker, TableAttackRules.blockersAgainst(attacker, player));
     }
 
     /** Rule 5. */
