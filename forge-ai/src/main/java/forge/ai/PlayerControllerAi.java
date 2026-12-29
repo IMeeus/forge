@@ -80,6 +80,11 @@ public class PlayerControllerAi extends PlayerController {
     }
 
     public void setupAutoProfile(Deck deck) {
+        final String careful = AiProfileUtil.getProperty(player, AiProps.POD_CAREFUL_ATTACKER);
+        if (!careful.equals("auto")) {
+            pilotsNonAggroDeck = Boolean.parseBoolean(careful);
+            return;
+        }
         pilotsNonAggroDeck = deck.getName().contains("Control") || deck.getAverageCMC() > 3;
     }
 

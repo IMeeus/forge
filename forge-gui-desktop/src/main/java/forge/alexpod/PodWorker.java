@@ -57,8 +57,11 @@ public final class PodWorker {
         System.setOut(System.err); // Forge prints a lot; keep it out of the answers
         System.setProperty("java.awt.headless", "true");
         initialize();
-        final File deckDir = new File(args[0]);
+        final Path podDir = Path.of(args[0]);
+        final File deckDir = podDir.resolve("decks").toFile();
         final TableRules tableRules = TableRules.parse(args[1]);
+        PodStyles.load(podDir.resolve("styles"));
+        final PodStyles styles = PodStyles.parse(args[2], PodRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -69,7 +72,7 @@ public final class PodWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableRules, styles,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
@@ -98,7 +101,7 @@ public final class PodWorker {
     }
 
     static PodResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableRules tableRules, final Path logFile) throws InterruptedException {
+                          final TableRules tableRules, final PodStyles styles, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final GameRules rules = new GameRules(GameType.Commander);
         rules.setAppliedVariants(EnumSet.of(GameType.Commander));
@@ -107,7 +110,7 @@ public final class PodWorker {
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
             players.add(RegisteredPlayer.forCommander(deck)
-                    .setPlayer(GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, AI_PROFILE)));
+                    .setPlayer(GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name))));
         }
         // A match of its own for each game: otherwise the loser of the last game would start.
         final Match match = new Match(rules, players, "alex-pod");

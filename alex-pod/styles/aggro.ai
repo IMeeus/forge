@@ -1,0 +1,13 @@
+# Aggro: attack early and often, accept trades, keep only the blockers it takes to survive.
+POD_CAREFUL_ATTACKER=false
+FLAT_MC_DECK_PLAN=aggro
+PLAY_AGGRO=true
+CHANCE_TO_ATTACK_INTO_TRADE=60
+ATTACK_INTO_TRADE_WHEN_TAPPED_OUT=true
+RANDOMLY_ATKTRADE_ONLY_ON_LOWER_LIFE_PRESSURE=false
+CHANCE_TO_ATKTRADE_WHEN_OPP_HAS_MANA=70
+# Equipment goes to whoever attacks best, not only away from a useless creature.
+MOVE_EQUIPMENT_TO_BETTER_CREATURES=always
+# Blocking: keep creatures for the next attack.
+MIN_CHANCE_TO_RANDOMLY_TRADE_ON_BLOCK=0
+MAX_CHANCE_TO_RANDOMLY_TRADE_ON_BLOCK=40

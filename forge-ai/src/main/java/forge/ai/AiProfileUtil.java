@@ -89,14 +89,25 @@ public class AiProfileUtil {
         }
     }
     
+    /** Adds a profile from outside the profile folder; it only holds what differs from the profile named base. */
+    public static void addProfile(final String name, final String base, final File file) {
+        final Map<AiProps, String> profile = new HashMap<>(loadedProfiles.get(base));
+        profile.putAll(readProfile(file.getPath()));
+        loadedProfiles.put(name, profile);
+    }
+
     /**
      * Load a single profile.
      * @param profileName a profile to load.
      */
     private static Map<AiProps, String> loadProfile(final String profileName) {
+        return readProfile(buildFileName(profileName));
+    }
+
+    private static Map<AiProps, String> readProfile(final String fileName) {
         Map<AiProps, String> profileMap = new HashMap<>();
 
-        List<String> lines = FileUtil.readFile(buildFileName(profileName));
+        List<String> lines = FileUtil.readFile(fileName);
         for (String line : lines) {
             if (line.startsWith("#") || (line.length() == 0)) {
                 continue;

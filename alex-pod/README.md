@@ -21,6 +21,19 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 
 `logs=yes` keeps the log of every game.
 
+## Deck styles
+
+Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud,sauron:midrange` (Cloud in its own style, Sauron as midrange, the others plain Forge).
+
+- `styles/decks.txt` has each deck's own style.
+- `styles/*.ai` are the styles: aggro, midrange, control, ramp and politics. Each lists only the Forge AI settings that differ from the default; edit them freely.
+
+## New decks
+
+    ./import.sh https://archidekt.com/decks/123/name my-deck
+
+Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge's AI plays badly. Then give the deck a style in `styles/decks.txt`.
+
 ## Notes
 
 - 360 games is every group of 4 decks (15) in every seating (24) once.
@@ -30,6 +43,7 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 ## Changes to Forge's own code
 
 - Table rules: `TableRules` and `PodAttackRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi` and `AiAttackController`.
+- Styles: `AiProfileUtil.addProfile` loads them, and the setting `POD_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.

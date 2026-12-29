@@ -2,12 +2,13 @@
 # Win rates for the pod (after build.sh). A run is a folder in results/; the same name continues it.
 #   sim.sh run name=X [games=60] [minutes=N] [decks=a,b,c,d] [seed=1] [workers=4] [game-seconds=900]
 #              [rules=none|all|mulligan,attack-target:1.5,safe-knockouts]
+#              [styles=none|all|cloud,sauron:midrange]  (styles/decks.txt has each deck's own style)
 #              [logs=yes]  keep the full log of every game
 #   sim.sh report name=X
-#   sim.sh log name=X game=N [the run's decks=, seed=, rules= and game-seconds=]    one game again, with its full log
+#   sim.sh log name=X game=N [the run's decks=, seed=, rules=, styles= and game-seconds=]    one game again, with its full log
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
 version=$(git -C "$ROOT" rev-parse --short HEAD)
-changes=$(cd "$ROOT" && { git diff HEAD -- 'forge-*' alex-pod/decks; git ls-files -o --exclude-standard -- 'forge-*' alex-pod/decks | while read -r f; do echo "$f"; cat "$f"; done; })
+changes=$(cd "$ROOT" && { git diff HEAD -- 'forge-*' alex-pod/decks alex-pod/styles; git ls-files -o --exclude-standard -- 'forge-*' alex-pod/decks alex-pod/styles | while read -r f; do echo "$f"; cat "$f"; done; })
 [ -z "$changes" ] || version="$version+changes-$(printf %s "$changes" | sha1sum | cut -c1-8)"
 forge_java forge.alexpod.PodRunner "$@"

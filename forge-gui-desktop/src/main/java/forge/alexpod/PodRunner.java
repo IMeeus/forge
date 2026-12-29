@@ -43,6 +43,7 @@ public final class PodRunner {
     private final int gameSeconds;
     private final long stopAt;
     private final TableRules rules;
+    private final PodStyles styles;
     private int next;
 
     private PodRunner(final Path podDir, final Map<String, String> options) throws IOException {
@@ -54,6 +55,7 @@ public final class PodRunner {
         schedule = new PodSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
         rules = TableRules.parse(options.getOrDefault("rules", "none"));
+        styles = PodStyles.parse(options.getOrDefault("styles", "none"), decks, podDir.resolve("styles"));
         gameSeconds = Integer.parseInt(options.getOrDefault("game-seconds", "900"));
         stopAt = options.containsKey("minutes")
                 ? System.nanoTime() + TimeUnit.MINUTES.toNanos(Long.parseLong(options.get("minutes"))) : Long.MAX_VALUE;
@@ -61,7 +63,7 @@ public final class PodRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\nrules=" + rules + "\nstyles=" + styles + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
@@ -99,7 +101,7 @@ public final class PodRunner {
         }
     }
 
-    private static List<String> allDecks(final Path dir) throws IOException {
+    static List<String> allDecks(final Path dir) throws IOException {
         try (Stream<Path> files = Files.list(dir)) {
             return files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".dck"))
                     .map(f -> f.substring(0, f.length() - 4)).sorted().toList();
@@ -221,7 +223,7 @@ public final class PodRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.resolve("decks").toString(), rules.toString()));
+                    "-cp", System.getProperty("java.class.path"), PodWorker.class.getName(), podDir.toString(), rules.toString(), styles.toString()));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }

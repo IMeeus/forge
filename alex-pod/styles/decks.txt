@@ -1,0 +1,7 @@
+# Each deck's style; used when a run asks for styles.
+cloud=aggro
+elementals=ramp
+nelly-borca=politics
+sauron=control
+terra=midrange
+teval=ramp

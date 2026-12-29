@@ -41,6 +41,9 @@ public enum AiProps {
     PREDICT_SPELLS_FOR_MAIN2 ("true"),
     RESERVE_MANA_FOR_MAIN2_CHANCE ("0"),
     PLAY_AGGRO ("false"),
+    /** Pod styles: weigh the damage taken back against the damage dealt before attacking (true), or only keep the blockers
+     *  it takes to survive (false); auto: true for decks with an average mana value above 3. */
+    POD_CAREFUL_ATTACKER ("auto"),
     CHANCE_TO_ATTACK_INTO_TRADE ("40"),
     RANDOMLY_ATKTRADE_ONLY_ON_LOWER_LIFE_PRESSURE ("true"),
     ATTACK_INTO_TRADE_WHEN_TAPPED_OUT ("false"),

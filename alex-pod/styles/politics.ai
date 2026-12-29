@@ -1,0 +1,12 @@
+# Politics: a strong defence so that others look like better targets, creatures and tricks saved for the right moment.
+# Forge has no settings for making opponents fight each other; that takes a deck plan.
+POD_CAREFUL_ATTACKER=true
+FLAT_MC_DECK_PLAN=control
+CHANCE_TO_ATTACK_INTO_TRADE=0
+AI_IN_DANGER_THRESHOLD=8
+AI_IN_DANGER_MAX_THRESHOLD=10
+MIN_CHANCE_TO_RANDOMLY_TRADE_ON_BLOCK=0
+MAX_CHANCE_TO_RANDOMLY_TRADE_ON_BLOCK=30
+CHANCE_TO_HOLD_COMBAT_TRICKS_UNTIL_BLOCK=90
+MIN_SPELL_CMC_TO_COUNTER=3
+DESTROY_IMMEDIATELY_UNBLOCKABLE_ONLY_IN_DNGR=false
