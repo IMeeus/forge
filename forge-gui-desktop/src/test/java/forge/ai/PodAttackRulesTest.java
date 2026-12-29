@@ -16,7 +16,6 @@ import forge.game.zone.ZoneType;
 /** The pod's table rules on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
 public class PodAttackRulesTest extends AITest {
     private static final TableRules SAFE = TableRules.parse("safe-knockouts");
-    private static final TableRules EARLY = TableRules.parse("no-early-knockouts");
 
     private Game game;
     private Player ai;
@@ -73,21 +72,6 @@ public class PodAttackRulesTest extends AITest {
         fillLibrary(weak, 5);
         addCards("Forest", 60, weak); // a bigger threat than the player about to kill
         Assert.assertEquals(attackersOfWeak().size(), 1);
-    }
-
-    @Test
-    public void noKnockoutBeforeTurnEight() {
-        table(EARLY, 20, 4, 4, 0);
-        Assert.assertTrue(attackersOfWeak().size() < 2);
-    }
-
-    @Test
-    public void earlyKnockoutThatWinsIsFine() {
-        table(EARLY, 20, 4, 4, 0);
-        other.loseConditionMet(forge.game.player.GameLossReason.Conceded, null);
-        game.getAction().checkStateEffects(true);
-        Assert.assertEquals(ai.getOpponents().size(), 1);
-        Assert.assertEquals(attackersOfWeak().size(), 4);
     }
 
     @Test

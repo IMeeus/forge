@@ -16,11 +16,10 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 | Rule | What it does |
 |---|---|
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
-| `no-early-knockouts:8` | Nobody is knocked out by an attack before the attacker's 8th turn, unless that wins the game. An attack before that turn may do at most half of what would kill, because tricks and triggers add damage later. Creatures forced to attack still may. |
 | `attack-target:1.5` | Attack the biggest threat if it scores 1.5 times the next one, otherwise whoever has the most life of those within that range |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway |
 
-`logs=yes` keeps the log of every game; `./knockouts.sh NAME` then lists who knocked out whom and when.
+`logs=yes` keeps the log of every game.
 
 ## Notes
 
@@ -30,7 +29,7 @@ Off unless asked for with `rules=`: `all`, or some of these, separated by commas
 
 ## Changes to Forge's own code
 
-- Table rules: `TableRules` and `PodAttackRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi`, `AiController` and `AiAttackController`.
+- Table rules: `TableRules` and `PodAttackRules` are ours, with hooks in `GameRules`, `LondonMulligan`, `PlayerControllerAi` and `AiAttackController`.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.

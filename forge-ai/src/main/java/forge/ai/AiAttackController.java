@@ -776,9 +776,6 @@ public class AiAttackController {
         if (ai.getOpponents().size() < 2) {
             return true;
         }
-        if (PodAttackRules.isTooEarlyToKnockOut(ai)) {
-            return false;
-        }
         if (!PodAttackRules.rules(ai).safeKnockouts()) {
             return true;
         }

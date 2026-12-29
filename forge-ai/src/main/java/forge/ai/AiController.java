@@ -1586,8 +1586,6 @@ public class AiController {
             AITimeoutTracker.end(id);
         }
 
-        PodAttackRules.limitEarlyAttack(attacker, combat);
-
         // Per CR 508.1d, the decision to pay attack costs (e.g. Propaganda)
         // is made at declaration time. Remove attackers the AI can't pay for.
         // Correctness-critical and cheap, so it also runs when the deadline fired (outside the armed region).

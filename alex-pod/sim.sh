@@ -1,7 +1,7 @@
 #!/bin/bash
 # Win rates for the pod (after build.sh). A run is a folder in results/; the same name continues it.
 #   sim.sh run name=X [games=60] [minutes=N] [decks=a,b,c,d] [seed=1] [workers=4] [game-seconds=900]
-#              [rules=none|all|mulligan,no-early-knockouts:8,attack-target:1.5,safe-knockouts]
+#              [rules=none|all|mulligan,attack-target:1.5,safe-knockouts]
 #              [logs=yes]  keep the full log of every game
 #   sim.sh report name=X
 #   sim.sh log name=X game=N [the run's decks=, seed=, rules= and game-seconds=]    one game again, with its full log
