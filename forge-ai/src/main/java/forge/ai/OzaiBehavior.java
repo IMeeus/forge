@@ -39,7 +39,8 @@ import forge.game.zone.ZoneType;
  *    A mana rock goes first when there is mana for both. From 12 mana on he comes after the other spells.
  * 2. He attacks when six mana will be floating, counting what attacking gives and what we can still tap, or when nothing can
  *    block him. He stays home if the swing back would otherwise cost more than half of our life, and he then saves as
- *    much life as his attack takes, or we would have less than 10 left. When he knocks a player out, only if that would let another one kill us. Right after the attack we tap up to six.
+ *    much life as his attack takes, or we would have less than 10 left. When he knocks a player out, only if that would let
+ *    another one kill us. Right after the attack we tap up to six.
  * 3. He attacks players, never planeswalkers, because of commander damage: one he knocks out, then one who can't block him,
  *    then the one with the most commander damage from him, then the biggest threat.
  *
@@ -60,7 +61,8 @@ import forge.game.zone.ZoneType;
  *    Prince, +3/+0 from Avatar Roku and +2/+0 for Dragons on attackers that get through, Vindictive Warden, Fire Sages, and
  *    then Fire Nation Turret.
  * 8. The same abilities take what is left in our second main phase, after all spells; with Ozai only what is left above six
- *    mana. Never in the turn of an opponent, where we could not play what Zuko exiles. Zuko stops with 10 cards in the library. The Dragons of Avatar Roku come first.
+ *    mana. Never in the turn of an opponent, where we could not play what Zuko exiles. Zuko stops with 10 cards in the
+ *    library. The Dragons that Avatar Roku makes come first.
  * 9. Hall of Echoes becomes a second Ozai before combat, when five mana is floating: it makes four back.
  * 10. Sozin's Comet is cast before combat, with something that keeps the mana and two creatures that can attack. If that is
  *     Ozai, he must be going to attack. Otherwise it is foretold with spare mana.
@@ -82,6 +84,7 @@ import forge.game.zone.ZoneType;
  * NOT BUILT
  *
  * Koh, Electro's damage when he leaves, Firebender Ascension and the choices of Zuko, Conflicted: Forge plays those.
+ * Foggy Swamp Visions: Forge casts it for X=0, which does nothing.
  */
 
 /** Ozai, the Phoenix King. The numbers are those of the rules above. */
