@@ -99,7 +99,7 @@ import forge.game.zone.ZoneType;
  * SEEN, NOT FIXED (tuning/ozai has the turns)
  *
  * 5: the X of Erebos's Intervention is not counted, so it can take the six mana that Ozai needs before blocks.
- * 3: with Ozai in play, blockers are not counted for the whole team; and he can attack a player who can't lose the game.
+ * 3: with Ozai in play, blockers are not counted for the whole team.
  * 6: Fists of Flame can be cast on a creature that stays home; Fire Nation's Conquest goes before Koh when we defend.
  * 11: Fated Firepower leaves no mana for Vindictive Warden when that would knock a player out.
  * Warstorm Surge doesn't add up its damage to knock a player out.

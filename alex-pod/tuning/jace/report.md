@@ -24,8 +24,12 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Also: custom-1230 game 6, turn 22
 - **r1-2** (custom-1230 game 0, turn 17; small, wipes, missing-rule, card): Ruinous Ultimatum was cast for only two creatures, a mana rock and an enchantment, with Serra's Emissary in hand. Better: Keep it for a bigger board and cast Serra's Emissary.
 - **r1-5** (custom-1230 game 9, turn 9; small, removal, wrong-rule, table): Swords to Plowshares went on Firebending Student (1/2) in the third round, because removal may be used on anything with a full hand. Better: Keep it for a creature that matters.
+
+## Fixed
+
 - **r1-6** (custom-1230 game 2, turn 38; small, attacking, missing-rule, table, shared: attacks-who-cannot-lose, 2 times in 1 game): Tamiyo and Avacyn attacked dina at -4 life, who had Darksteel Angel and can't lose the game. The same with a Shark on turn 43. Better: Attack a player who can lose.
   - Also: custom-1230 game 2, turn 43
+  - Fix: Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout
 
 ## Time limits and crashes
 

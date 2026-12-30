@@ -431,4 +431,94 @@ public class TableSpellBehaviorTest extends PodAITest {
         DeckBehavior.sortByPriority(ai, all);
         Assert.assertEquals(all.get(0), other);
     }
+
+    @Test
+    public void drawsWhenShortOfLands() {
+        addCards("Island", 4, ai);
+        final SpellAbility stock = spell("Stock Up");
+        final SpellAbility giant = spell("Hill Giant");
+        Assert.assertTrue(TableSpellBehavior.findsLandsNow(ai, stock));
+        Assert.assertTrue(plays(stock));
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, giant));
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(giant, stock));
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), stock);
+        final Card land = addCardToZone("Island", ai, ZoneType.Hand);
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, stock), "a land in hand");
+        ai.getZone(ZoneType.Hand).remove(land);
+        addCards("Island", 2, ai);
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, stock), "six lands");
+    }
+
+    @Test
+    public void drawingForLandsKeepsLifeAndTheRest() {
+        addCards("Swamp", 4, ai);
+        final SpellAbility whisper = spell("Night's Whisper");
+        Assert.assertTrue(TableSpellBehavior.findsLandsNow(ai, whisper));
+        ai.setLife(11, null);
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, whisper));
+        Assert.assertTrue(TableSpellBehavior.findsLandsNow(ai, spell("Cultivate")));
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, spell("Stargaze")), "X");
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, spell("Together as One")), "a target");
+        rules("none");
+        Assert.assertFalse(TableSpellBehavior.findsLandsNow(ai, spell("Stock Up")));
+    }
+
+    @Test
+    public void takesALandWhenShortOfThem() {
+        addCards("Island", 3, ai);
+        final SpellAbility alchemy = spell("Forbidden Alchemy");
+        final CardCollection seen = new CardCollection(java.util.List.of(addCardToZone("Craw Wurm", ai, ZoneType.Library), addCardToZone("Mountain", ai, ZoneType.Library)));
+        Assert.assertEquals(CardBehavior.choose(ai, alchemy, seen), seen.get(1));
+        final Card land = addCardToZone("Island", ai, ZoneType.Hand);
+        Assert.assertNull(CardBehavior.choose(ai, alchemy, seen), "a land in hand");
+        ai.getZone(ZoneType.Hand).remove(land);
+        behavior(new DeckBehavior() {
+            @Override
+            protected forge.game.GameEntity choose(final Player p, final SpellAbility sa, final java.util.Collection<? extends forge.game.GameEntity> options) {
+                return seen.get(0);
+            }
+        });
+        Assert.assertEquals(CardBehavior.choose(ai, alchemy, seen), seen.get(0), "the deck goes first");
+    }
+
+    @Test
+    public void keepsTenCardsInTheLibrary() {
+        addCards("Island", 7, ai);
+        final int more = ai.getCardsIn(ZoneType.Library).size() - 14;
+        for (int i = 0; i < more; i++) {
+            ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
+        }
+        final SpellAbility fact = spell("Fact or Fiction");
+        final SpellAbility alchemy = spell("Forbidden Alchemy");
+        final SpellAbility stock = spell("Stock Up");
+        Assert.assertTrue(TableSpellBehavior.emptiesLibrary(ai, fact), "five of 14");
+        Assert.assertFalse(plays(fact));
+        Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, alchemy), "four of 14");
+        Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, stock), "two of 14");
+        Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, spell("Hill Giant")));
+        behavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        });
+        Assert.assertTrue(plays(fact), "the deck goes first");
+        behavior(null);
+        rules("none");
+        Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, fact));
+    }
+
+    @Test
+    public void whoCantLoseMayDrawEverything() {
+        final int more = ai.getCardsIn(ZoneType.Library).size() - 5;
+        for (int i = 0; i < more; i++) {
+            ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
+        }
+        final SpellAbility stock = spell("Stock Up");
+        Assert.assertTrue(TableSpellBehavior.emptiesLibrary(ai, stock));
+        addCard("Darksteel Angel", ai);
+        game.getAction().checkStateEffects(true);
+        Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, stock));
+    }
 }

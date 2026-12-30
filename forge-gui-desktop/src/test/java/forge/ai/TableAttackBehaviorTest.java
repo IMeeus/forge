@@ -131,4 +131,34 @@ public class TableAttackBehaviorTest extends PodAITest {
             Assert.assertEquals(ai.getController().mulliganKeepHand(weak, 0), lands >= 3, lands + " lands");
         }
     }
+
+    @Test
+    public void whoCantLoseIsLeftAlone() {
+        for (final boolean on : new boolean[] {true, false}) {
+            table(on ? TableBehavior.parse("skip-unbeatable") : TableBehavior.NONE, 40, -30, 4, 0);
+            other.setLife(6, null);
+            addCard("Darksteel Angel", weak).setTapped(true);
+            game.getAction().checkStateEffects(true);
+            final AiAttackController attack = new AiAttackController(ai);
+            final boolean attacks = attack.shouldAttack(ai.getCreaturesInPlay().get(0), List.of(), new Combat(ai), weak);
+            Assert.assertEquals(TableAttackBehavior.isUnbeatable(ai, weak), on);
+            if (on) {
+                Assert.assertFalse(attacks);
+                final Combat combat = attack();
+                Assert.assertEquals(combat.getAttackersOf(weak).size(), 0);
+                Assert.assertTrue(combat.getAttackersOf(other).size() >= 3, "enough to knock out the other player");
+            }
+        }
+    }
+
+    @Test
+    public void whoCantLoseIsAttackedWhenNobodyElseIsLeft() {
+        table(TableBehavior.parse("skip-unbeatable"), 40, 5, 4, 0);
+        addCard("Darksteel Angel", weak);
+        addCard("Darksteel Angel", other);
+        game.getAction().checkStateEffects(true);
+        Assert.assertFalse(TableAttackBehavior.isUnbeatable(ai, weak));
+        Assert.assertEquals(TableAttackBehavior.beatable(ai, weak), weak);
+        Assert.assertFalse(DeckBehavior.breaksThrough(ai, weak), "no knockout");
+    }
 }

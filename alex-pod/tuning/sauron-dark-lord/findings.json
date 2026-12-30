@@ -50,7 +50,7 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "custom-1230",
@@ -59,7 +59,9 @@
           "seed": 3003
         }
       ],
-      "shared": "attacks-who-cannot-lose"
+      "shared": "attacks-who-cannot-lose",
+      "reproduced": "yes",
+      "fix": "Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout"
     },
     {
       "id": "r1-2",
@@ -80,7 +82,9 @@
         "jace"
       ],
       "status": "open",
-      "shared": "holds-draw-when-short-of-lands"
+      "shared": "holds-draw-when-short-of-lands",
+      "reproduced": "no",
+      "fix": "The table behavior find-lands now covers it, but on turn 13 there was no blue mana for it, so that turn was no mistake. Check the other turns"
     },
     {
       "id": "r1-3",

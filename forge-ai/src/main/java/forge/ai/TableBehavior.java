@@ -37,7 +37,16 @@ public record TableBehavior(Set<Rule> on) {
         /** Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine. */
         OWN_UPKEEP,
         /** What we may play from exile only until the end of this turn goes before what stays in our hand. */
-        EXPIRING_FIRST;
+        EXPIRING_FIRST,
+        /**
+         * With at most five lands in play and none in hand, spells that draw or look for cards go before other spells, and among
+         * the cards that we look at we take a land.
+         */
+        FIND_LANDS,
+        /** No spell or ability that takes cards from our library when fewer than ten would be left. */
+        SAVE_LIBRARY,
+        /** A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else. */
+        SKIP_UNBEATABLE;
 
         @Override
         public String toString() {

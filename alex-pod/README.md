@@ -70,6 +70,9 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out. This also holds for attacks on planeswalkers |
 | `own-upkeep` | Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine |
 | `expiring-first` | What we may play from exile only until the end of this turn goes before what stays in our hand, lands too |
+| `find-lands` | With at most five lands in play and none in hand, spells that draw or look for cards go before other spells, and among the cards we look at we take a land |
+| `save-library` | No spell or ability that takes cards from our library when fewer than ten would be left |
+| `skip-unbeatable` | A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else |
 
 `logs=yes` keeps the log of every game.
 

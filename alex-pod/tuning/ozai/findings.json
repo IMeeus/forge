@@ -445,7 +445,7 @@
       "status": "waiting-for-alex",
       "situation": "Ozai had six mana for the first time, enough to cast Ozai. jace had five 1/1 Soldier tokens, and nobody had an untapped creature that could block Ozai.",
       "choice": "Blasphemous Act was cast for 4 mana to kill the five tokens, so there was not enough left for Ozai.",
-      "result": "A turn without Ozai, to be rid of five small tokens. It happened three more times: game 7, turn 24 (five Mites that can't block), game 7, turn 33 (The Rise of Sozin on seven Soldiers, at 40 life) and game 0, turn 27 (seven Soldiers and a Cadet)."
+      "result": "A turn without Ozai, to be rid of five small tokens. It happened three more times: against five Mites that can't block, against seven Soldiers while Ozai was still at 40 life, and against seven Soldiers and a Cadet."
     },
     {
       "id": "r1-14",
@@ -464,7 +464,7 @@
           "risks": "He sits still, and is removed before he has done anything."
         },
         {
-          "option": "He also attacks a player when he survives every block by that player's creatures (as the table behavior commander-safety judges it) and is not needed at home.",
+          "option": "He also attacks a player when he survives every block that player's creatures can make, and is not needed at home.",
           "gains": "More attacks, and four extra mana each time.",
           "risks": "A trick or removal in combat kills him without the six mana."
         }
@@ -951,7 +951,7 @@
       "status": "waiting-for-alex",
       "situation": "Ozai was in play, but one big creature of an opponent made attacking too dangerous. In hand was Cruel Administrator, and with Warstorm Surge in play a creature that comes in also deals damage.",
       "choice": "Ozai stayed home, and Cruel Administrator was cast after combat.",
-      "result": "Warstorm Surge then killed exactly the creature that Ozai had stayed home for, so he could have attacked. The same happened with Koh in game 1, turn 32."
+      "result": "Warstorm Surge then killed exactly the creature that Ozai had stayed home for, so he could have attacked. In another game the same happened with Koh, the Face Stealer."
     },
     {
       "id": "r2-15",
@@ -1072,8 +1072,8 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
-      "fix": "Idea: rule 3 skips a player who can't lose the game while another one can, also for commander damage.",
+      "status": "fixed",
+      "fix": "Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout",
       "reproduced": "yes",
       "shared": "attacks-who-cannot-lose"
     },

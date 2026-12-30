@@ -24,6 +24,18 @@ final class TableAttackBehavior {
     private TableAttackBehavior() {
     }
 
+    /** The rule skip-unbeatable: this player can't lose the game, and another opponent can. */
+    static boolean isUnbeatable(final Player ai, final Player opponent) {
+        return TableBehavior.has(ai, TableBehavior.Rule.SKIP_UNBEATABLE) && opponent.cantLoseForZeroOrLessLife()
+                && ai.getOpponents().stream().anyMatch(o -> !o.cantLoseForZeroOrLessLife());
+    }
+
+    /** This player, or the biggest threat of those who can lose when the rule skip-unbeatable leaves this one out. */
+    static Player beatable(final Player ai, final Player opponent) {
+        return opponent == null || !isUnbeatable(ai, opponent) ? opponent : ai.getOpponents().stream().filter(o -> !o.cantLoseForZeroOrLessLife())
+                .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(opponent);
+    }
+
     /** The untapped creatures of this player that can block the attacker. */
     static List<Card> blockersAgainst(final Card attacker, final Player defender) {
         return CardLists.filter(defender.getCreaturesInPlay(), b -> CombatUtil.canBlock(b) && CombatUtil.canBlock(attacker, b));

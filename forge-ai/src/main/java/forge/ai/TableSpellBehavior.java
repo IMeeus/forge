@@ -1,10 +1,12 @@
 package forge.ai;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import forge.game.GameEntity;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
@@ -13,10 +15,12 @@ import forge.game.card.CardLists;
 import forge.game.card.CardPlayOption;
 import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
+import forge.game.cost.CostPartMana;
 import forge.game.cost.CostSacrifice;
 import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
+import forge.game.player.GameLossReason;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
@@ -28,6 +32,9 @@ public final class TableSpellBehavior {
     private static final int STRONG_CREATURE = 250;
     private static final int STRONG_MANA_VALUE = 3;
     private static final int FULL_HAND = 7;
+    private static final int FEW_LANDS = 5;
+    private static final int LIBRARY_TO_KEEP = 10;
+    private static final int LIFE_TO_KEEP = 10;
 
     private TableSpellBehavior() {
     }
@@ -128,6 +135,70 @@ public final class TableSpellBehavior {
     static CardCollection expiringFirst(final Player ai, final CardCollection lands) {
         final CardCollection expiring = lands == null ? new CardCollection() : CardLists.filter(lands, c -> expiresNow(ai, c));
         return expiring.isEmpty() ? lands : expiring;
+    }
+
+    /** We need lands: few in play and none in hand. */
+    private static boolean needsLands(final Player ai) {
+        return TableBehavior.has(ai, TableBehavior.Rule.FIND_LANDS) && ai.getLandsInPlay().size() <= FEW_LANDS && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand);
+    }
+
+    /**
+     * The rule find-lands: a spell for nothing but mana that draws or looks for cards, in our main phase. With X or a target it is left
+     * to Forge, and so is one that costs life we can't miss.
+     */
+    static boolean findsLandsNow(final Player ai, final SpellAbility sa) {
+        if (!sa.isSpell() || sa.getHostCard().isPermanent() || sa.usesTargeting() || sa.costHasManaX() || !needsLands(ai) || !DeckBehavior.isOwnMain(ai)
+                || sa.getPayCosts() == null || !sa.getPayCosts().hasOnlySpecificCostType(CostPartMana.class)) {
+            return false;
+        }
+        boolean finds = false;
+        for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+            if (part.getApi() == ApiType.LoseLife && ai.getLife() - amount(part, "LifeAmount") < LIFE_TO_KEEP) {
+                return false;
+            }
+            finds |= takenFromLibrary(part) > 0 || part.getApi() == ApiType.ChangeZone && "Library".equals(part.getParam("Origin"))
+                    && part.getParamOrDefault("ChangeType", "").contains("Land");
+        }
+        return finds;
+    }
+
+    /** The rule find-lands: the land to take from the cards that we look at; null when we don't need one or there is none. */
+    static Card landToTake(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        if (sa.getApi() != ApiType.Dig || !ai.equals(sa.getActivatingPlayer()) || sa.usesTargeting() || !"Hand".equals(sa.getParamOrDefault("DestinationZone", "Hand"))
+                || !needsLands(ai)) {
+            return null;
+        }
+        final List<Card> lands = options.stream().filter(Card.class::isInstance).map(Card.class::cast)
+                .filter(c -> c.isLand() && c.getOwner().equals(ai) && c.isInZone(ZoneType.Library)).collect(Collectors.toList());
+        return lands.isEmpty() ? null : ComputerUtilCard.getBestLandAI(lands);
+    }
+
+    /** How many cards this part takes from our own library. */
+    private static int takenFromLibrary(final SpellAbility part) {
+        if (part.getApi() == null || part.usesTargeting() || !"You".equals(part.getParamOrDefault("Defined", "You"))) {
+            return 0;
+        }
+        return switch (part.getApi()) {
+        case Draw -> part.hasParam("NumCards") ? amount(part, "NumCards") : 1;
+        case Mill -> amount(part, "NumCards");
+        case Dig -> "Library".equals(part.getParamOrDefault("DestinationZone2", "Library")) && !"All".equals(part.getParamOrDefault("ChangeNum", "1"))
+                ? Math.max(1, amount(part, "ChangeNum")) : amount(part, "DigNum");
+        case PeekAndReveal -> part.getSubAbility() != null && part.getSubAbility().getApi() == ApiType.TwoPiles ? amount(part, "PeekAmount") : 0;
+        default -> 0;
+        };
+    }
+
+    /** The rule save-library: this spell or ability would leave fewer than ten cards. Triggers are not asked. */
+    static boolean emptiesLibrary(final Player ai, final SpellAbility sa) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.SAVE_LIBRARY) || !sa.isSpell() && !sa.isActivatedAbility() || sa.isManaAbility()
+                || ai.cantLoseCheck(GameLossReason.Milled)) {
+            return false;
+        }
+        int taken = 0;
+        for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+            taken += takenFromLibrary(part);
+        }
+        return taken > 0 && ai.getCardsIn(ZoneType.Library).size() - taken < LIBRARY_TO_KEEP;
     }
 
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {

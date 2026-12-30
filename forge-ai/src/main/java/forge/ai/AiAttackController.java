@@ -106,7 +106,7 @@ public class AiAttackController {
     public AiAttackController(final Player ai, boolean nextTurn) {
         this.ai = ai;
         final Player wanted = nextTurn ? null : CardBehavior.defender(ai);
-        defendingOpponent = wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true);
+        defendingOpponent = TableAttackBehavior.beatable(ai, wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true));
         myList = ai.getCreaturesInPlay();
         this.nextTurn = nextTurn;
         refreshCombatants(defendingOpponent);
@@ -2149,6 +2149,9 @@ public class AiAttackController {
     private final boolean shouldAttack(final Card attacker, final List<Card> defenders, final Combat combat, final GameEntity defender,
                                        final boolean exaltedStrategy) {
         AITimeoutTracker.check();
+        if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackBehavior.isUnbeatable(ai, p)) {
+            return false;
+        }
         final Boolean decided = DeckBehavior.ask(ai, behavior -> behavior.attacks(ai, attacker, defender, combat), null);
         if (decided != null) {
             return decided;

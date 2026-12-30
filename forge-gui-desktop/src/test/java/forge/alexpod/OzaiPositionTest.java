@@ -66,4 +66,11 @@ public class OzaiPositionTest extends PodAITest {
         Assert.assertTrue(roku >= 0 && roku < line(log, "Combat: ozai assigned Ozai, the Phoenix King"), String.join("\n", log));
         Assert.assertTrue(has(log, "dina 26 > 0"), "also for the life that Gwenom gains");
     }
+
+    /** The table behavior skip-unbeatable: jace has 5 life and Darksteel Angel, sauron-dark-lord has no creatures. */
+    @Test
+    public void ozaiLeavesAloneWhoCantLose() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r3-4");
+        Assert.assertTrue(has(log, "assigned Ozai, the Phoenix King (201) to attack sauron-dark-lord"), String.join("\n", log));
+    }
 }

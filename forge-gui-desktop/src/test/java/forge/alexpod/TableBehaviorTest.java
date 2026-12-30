@@ -8,10 +8,10 @@ import forge.ai.TableBehavior;
 public class TableBehaviorTest {
     @Test
     public void textRoundTrip() {
-        for (final String s : new String[] {"none", "mulligan", "safe-knockouts", "commander-safety", "board-wipes", "save-removal", "mana-rocks", "keep-defence", "own-upkeep", "expiring-first"}) {
+        for (final String s : new String[] {"none", "mulligan", "safe-knockouts", "commander-safety", "board-wipes", "save-removal", "mana-rocks", "keep-defence", "own-upkeep", "expiring-first", "find-lands", "save-library", "skip-unbeatable"}) {
             Assert.assertEquals(TableBehavior.parse(s).toString(), s);
         }
-        Assert.assertEquals(TableBehavior.parse("all").toString(), "mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first");
+        Assert.assertEquals(TableBehavior.parse("all").toString(), "mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first,find-lands,save-library,skip-unbeatable");
         Assert.assertEquals(TableBehavior.parse(TableBehavior.ALL.toString()), TableBehavior.ALL);
     }
 

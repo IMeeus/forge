@@ -1,6 +1,10 @@
 {
   "deck": "thanos",
-  "tunings": [],
+  "tunings": [
+    {
+      "started": "2026-12-31T00:05:53"
+    }
+  ],
   "looks": [
     {
       "look": 1,
@@ -58,8 +62,10 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
-      "shared": "attacks-who-cannot-lose"
+      "status": "fixed",
+      "shared": "attacks-who-cannot-lose",
+      "reproduced": "yes",
+      "fix": "Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout"
     },
     {
       "id": "r1-2",
@@ -79,7 +85,9 @@
         "ozai",
         "thanos"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table behavior save-library: nothing of our own takes cards when fewer than ten would be left. Rule 11: Doctor Octopus isn't cast with fewer than 20 cards in the library, and with fewer than 16 Hour of Revelation destroys him"
     },
     {
       "id": "r1-3",
@@ -99,7 +107,9 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table behavior find-lands: with at most five lands and none in hand we take a land from the cards we look at"
     },
     {
       "id": "r1-4",
@@ -119,7 +129,7 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "custom-1230",
@@ -134,7 +144,9 @@
           "seed": 3005
         }
       ],
-      "shared": "holds-draw-when-short-of-lands"
+      "shared": "holds-draw-when-short-of-lands",
+      "reproduced": "yes",
+      "fix": "Table behavior find-lands: with at most five lands and none in hand, spells that draw go before other spells. Thanos himself still goes first (rule 2), so the turn of the position is the same; in the whole game played again Stock Up came on turn 24 and found a land"
     },
     {
       "id": "r1-5",
@@ -154,7 +166,7 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "custom-1230",
@@ -174,7 +186,9 @@
           "turn": 51,
           "seed": 3002
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card: his damage goes to a player it knocks out, otherwise to a creature that matters, otherwise to the biggest threat"
     },
     {
       "id": "r1-6",
@@ -194,7 +208,7 @@
         "thanos",
         "dina"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "custom-1230",
@@ -202,7 +216,9 @@
           "turn": 46,
           "seed": 3002
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card: on our best creature that would die in combat or to a spell. Checked with rule tests; the turn of the position had no such moment"
     }
   ]
 }

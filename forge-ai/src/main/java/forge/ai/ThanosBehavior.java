@@ -45,6 +45,7 @@ import forge.game.zone.ZoneType;
  * 6. With Captain America, Team Leader, Heroes are cast before combat: they get haste. He goes before them, when there is mana for both. With Human Torch, so is the first spell of
  *    the turn that isn't a creature: he then flies and has double strike.
  * 7. Instants that draw are cast at the end of the turn before ours. In our own turn only with at most five lands and none in hand.
+ *    Never when that leaves fewer than ten cards in the library (table behavior save-library).
  *
  * ATTACKING
  *
@@ -58,9 +59,14 @@ import forge.game.zone.ZoneType;
  * 10. Tony Stark stays home: he looks for artifacts. The Invincible Iron Man, his other side, does attack.
  *     Black Panther, Wakandan King draws cards when we have mana to spare, so he attacks only when he survives it.
  *
+ * LIBRARY
+ *
+ * 11. Doctor Octopus, Master Planner fills our hand to eight every turn, and we can't refuse. He is not cast with fewer than 20 cards in
+ *     the library. With fewer than 16, Hour of Revelation is cast to be rid of him, whatever else it destroys.
+ *
  * NOT BUILT
  *
- * Infinite Guideline Station, Superior Spider-Man, Spark Double and Strength of Will: Forge plays those.
+ * Infinite Guideline Station, Superior Spider-Man and Spark Double: Forge plays those.
  */
 
 /** Thanos, the Mad Titan. The numbers are those of the rules above. */
@@ -70,6 +76,11 @@ final class ThanosBehavior extends DeckBehavior {
     private static final String KING = "Black Panther, Wakandan King";
     private static final String CONVICTION = "True Conviction";
     private static final String LEADER = "Captain America, Team Leader";
+    private static final String OCTOPUS = "Doctor Octopus, Master Planner";
+    private static final String HOUR = "Hour of Revelation";
+    private static final int LIBRARY_FOR_OCTOPUS = 20;
+    /** Two turns of a full hand. */
+    private static final int LIBRARY_IN_DANGER = 16;
     private static final String TORCH = "Human Torch";
     private static final Set<String> DRAWS = Set.of("Fact or Fiction", "Forbidden Alchemy", "Thirst for Identity", "Abandon Attachments");
     private static final Set<String> REWARDS_ATTACKS = Set.of("Cosmic Cube", "Director Nick Fury", "Daredevil, Man Without Fear");
@@ -123,7 +134,16 @@ final class ThanosBehavior extends DeckBehavior {
             }
             return costOfCommander(ai) < EXPENSIVE_THANOS || !isMain1(ai) || destroysAtOnce(ai, card) ? Advice.PLAY : Advice.HOLD;
         }
+        if (name.equals(OCTOPUS) && ai.getCardsIn(ZoneType.Library).size() < LIBRARY_FOR_OCTOPUS) { // rule 11
+            return Advice.HOLD;
+        }
+        if (name.equals(HOUR) && has(ai, OCTOPUS) && isOwnMain(ai) && ai.getCardsIn(ZoneType.Library).size() < LIBRARY_IN_DANGER) { // rule 11
+            return Advice.PLAY;
+        }
         if (DRAWS.contains(name)) { // rule 7
+            if (TableSpellBehavior.emptiesLibrary(ai, sa)) {
+                return Advice.HOLD;
+            }
             final PhaseHandler ph = ai.getGame().getPhaseHandler();
             final boolean before = ph.is(PhaseType.END_OF_TURN) && !ph.isPlayerTurn(ai) && ph.isPlayerNextTurn(ai) && ai.getGame().getStack().isEmpty();
             return before || isOwnMain(ai) && ai.getLandsInPlay().size() <= FEW_LANDS && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)
@@ -172,7 +192,7 @@ final class ThanosBehavior extends DeckBehavior {
             return 85;
         }
         return switch (name) {
-        case "Hour of Revelation" -> 105;
+        case HOUR -> 105;
         case CardBehavior.AUSTERE -> 95;
         case KANG -> ComputerUtilMana.getAvailableManaEstimate(ai) >= KANG_AND_TURN ? 93 : 0;
         case "Wondrous Revival" -> 60;
@@ -184,7 +204,7 @@ final class ThanosBehavior extends DeckBehavior {
     // Attacking
 
     private static boolean isInReach(final Player ai, final Player opponent) {
-        return opponent.getLife() <= OUT_OF_REACH || ai.getOpponents().stream().allMatch(o -> o.getLife() > OUT_OF_REACH);
+        return !TableAttackBehavior.isUnbeatable(ai, opponent) && opponent.getLife() <= OUT_OF_REACH || ai.getOpponents().stream().allMatch(o -> o.getLife() > OUT_OF_REACH);
     }
 
     private static boolean survives(final Player ai, final Card attacker, final Player defender) {

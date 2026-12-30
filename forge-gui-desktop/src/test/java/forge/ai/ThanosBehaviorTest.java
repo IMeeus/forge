@@ -468,4 +468,92 @@ public class ThanosBehaviorTest extends PodAITest {
         Assert.assertEquals(behavior.getFailures(), 0);
         Assert.assertEquals(((LobbyPlayerAi) ai.getLobbyPlayer()).getCardBehavior().getFailures(), 0);
     }
+
+    private void library(final int size) {
+        while (ai.getCardsIn(ZoneType.Library).size() > size) {
+            ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
+        }
+    }
+
+    @Test
+    public void rule7KeepsTheLibrary() {
+        endBeforeOurs();
+        final SpellAbility fact = spell("Fact or Fiction");
+        Assert.assertEquals(behavior.judge(ai, fact), Advice.PLAY);
+        library(14);
+        Assert.assertEquals(behavior.judge(ai, fact), Advice.HOLD);
+    }
+
+    @Test
+    public void rule9NeverAttacksWhoCantLose() {
+        final Card thor = creature("Thor, God of Thunder", ai);
+        first.setLife(-200, null);
+        addCard("Darksteel Angel", first).setTapped(true);
+        game.getAction().checkStateEffects(true);
+        Assert.assertEquals(behavior.defender(ai), second);
+        Assert.assertNotEquals(behavior.attacks(ai, thor, first, new Combat(ai)), Boolean.TRUE);
+        Assert.assertEquals(behavior.attacks(ai, thor, second, new Combat(ai)), Boolean.TRUE);
+    }
+
+    @Test
+    public void rule11DoctorOctopusMayNotEmptyTheLibrary() {
+        final String octopus = "Doctor Octopus, Master Planner";
+        final SpellAbility cast = spell(octopus);
+        final SpellAbility hour = spell("Hour of Revelation");
+        Assert.assertNotEquals(behavior.judge(ai, cast), Advice.HOLD);
+        library(19);
+        Assert.assertEquals(behavior.judge(ai, cast), Advice.HOLD);
+        library(15);
+        Assert.assertNotEquals(CardBehavior.judge(ai, hour), Advice.PLAY, "he isn't there");
+        creature(octopus, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, hour), Advice.PLAY);
+        phase(PhaseType.COMBAT_BEGIN);
+        Assert.assertNotEquals(CardBehavior.judge(ai, hour), Advice.PLAY);
+    }
+
+    @Test
+    public void spiderMan2099HitsWhatMatters() {
+        final Card spider = creature("Spider-Man 2099", ai);
+        final SpellAbility hit = spider.getTriggers().stream().map(t -> t.ensureAbility()).filter(a -> a.getApi() == ApiType.DealDamage).findFirst().orElseThrow();
+        hit.setActivatingPlayer(ai);
+        creature("Craw Wurm", first);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, hit), Advice.PLAY);
+        Assert.assertEquals(hit.getTargets().getFirstTargetedPlayer(), first, "the biggest threat");
+        final Card weakCommander = creature("Grizzly Bears", second);
+        weakCommander.setCommander(true);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, hit), Advice.PLAY);
+        Assert.assertEquals(hit.getTargetCard(), weakCommander);
+        second.setLife(2, null);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, hit), Advice.PLAY);
+        Assert.assertEquals(hit.getTargets().getFirstTargetedPlayer(), second);
+    }
+
+    @Test
+    public void strengthOfWillSavesAnAttacker() {
+        final SpellAbility will = spell("Strength of Will");
+        final Card thor = creature("Thor, God of Thunder", ai);
+        final Card wurm = creature("Craw Wurm", first);
+        Assert.assertEquals(CardBehavior.judge(ai, will), Advice.HOLD, "nothing dies");
+        phase(PhaseType.COMBAT_DECLARE_BLOCKERS);
+        final Combat combat = new Combat(ai);
+        combat.addAttacker(thor, first);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(CardBehavior.judge(ai, will), Advice.HOLD, "not blocked");
+        combat.addBlocker(thor, wurm);
+        combat.setBlocked(thor, true);
+        Assert.assertEquals(CardBehavior.judge(ai, will), Advice.PLAY);
+        Assert.assertEquals(will.getTargetCard(), thor);
+    }
+
+    @Test
+    public void strengthOfWillAnswersAWipe() {
+        final SpellAbility will = spell("Strength of Will");
+        final Card thor = creature("Thor, God of Thunder", ai);
+        creature("Grizzly Bears", ai);
+        final SpellAbility wrath = addCardToZone("Wrath of God", first, ZoneType.Hand).getFirstSpellAbility();
+        wrath.setActivatingPlayer(first);
+        game.getStack().addAndUnfreeze(wrath);
+        Assert.assertEquals(CardBehavior.judge(ai, will), Advice.PLAY);
+        Assert.assertEquals(will.getTargetCard(), thor);
+    }
 }

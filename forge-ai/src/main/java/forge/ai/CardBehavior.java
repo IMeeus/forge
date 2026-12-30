@@ -123,7 +123,8 @@ import forge.util.AITimeoutTracker;
  * Rakdos Charm: when the damage knocks an opponent out and leaves us alive; on an artifact that matters (as the table behavior
  *     save-removal); or on a graveyard with three strong creatures.
  * Rakdos Joins Up: for a strong creature in our graveyard, the best one.
- * Borne Upon a Wind: for the card, at the end of the turn before ours or after combat, with mana that nothing else needs.
+ * Borne Upon a Wind: for the card, at the end of the turn before ours or after combat, with mana that nothing else needs. When we need
+ *     lands (table behavior find-lands) it goes before other spells.
  * Grishnákh, Brash Instigator: before combat when there is a creature to take, otherwise after it.
  * Monstrosity of the Lake: before combat when there are {5} more for its ability, creatures to tap and creatures of ours to attack.
  *     Otherwise Forge decides. Cycle it only with fewer than six lands and none in hand.
@@ -147,6 +148,10 @@ import forge.util.AITimeoutTracker;
  * Wondrous Revival: for at least two Heroes, the best three.
  * Stargaze: after combat, for 3 or more, as long as we keep 10 life.
  * The Thriving lands: they get the color that we lack most.
+ * Spider-Man 2099: his damage goes to a player it knocks out, otherwise to a creature that it kills and that matters (as the table
+ *     behavior save-removal), otherwise to the biggest threat among the players who can lose.
+ * Strength of Will: on our best creature that would otherwise die, from the third-best kind up (a 3/3 with an ability): in combat after
+ *     blocks, or in answer to a spell or ability that destroys or deals damage.
  *
  * Trading a creature for what the library has. The creature we give up is always the least one we have, never a land or a commander, nor
  *     Darksteel Angel with 10 life or less,
@@ -285,7 +290,11 @@ public final class CardBehavior {
 
     static GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
         final GameEntity deck = DeckBehavior.ask(ai, d -> d.choose(ai, sa, options), null);
-        return deck != null ? deck : guarded(ai, () -> chooseCard(ai, sa, options), null);
+        if (deck != null) {
+            return deck;
+        }
+        final GameEntity card = guarded(ai, () -> chooseCard(ai, sa, options), null);
+        return card != null ? card : TableSpellBehavior.landToTake(ai, sa, options);
     }
 
     /** Picks what to sacrifice as a cost; null: no opinion. */
@@ -376,7 +385,8 @@ public final class CardBehavior {
     /** What only gets the mana that nothing else has a use for. */
     static boolean comesLast(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
-        return sa.isSpell() && guarded(ai, () -> name.equals("Everflowing Chalice") && !isMain(ai, PhaseType.MAIN1) || name.equals("Borne Upon a Wind")
+        return sa.isSpell() && guarded(ai, () -> name.equals("Everflowing Chalice") && !isMain(ai, PhaseType.MAIN1)
+                || name.equals("Borne Upon a Wind") && !TableSpellBehavior.findsLandsNow(ai, sa)
                 || name.equals(STAGE) && !sa.isSpectacle(), false);
     }
 
@@ -418,7 +428,8 @@ public final class CardBehavior {
         case STAGE -> !sa.isSpectacle() && isMain(ai, PhaseType.MAIN1) ? Advice.HOLD : Advice.NONE;
         case "Iroh's Demonstration" -> judgeDemonstration(ai, sa);
         case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
-        case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
+        case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) || TableSpellBehavior.findsLandsNow(ai, sa) ? Advice.PLAY : Advice.HOLD;
+        case "Strength of Will" -> DeckBehavior.playOn(sa, toSave(ai, sa));
         case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
         case "Diluvian Primordial", "Sepulchral Primordial", "Thor, God of Thunder", "Carnage, Crimson Chaos" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.NONE;
         case "Cosmic Cube" -> ai.getCreaturesInPlay().isEmpty() && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature()
@@ -918,6 +929,50 @@ public final class CardBehavior {
                 || TableSpellBehavior.savesUs(ai, creatures)) ? Advice.PLAY : Advice.HOLD;
     }
 
+    /** For Strength of Will: our best creature that dies in this combat, or to what is about to resolve. */
+    private static Card toSave(final Player ai, final SpellAbility sa) {
+        final Combat combat = ai.getGame().getCombat();
+        final SpellAbility threat = ai.getGame().getStack().isEmpty() ? null : ai.getGame().getStack().peekAbility();
+        final List<Card> dying;
+        if (threat != null) {
+            final boolean kills = threat.getActivatingPlayer().isOpponentOf(ai) && Set.of(ApiType.Destroy, ApiType.DestroyAll, ApiType.DealDamage, ApiType.DamageAll).contains(threat.getApi());
+            // without naming this spell: Forge doesn't know that it saves anything
+            final List<?> threatened = kills ? ComputerUtil.predictThreatenedObjects(ai, null) : List.of();
+            dying = CardLists.filter(ai.getCreaturesInPlay(), threatened::contains);
+        } else if (combat != null && ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS)) {
+            dying = CardLists.filter(ai.getCreaturesInPlay(), c -> combat.isAttacking(c) && ComputerUtilCombat.attackerWouldBeDestroyed(ai, c, combat)
+                    || combat.isBlocking(c) && ComputerUtilCombat.blockerWouldBeDestroyed(ai, c, combat));
+        } else {
+            return null;
+        }
+        return dying.stream().filter(c -> sa.canTarget(c) && ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE)
+                .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+    }
+
+    /** The damage of Spider-Man 2099. */
+    private static Advice aimSpiderMan(final Player ai, final SpellAbility sa) {
+        final Card spider = sa.getHostCard();
+        final int damage = spider.getNetPower();
+        final Comparator<Player> threat = Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o));
+        final List<Player> players = ai.getOpponents().stream().filter(o -> sa.canTarget(o) && !TableAttackBehavior.isUnbeatable(ai, o)).collect(Collectors.toList());
+        GameEntity target = players.stream().filter(o -> !o.cantLoseForZeroOrLessLife() && ComputerUtilCombat.predictDamageTo(o, damage, spider, false) >= lifeToTake(ai, o))
+                .max(threat).orElse(null);
+        if (target == null) {
+            target = DeckBehavior.opposingCreatures(ai).stream().filter(c -> sa.canTarget(c) && !c.hasKeyword(Keyword.INDESTRUCTIBLE) && TableSpellBehavior.matters(ai, c)
+                    && ComputerUtilCombat.predictDamageTo(c, damage, spider, false) >= ComputerUtilCombat.getDamageToKill(c, false))
+                    .max(Comparator.<Card>comparingInt(TableSpellBehavior::strength).thenComparingInt(c -> -c.getId())).orElse(null);
+        }
+        if (target == null) {
+            target = players.stream().max(threat).orElse(null);
+        }
+        if (target == null) {
+            return Advice.NONE;
+        }
+        sa.resetTargets();
+        sa.getTargets().add(target);
+        return Advice.PLAY;
+    }
+
     private static Advice judgeRevival(final Player ai, final SpellAbility sa) {
         final List<Card> heroes = ai.getCardsIn(ZoneType.Graveyard).stream().filter(c -> sa.canTarget(c)
                 && !(c.getType().isLegendary() && ai.getCardsIn(ZoneType.Battlefield).anyMatch(b -> b.getName().equals(c.getName()))))
@@ -1175,6 +1230,9 @@ public final class CardBehavior {
         if (name.equals(JOINS_UP) && sa.getApi() == ApiType.ChangeZone) {
             final Card best = best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget);
             return best == null ? Advice.NONE : DeckBehavior.playOn(sa, best);
+        }
+        if (name.equals("Spider-Man 2099") && sa.getApi() == ApiType.DealDamage) {
+            return aimSpiderMan(ai, sa);
         }
         if (name.equals(MONSTROSITY) && sa.getApi() == ApiType.TapAll) {
             return ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) && monstrosityHelps(ai) ? Advice.PLAY : Advice.NONE;

@@ -61,6 +61,8 @@ public abstract class DeckBehavior {
     private static final int MANA_ROCK_PRIORITY = 100;
     /** Before our own creatures, which it would take along. */
     private static final int WIPE_PRIORITY = 80;
+    /** Before what we have mana for: a land may still come this turn. */
+    private static final int FIND_LANDS_PRIORITY = 70;
     /** What we can't play after this turn. */
     private static final int EXPIRING_PRIORITY = 60;
     private static final int LAST_PRIORITY = -10;
@@ -267,6 +269,9 @@ public abstract class DeckBehavior {
         if (sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa))) {
             return WIPE_PRIORITY;
         }
+        if (TableSpellBehavior.findsLandsNow(ai, sa)) {
+            return FIND_LANDS_PRIORITY;
+        }
         return sa.isSpell() && TableSpellBehavior.expiresNow(ai, sa.getHostCard()) ? EXPIRING_PRIORITY : 0;
     }
 
@@ -295,6 +300,9 @@ public abstract class DeckBehavior {
 
     /** We can knock this player out, also when every creature that can block stops one of our hardest hitters. */
     protected static boolean breaksThrough(final Player ai, final Player defender) {
+        if (defender.cantLoseForZeroOrLessLife()) {
+            return false;
+        }
         final long blockers = defender.getCreaturesInPlay().stream().filter(CombatUtil::canBlock).count();
         return ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, defender)).map(DeckBehavior::damage)
                 .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= CardBehavior.lifeToTake(ai, defender);

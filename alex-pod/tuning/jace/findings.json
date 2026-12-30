@@ -189,7 +189,7 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "custom-1230",
@@ -198,7 +198,8 @@
           "seed": 3003
         }
       ],
-      "shared": "attacks-who-cannot-lose"
+      "shared": "attacks-who-cannot-lose",
+      "fix": "Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout"
     }
   ]
 }

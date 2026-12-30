@@ -1196,7 +1196,10 @@ public class AiController {
         if (TableSpellBehavior.waitsForMain(player, sa)) {
             return AiPlayDecision.AnotherTime;
         }
-        if (TableSpellBehavior.isManaRockNow(player, sa)) {
+        if (TableSpellBehavior.emptiesLibrary(player, sa)) {
+            return AiPlayDecision.AnotherTime;
+        }
+        if (TableSpellBehavior.isManaRockNow(player, sa) || TableSpellBehavior.findsLandsNow(player, sa)) {
             return AiPlayDecision.WillPlay;
         }
 
