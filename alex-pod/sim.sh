@@ -11,7 +11,8 @@
 #              [positions=yes]  save the start of every turn, to play it again with "turn"
 #   sim.sh report name=X
 #   sim.sh log name=X pool=P game=N [the run's decks=, seed=, table=, cards=, styles=, decks-behavior=, with= and game-seconds=]    one game again, with its full log
-#   sim.sh turn name=X game=N [turn=23|23,24|all]    these turns again from their saved positions, with the code of now; the log goes to turns/ in the run
+#   sim.sh log name=Y like=X game=N,M    the same with the settings of run X, whatever its code was; several games are played at once [workers=3]
+#   sim.sh turn name=X turns=4:23,4:24,7:all    these turns (game:turn) again from their saved positions, with the code of now [workers=3]; the logs go to turns/ in the run
 #   sim.sh turn name=X from=folder    all positions in this folder, such as tuning/<deck>-<date>/positions, with the settings of run X; the logs go to turns/kept/
 set -eo pipefail
 . "$(dirname "$0")/env.sh"

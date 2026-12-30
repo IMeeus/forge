@@ -326,6 +326,16 @@ final class TablePosition {
         if (ours.containsKey("monarch")) {
             game.getAction().becomeMonarch(players.get(Integer.parseInt(ours.get("monarch").get(0))), null);
         }
+        // Forge gives a commander to whoever controls it
+        for (final Player p : players) {
+            for (final Card c : List.copyOf(p.getCommanders())) {
+                if (!c.getOwner().equals(p)) {
+                    p.removeCommander(c);
+                    c.getOwner().addCommander(c);
+                    c.getOwner().createCommanderEffect();
+                }
+            }
+        }
         for (final String text : ours.getOrDefault("cast", List.of())) {
             final String[] f = text.split("\\|", 3);
             final Player p = players.get(Integer.parseInt(f[0]));

@@ -84,6 +84,13 @@ public class TablePositionTest extends PodAITest {
         }
     }
 
+    /** Thanos controls Ozai here. His tax and damage still belong to ozai, who also gets his own turn. */
+    @Test
+    public void aCommanderThatSomeoneElseControlsStaysItsOwners() throws Exception {
+        final List<String> log = PodPositions.play(Path.of("src/test/resources/forge/alexpod/stolen-commander.txt"));
+        Assert.assertTrue(log.get(0).contains("Turn 40 (ozai)"), log.get(0));
+    }
+
     @Test
     public void whatForgeLeavesOutIsWritten() {
         final Game game = initAndCreateGame();

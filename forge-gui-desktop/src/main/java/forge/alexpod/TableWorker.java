@@ -167,11 +167,11 @@ public final class TableWorker {
         try {
             TablePosition.decksOf(position).forEach(name -> decks.computeIfAbsent(name, n -> loadDeck(deckDir, n)));
             Files.write(log, TablePosition.play(position, decks, setup));
-            return TURN + "\t" + (System.nanoTime() - start) / 1_000_000;
+            return TURN + "\t" + (System.nanoTime() - start) / 1_000_000 + " ms";
         } catch (final Exception | StackOverflowError e) {
             System.err.println(position + " crashed");
             e.printStackTrace();
-            return TURN + "\tcrashed";
+            return TURN + "\tcrashed: " + e.toString().replaceAll("\\s+", " ");
         }
     }
 

@@ -36,13 +36,17 @@ Give every rule its **layer**, by the first question that gets a yes:
 
 Done when Alex has agreed to every topic, and every rule has a layer. From here on you work without Alex, up to the report.
 
-**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a `debatable` finding.
+**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a `debatable` finding. Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
+
+Alex or another session may be working in the same folder: commit only your own files, and leave other changes as they are.
 
 ## 3. Build the whole batch
 
+Start with a full `./build.sh`: another session may have changed code since the last one.
+
 Everything that was agreed, in one go: first the rules in the class comments, then the code, and a **rule test** for each: a board you set up, and the decision checked. Card and table behavior also get a test that the deck can overrule them. A new test must first show up in the test count.
 
-`./build.sh quick`, then `./test.sh changed`. When a rule test fails for a reason you can't name, print the values it depends on before you change anything.
+`./build.sh quick`, then `./test.sh changed`. While tests fail, repeat only those: `./build.sh quick`, `./test.sh failed`. Once they pass, `./test.sh changed` again. When a rule test fails for a reason you can't name, print the values it depends on before you change anything.
 
 After a change that should not alter play, such as a rename, replay two old games with the same seed and compare the logs line by line.
 
@@ -54,13 +58,13 @@ Done when the tests pass and every rule in the comments has a test, or is noted 
 
 A **round** is 10 new games with this deck, on seeds that no run in `results/*/settings.txt` has used (a run with `seed=1001` uses 1001 to 1010):
 
-    ./sim.sh run name=<deck>-r1 pool=<pool> with=<deck> games=10 seed=<new> workers=6 game-seconds=300 table=all cards=all styles=all decks-behavior=all logs=yes positions=yes
+    ./sim.sh run name=<deck>-<month><day>-r1 pool=<pool> with=<deck> games=10 seed=<new> workers=6 game-seconds=300 table=all cards=all styles=all decks-behavior=all logs=yes positions=yes
 
 Rounds 1 and 2 **find and fix**. Round 3 **only looks**. After a round without a `big` mistake, go to step 5.
 
 ### Find
 
-Run the round in the background and read each game as it finishes, every turn of this deck. A log shows no hands; `positions/game-N/turn-T.txt` in the run does, for all four players at the start of that turn. A stopped game has its log up to where it stopped: read it too.
+Run the round in the background and read each game as it finishes, every turn of this deck: `node view.mjs <run> <game> <deck>` shows the hands and the board at the start of each turn, and then what happened. It leaves out what only concerns the others; the whole log is `game-N.log` in the run. A stopped game has its log up to where it stopped: read it too.
 
 For each odd play, find out whether it was a mistake or the right call. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. Then judge it:
 
@@ -70,16 +74,18 @@ For each odd play, find out whether it was a mistake or the right call. Look at 
 
 A decision that hit the time limit is a mistake with cause `time-limit`: `slow-decisions.tsv` names the rule.
 
+A cause that comes back within the round is one finding; name the other games in it. When the choice was made in an earlier turn than where it hurt, the finding is about the turn of the choice.
+
 Add all plays of the round in one go, also when there are none, because that records the round. Done when all ten logs are read and `findings.mjs add` has accepted them.
 
 ### Fix
 
 Leave the build alone while a round is being played: it replaces the classes the games are using. Writing the fixes can start earlier.
 
-1. **Before building**, replay each `big` mistake with the old code: `./sim.sh turn name=<run> game=N turn=T`. If it comes back, `findings.mjs set ... reproduced=yes` keeps its position. If not, set `reproduced=no` and check its fix on the whole game: `./sim.sh log game=N` with the options of the run and a new name.
+1. **Before building**, replay all `big` mistakes with the old code, in one command: `./sim.sh turn name=<run> turns=4:23,7:31` (game:turn). `node view.mjs <run> 4:23,7:31 <deck> new` shows them. If a mistake comes back, `findings.mjs set ... reproduced=yes` keeps its position. If not, set `reproduced=no` and check its fix with a rule test. Whole games again, `./sim.sh log name=<new> like=<run> game=0,2,4`, rarely reach the same situation, so they only show that nothing else broke.
 2. Fix everything in one batch. Mistakes with the same cause get one fix. Each changed rule gets its comment and a rule test. What a rule test can't cover, such as attacking, blocking and wiping, gets a **position test** (`PodPositions`), one per cause.
-3. `./build.sh quick`, `./test.sh changed`, and `./sim.sh turn name=<run> from=<folder>/positions` for the positions of all rounds. Read those turns: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why.
-4. Set each finding to `fixed` with its fix. Then `./build.sh`, and commit the batch on `alex-pod`.
+3. `./build.sh quick` and `./test.sh changed`, with `failed` in between as in step 3. Then `./sim.sh turn name=<run> from=<folder>/positions` for the positions of all rounds, and `node view.mjs <run> kept <deck>`. Read those turns: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why.
+4. Set each finding to `fixed` with its fix. Only when nothing in the code changes any more: `./build.sh` once, `./test.sh changed`, and commit the batch on `alex-pod`.
 
 Done when no `big` finding of this round is `open`: each is `fixed`, or `not-fixed` with what you tried in `fix`.
 

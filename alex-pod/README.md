@@ -6,11 +6,14 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./build.sh quick                            # faster, when only the AI or the simulator changed; not before a commit
     ./test.sh                                   # our own tests
     ./test.sh changed                           # only those that the changes since the last commit call for
+    ./test.sh failed                            # only the classes that failed last time
     ./sim.sh run name=baseline pool=precons games=360    # the same name continues a stopped run
     ./sim.sh report name=baseline
     ./sim.sh run name=ozai pool=custom with=ozai games=10    # only games with this deck in them
     ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
-    ./sim.sh turn name=look game=12 turn=23     # one turn of a run with positions=yes again, from its start
+    ./sim.sh log name=look2 like=look game=12,14         # several at once, with the settings of another run
+    ./sim.sh turn name=look turns=12:23,14:31    # these turns (game:turn) of a run with positions=yes again, from their start
+    node view.mjs look 12 ozai                  # a game as one deck saw it: hands, boards and what happened; more at the top of the file
     node findings.mjs                           # what a tuning found: usage at the top of the file
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
     ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window

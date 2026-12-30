@@ -14,7 +14,7 @@ if [ "$1" = quick ]; then
       | grep -vE "^(forge-ai/src/main/|$desktop/(main|test)/java/forge/alexpod/|$desktop/test/java/forge/ai/)" || true; })
   if [ -z "$others" ]; then
     new=$QUICK.new
-    rm -rf "$new"; mkdir -p "$new"
+    rm -rf "$new"; mkdir -p "$new"; touch "$new/.built"
     cd "$ROOT/forge-gui-desktop"
     classpath=$(cat target/classpath.txt)
     compile() { "$JAVA_HOME/bin/javac" -nowarn -g --release 17 -encoding UTF-8 -proc:none -d "$(winpath "$new")" -cp "$(winpath "$new");target/classes;target/test-classes;$classpath" "@$1" 2>&1 \
@@ -35,6 +35,7 @@ fi
 trap 'code=$?; [ ! -e "$stamp.new" ] || mv -f "$stamp.new" "$stamp.failed"; write_time $code' EXIT
 touch "$stamp.new"
 rm -rf "$QUICK" "$stamp.failed"
+cd "$ROOT"  # Maven looks for its settings from here
 "$POD/.tools/maven/bin/mvn" -B -q -T 4 -f "$(winpath "$ROOT/pom.xml")" "-Dmaven.repo.local=$(winpath "$POD/.tools/m2")" \
   -pl forge-gui-desktop -am test-compile dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
 mv "$stamp.new" "$stamp"

@@ -3,6 +3,7 @@
 #   test.sh              all of our own
 #   test.sh changed      those that the changes since the last commit call for: only a deck's own tests when nothing but
 #                        its behavior changed, otherwise all of our own
+#   test.sh failed       only the test classes that failed last time, while you fix them; then run the others again
 #   test.sh class ...    the Forge test classes you name
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
@@ -31,7 +32,18 @@ tests_for() {
 }
 
 if [ $# = 0 ] || [ "$1" = changed ]; then
-  node --test "$(winpath "$POD/findings.test.mjs")" > "$POD/.tools/findings-test.txt" 2>&1 || { cat "$POD/.tools/findings-test.txt"; exit 1; }
+  node --test "$(winpath "$POD/findings.test.mjs")" "$(winpath "$POD/view.test.mjs")" > "$POD/.tools/findings-test.txt" 2>&1 || { cat "$POD/.tools/findings-test.txt"; exit 1; }
+fi
+# Tests run what was built, so forgetting to build gives an answer about older code.
+built=$QUICK/.built; [ -e "$built" ] || built=$POD/.tools/full-build
+newer=$(cd "$ROOT" && find forge-*/src -name '*.java' -newer "$built" 2>/dev/null | head -3)
+if [ -n "$newer" ]; then echo "Build first, these changed after the last build:"; echo "$newer"; detail="not built"; exit 1; fi
+
+failed=$POD/.tools/failed-tests
+if [ "$1" = failed ]; then
+  [ -s "$failed" ] || { echo "No test failed last time"; exit 0; }
+  set -- $(cat "$failed")
+  echo "Again: $*"
 fi
 if [ "$1" = changed ]; then
   set -- $(cd "$ROOT" && { git -c core.safecrlf=false diff HEAD --name-only; git ls-files -o --exclude-standard; } | tests_for)
@@ -58,11 +70,12 @@ for g in "${!groups[@]}"; do
 done
 status=0
 for p in "${pids[@]}"; do wait "$p" || status=1; done
-total=0
+total=0; : > "$failed"
 for g in "${!groups[@]}"; do
   xml=$out/part-$g/testng-results.xml
-  if [ ! -s "$xml" ]; then echo "NOT RUN: ${groups[g]}"; tail -20 "$out/part-$g/output.txt"; status=1; continue; fi
+  if [ ! -s "$xml" ]; then echo "NOT RUN: ${groups[g]}"; tail -20 "$out/part-$g/output.txt"; echo "${groups[g]//,/ }" >> "$failed"; status=1; continue; fi
   n=$(grep -oE '<testng-results[^>]*' "$xml" | grep -oE 'passed="[0-9]+"' | grep -oE '[0-9]+'); total=$((total + n))
+  awk '/<class name=/ {split($0, a, "\""); c = a[2]} /status="FAIL"/ {print c}' "$xml" | sort -u >> "$failed"
   grep -A4 'status="FAIL"' "$xml" | grep -oE ' name="[^"]*"|CDATA.*' || true
 done
 seconds=$(($(date +%s) - timed_start))
