@@ -4,9 +4,11 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import forge.ai.DeckBehavior.Advice;
 import forge.game.Game;
 import forge.game.GameType;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.combat.Combat;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -65,6 +67,42 @@ public class TableSpellBehaviorTest extends AITest {
 
     private boolean attacks(final Card c, final Player defender) {
         return new AiAttackController(ai).shouldAttack(c, defender.getCreaturesInPlay(), new Combat(ai), defender);
+    }
+
+    @Test
+    public void ownUpkeepSpendsNoMana() {
+        addCards("Swamp", 4, ai);
+        final SpellAbility bauble = addCard("Wayfarer's Bauble", ai).getSpellAbilities().stream().filter(SpellAbility::isActivatedAbility).findFirst().orElseThrow();
+        bauble.setActivatingPlayer(ai);
+        final SpellAbility ring = spell("Memnite");
+        game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, ai);
+        Assert.assertTrue(TableSpellBehavior.waitsForMain(ai, bauble));
+        Assert.assertFalse(plays(bauble));
+        Assert.assertFalse(TableSpellBehavior.waitsForMain(ai, ring), "it is free");
+        behavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        });
+        Assert.assertTrue(plays(bauble), "the deck goes first");
+        game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, first);
+        Assert.assertFalse(TableSpellBehavior.waitsForMain(ai, bauble), "their upkeep");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        Assert.assertFalse(TableSpellBehavior.waitsForMain(ai, bauble));
+    }
+
+    @Test
+    public void defenceDoesNotCountOnPreventionThatEndsThisTurn() {
+        ai.setLife(15, null);
+        creature("Craw Wurm", first);
+        final int lost = TableAttackBehavior.lifeLostNextTurn(ai, new CardCollection());
+        Assert.assertEquals(lost, 6);
+        final Card squire = creature("Selfless Squire", ai);
+        final SpellAbility prevent = squire.getTriggers().get(0).ensureAbility();
+        prevent.setActivatingPlayer(ai);
+        forge.game.ability.AbilityUtils.resolve(prevent);
+        Assert.assertEquals(TableAttackBehavior.lifeLostNextTurn(ai, new CardCollection(squire)), lost);
     }
 
     @Test

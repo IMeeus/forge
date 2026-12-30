@@ -90,6 +90,18 @@ public final class TableSpellBehavior {
         return creatures.stream().mapToInt(Card::getNetCombatDamage).sum();
     }
 
+    /**
+     * The rule own-upkeep: this costs mana and can wait for our main phase. Not waiting: counterspells, and anything while
+     * something of ours is under threat. Triggers are not asked: they can't wait.
+     */
+    static boolean waitsForMain(final Player ai, final SpellAbility sa) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return TableBehavior.has(ai, TableBehavior.Rule.OWN_UPKEEP) && ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.MAIN1)
+                && (ai.getGame().getStack().isEmpty() || sa.getApi() != ApiType.Counter && ComputerUtil.predictThreatenedObjects(ai, sa).isEmpty())
+                && (sa.isSpell() || sa.isActivatedAbility()) && !sa.isManaAbility()
+                && !sa.hasParam("ActivationPhases") && DeckBehavior.cost(sa) > 0;
+    }
+
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {
         return TableBehavior.has(ai, TableBehavior.Rule.MANA_ROCKS) && sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai)
                 && ai.getGame().getStack().isEmpty() && isManaRock(sa.getHostCard());
@@ -139,7 +151,7 @@ public final class TableSpellBehavior {
         return c.isCommander() || isStrong(ai, c) || c.isCreature() && (isDeadly(ai, c) || killsOurCommander(ai, c) || isLastBlocker(ai, c));
     }
 
-    private static int strength(final Card c) {
+    static int strength(final Card c) {
         return c.isCreature() ? ComputerUtilCard.evaluateCreature(c) : 100 + 40 * c.getCMC();
     }
 

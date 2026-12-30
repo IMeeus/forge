@@ -1914,6 +1914,11 @@ public class AiAttackController {
 
             left = new ArrayList<>(attackersLeft);
             left = notNeededAsBlockers(combat.getAttackers(), left);
+            for (final Card c : attackersLeft) {
+                if (!left.contains(c) && DeckBehavior.ask(ai, behavior -> behavior.leavesHome(ai, c, combat), false)) {
+                    left.add(c);
+                }
+            }
             left = sortAttackers(left);
 
             if ( LOG_AI_ATTACKS )

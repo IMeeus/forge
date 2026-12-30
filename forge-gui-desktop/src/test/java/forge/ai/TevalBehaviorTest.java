@@ -63,12 +63,8 @@ public class TevalBehaviorTest extends AITest {
     }
 
     @Test
-    public void rules1And2TevalFirstAndNothingInUpkeep() {
+    public void rule1TevalFirst() {
         Assert.assertEquals(judge(TEVAL), DeckBehavior.Advice.PLAY);
-        Assert.assertEquals(judge("Putrefy"), DeckBehavior.Advice.NONE);
-        game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, ai);
-        Assert.assertEquals(judge("Putrefy"), DeckBehavior.Advice.HOLD);
-        game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, first);
         Assert.assertEquals(judge("Putrefy"), DeckBehavior.Advice.NONE);
     }
 

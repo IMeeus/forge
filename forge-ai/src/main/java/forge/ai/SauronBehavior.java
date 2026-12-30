@@ -31,8 +31,8 @@ import forge.game.zone.ZoneType;
  * CASTING SAURON
  *
  * 1. Cast him as soon as there is mana, before combat and before other spells. Also after he has died, whatever the
- *    extra cost. A mana rock goes first when there is mana for both. Before our first main phase nothing else gets the
- *    mana he needs, such as cycling.
+ *    extra cost. A mana rock goes first when there is mana for both. Before that nothing else
+ *    gets his mana (table behavior own-upkeep).
  * 2. With mana left over, a big creature in hand and none in the graveyard: first discard it to Faithless Looting,
  *    Thrill of Possibility or Moria Scavenger, then cast him the same turn. Big is mana value 6 or more.
  * 3. He returns the best creature. One that does something when it enters counts for more, and so does haste before
@@ -65,7 +65,6 @@ final class SauronBehavior extends DeckBehavior {
     private static final String SCAVENGER = "Moria Scavenger";
     private static final Set<String> DISCARD_SPELLS = Set.of("Faithless Looting", "Thrill of Possibility");
     private static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll, ApiType.ChangeZoneAll);
-    private static final int SAURON_COST = 8;
     private static final int BIG_MANA_VALUE = 6;
     private static final int BIG_POWER = 5;
     private static final int EXPENSIVE = 5;
@@ -74,9 +73,6 @@ final class SauronBehavior extends DeckBehavior {
 
     @Override
     protected Advice judge(final Player ai, final SpellAbility sa) {
-        if (takesHisMana(ai, sa)) {
-            return Advice.HOLD;
-        }
         final String name = sa.getHostCard().getName();
         if (name.equals(SCAVENGER) && sa.isActivatedAbility() && !sa.isManaAbility()) {
             return setsUpSauron(ai, sa) || isMain2(ai) && wantsToDiscard(ai, sa) != null ? Advice.PLAY : Advice.NONE;
@@ -102,17 +98,6 @@ final class SauronBehavior extends DeckBehavior {
         return opponents < 2 || opponents == 2 && !isMain2(ai) ? Advice.HOLD : Advice.NONE;
     }
 
-    /** Rule 1: in our upkeep or draw step, when he can be cast this turn and no longer after paying for this. */
-    private static boolean takesHisMana(final Player ai, final SpellAbility sa) {
-        final PhaseHandler ph = ai.getGame().getPhaseHandler();
-        if (sa.isManaAbility() || !ph.isPlayerTurn(ai) || !ph.getPhase().isBefore(PhaseType.MAIN1) || cost(sa) == 0 || !isSauronWaiting(ai)) {
-            return false;
-        }
-        final int land = ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand) ? 1 : 0;
-        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai) + land;
-        return mana >= costOfSauron(ai) && mana - cost(sa) < costOfSauron(ai);
-    }
-
     /** Rules 1 and 2. */
     @Override
     protected int priority(final Player ai, final SpellAbility sa) {
@@ -123,42 +108,16 @@ final class SauronBehavior extends DeckBehavior {
         if ((DISCARD_SPELLS.contains(name) || name.equals(SCAVENGER) && sa.isActivatedAbility()) && setsUpSauron(ai, sa)) {
             return 95;
         }
-        if (TableSpellBehavior.isManaRockNow(ai, sa) && isSauronWaiting(ai)) {
-            final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
-            return mana >= costOfSauron(ai) && mana - cost(sa) + manaAtOnce(sa.getHostCard()) < costOfSauron(ai) ? 85 : 0;
-        }
-        return 0;
-    }
-
-    /** What a rock gives back this turn. */
-    private static int manaAtOnce(final Card rock) {
-        return switch (rock.getName()) {
-        case "Sol Ring", "Relic of Sauron" -> 2;
-        case "Basalt Monolith" -> 3;
-        case "Worn Powerstone", "Everflowing Chalice" -> 0;
-        default -> 1;
-        };
+        return rockDelaysCommander(ai, sa) ? 85 : 0;
     }
 
     private static boolean isMain2(final Player ai) {
         return isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2);
     }
 
-    private static boolean isSauronWaiting(final Player ai) {
-        return ai.getCommanders().stream().anyMatch(c -> c.isInZone(ZoneType.Command) || c.isInZone(ZoneType.Hand));
-    }
-
-    private static int costOfSauron(final Player ai) {
-        return SAURON_COST + ai.getCommanders().stream().mapToInt(c -> 2 * ai.getCommanderCast(c)).sum();
-    }
-
-    private static int cost(final SpellAbility sa) {
-        return sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
-    }
-
     /** Rule 2. */
     private static boolean setsUpSauron(final Player ai, final SpellAbility sa) {
-        return isOwnMain(ai) && isSauronWaiting(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - cost(sa) >= costOfSauron(ai)
+        return isOwnMain(ai) && isCommanderWaiting(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - cost(sa) >= costOfCommander(ai)
                 && bigOneToDiscard(ai, ai.getCardsIn(ZoneType.Hand), sa) != null;
     }
 
@@ -176,7 +135,7 @@ final class SauronBehavior extends DeckBehavior {
     }
 
     private static Card bigOneToDiscard(final Player ai, final CardCollectionView hand, final SpellAbility sa) {
-        if (!isSauronWaiting(ai) || ai.getCardsIn(ZoneType.Graveyard).stream().anyMatch(CardBehavior::isStrong)) {
+        if (!isCommanderWaiting(ai) || ai.getCardsIn(ZoneType.Graveyard).stream().anyMatch(CardBehavior::isStrong)) {
             return null;
         }
         return hand.stream().filter(c -> c.isCreature() && c.getCMC() >= BIG_MANA_VALUE && CardBehavior.isStrong(c)

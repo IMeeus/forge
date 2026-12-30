@@ -33,7 +33,9 @@ public record TableBehavior(Set<Rule> on) {
          * A creature stays home if the swing back would otherwise cost more than a third of our life, and it makes that less;
          * not when it has vigilance, or when it knocks a player out.
          */
-        KEEP_DEFENCE;
+        KEEP_DEFENCE,
+        /** Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine. */
+        OWN_UPKEEP;
 
         @Override
         public String toString() {

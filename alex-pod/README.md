@@ -33,6 +33,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
 | `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out |
+| `own-upkeep` | Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine |
 
 `logs=yes` keeps the log of every game.
 
@@ -71,12 +72,13 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
 - Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior.
 - Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
+- `PlayerControllerAi`: deck and card behavior can decline a trigger that says "you may pay". Forge always pays.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
 - `AmassAi`: no amass for X=0, and X is as large as can be paid.
-- `AiController`: the deck can say what to discard.
+- `AiController`: the deck can say what to discard, and a card how many when it may be any number.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
-- `AiController`: a land isn't kept for after combat when the commander is waiting for it.
-- `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors.
+- `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
+- `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

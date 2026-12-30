@@ -111,28 +111,6 @@ public class SauronBehaviorTest extends AITest {
     }
 
     @Test
-    public void rule1NothingElseGetsHisMana() {
-        manaForSauronAnd(1);
-        final SpellAbility cycling = addCardToZone("Rampaging War Mammoth", ai, ZoneType.Hand).getSpellAbilities().stream()
-                .filter(SpellAbility::isCycling).findFirst().orElseThrow();
-        cycling.setActivatingPlayer(ai);
-        phase(PhaseType.UPKEEP);
-        Assert.assertEquals(behavior.judge(ai, cycling), Advice.HOLD, "leaves 6");
-        addCards("Mountain", 2, ai);
-        Assert.assertEquals(behavior.judge(ai, cycling), Advice.NONE, "mana for both");
-    }
-
-    @Test
-    public void rule1WithoutManaForHimAnythingGoes() {
-        addCards("Mountain", 6, ai);
-        final SpellAbility cycling = addCardToZone("Rampaging War Mammoth", ai, ZoneType.Hand).getSpellAbilities().stream()
-                .filter(SpellAbility::isCycling).findFirst().orElseThrow();
-        cycling.setActivatingPlayer(ai);
-        phase(PhaseType.UPKEEP);
-        Assert.assertEquals(behavior.judge(ai, cycling), Advice.NONE);
-    }
-
-    @Test
     public void rule2DiscardsABigOneFirst() {
         spell(BALROG);
         final SpellAbility looting = spell("Faithless Looting");

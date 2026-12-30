@@ -1,20 +1,24 @@
 package forge.ai;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import forge.ai.DeckBehavior.Advice;
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
+import forge.game.ability.effects.CharmEffect;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
 import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
+import forge.game.spellability.AbilitySub;
 import forge.game.spellability.SpellAbility;
 import forge.game.trigger.TriggerType;
 import forge.game.zone.ZoneType;
@@ -37,6 +41,16 @@ import forge.util.AITimeoutTracker;
  *     graveyard, and we keep 15 cards in the library.
  * Shiny Impetus: on an opponent's creature, the one that hits hardest and can attack someone else. With one opponent
  *     left Forge decides.
+ * Celes, Rune Knight: she draws one more than we discard, so discard what the deck wants in the graveyard, lands we no
+ *     longer need and cards we can't cast soon.
+ * Priest of Fell Rites: sacrifice him for a strong creature in our graveyard, if that leaves us 5 life. Unearth him only for
+ *     that.
+ * Stitch Together: for a strong creature, once there are seven cards in the graveyard.
+ * Phoenix Down: for the best creature it can return, if that is a decent one.
+ * Coin of Fate: with two strong creatures in the graveyard, because an opponent chooses which one we get.
+ * Anger: belongs in the graveyard and is never returned from it, also before we have a Mountain.
+ * The Warring Triad: only a creature worth returning with eight other cards in the graveyard.
+ * Commander's Sphere, Mind Stone: not sacrificed for a card before we have eight mana sources, unless we would lose them.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -54,8 +68,19 @@ public final class CardBehavior {
     private static final int STRONG_CREATURE = 250;
     private static final int ARRIVAL_BONUS = 50;
     private static final int LIFE_TO_KEEP = 10;
+    /** He costs 3. */
+    private static final int LIFE_FOR_PRIEST = 8;
     private static final int SMALLEST_ARMY = 3;
     private static final int LIBRARY_TO_KEEP = 15;
+    private static final String ANGER = "Anger";
+    private static final String COIN = "Coin of Fate";
+    private static final String TRIAD = "The Warring Triad";
+    /** From what Forge gives a 3/3 with an ability. */
+    private static final int DECENT_CREATURE = 200;
+    private static final int THRESHOLD = 7;
+    private static final int ENOUGH_MANA_SOURCES = 8;
+    private static final int ENOUGH_LANDS = 6;
+    private static final int SOON = 2;
 
     private int failures;
 
@@ -84,9 +109,15 @@ public final class CardBehavior {
     /** What to exile as a cost; null: no opinion. */
     static CardCollection exile(final Player ai, final SpellAbility sa, final int amount) {
         return guarded(ai, () -> {
-            final List<Card> cards = sa.getHostCard().getName().equals(SUMMONS) && sa.isFlashback() ? toExile(ai, sa) : List.of();
+            final List<Card> cards = sa.getHostCard().getName().equals(SUMMONS) && sa.isFlashback() ? toExile(ai, sa)
+                    : sa.getHostCard().getName().equals(COIN) ? strongOnes(ai) : List.of();
             return cards.size() < amount || amount < 1 ? null : new CardCollection(cards.subList(0, amount));
         }, null);
+    }
+
+    /** For "discard any number of cards"; null: no opinion. */
+    static CardCollection discardAnyNumber(final Player ai, final CardCollection options, final SpellAbility sa) {
+        return guarded(ai, () -> sa.getHostCard().getName().equals("Celes, Rune Knight") ? discardToCeles(ai, options, sa) : null, null);
     }
 
     private static <T> T guarded(final Player ai, final Supplier<T> question, final T fallback) {
@@ -111,7 +142,7 @@ public final class CardBehavior {
 
     static Advice judgeCard(final Player ai, final SpellAbility sa) {
         if (!sa.isSpell()) {
-            return Advice.NONE;
+            return sa.isActivatedAbility() && !sa.isManaAbility() ? judgeAbility(ai, sa) : Advice.NONE;
         }
         return switch (sa.getHostCard().getName()) {
         case LIVING_DEATH -> DeckBehavior.isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
@@ -124,8 +155,85 @@ public final class CardBehavior {
                 sa.getParam("AllValid"), ai, sa.getHostCard(), sa).size() >= 3 ? Advice.PLAY : Advice.HOLD;
         case KNOLLSPINE -> DeckBehavior.isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case SUMMONS -> judgeSummons(ai, sa);
+        case "Stitch Together" -> DeckBehavior.isOwnMain(ai) && ai.getCardsIn(ZoneType.Graveyard).size() >= THRESHOLD
+                ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeAbility(final Player ai, final SpellAbility sa) {
+        final Card host = sa.getHostCard();
+        return switch (host.getName()) {
+        case "Priest of Fell Rites" -> {
+            if (!DeckBehavior.isOwnMain(ai)) {
+                yield Advice.HOLD;
+            }
+            if (host.isInZone(ZoneType.Graveyard)) { // unearth
+                yield strongOnes(ai).isEmpty() || ai.getLife() < LIFE_FOR_PRIEST ? Advice.HOLD : Advice.PLAY;
+            }
+            yield DeckBehavior.playOn(sa, ai.getLife() < LIFE_FOR_PRIEST ? null : best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget));
+        }
+        case "Phoenix Down" -> judgePhoenixDown(ai, sa);
+        case COIN -> DeckBehavior.isOwnMain(ai) && strongOnes(ai).size() >= 2 ? Advice.PLAY : Advice.HOLD;
+        case "Commander's Sphere", "Mind Stone" -> manaSources(ai) >= ENOUGH_MANA_SOURCES
+                || ComputerUtil.predictThreatenedObjects(ai, sa).contains(host) ? Advice.NONE : Advice.HOLD;
+        default -> Advice.NONE;
+        };
+    }
+
+    static int manaSources(final Player ai) {
+        return CardLists.count(ai.getCardsIn(ZoneType.Battlefield), c -> !c.isCreature() && !c.getManaAbilities().isEmpty());
+    }
+
+    private static Advice judgePhoenixDown(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        for (final AbilitySub mode : CharmEffect.makePossibleOptions(sa)) {
+            if (!"Graveyard".equals(mode.getParam("Origin"))) {
+                continue;
+            }
+            mode.setActivatingPlayer(ai);
+            final Card best = bestForPhoenixDown(ai);
+            if (best == null || !mode.canTarget(best)) {
+                return Advice.HOLD;
+            }
+            mode.resetTargets();
+            mode.getTargets().add(best);
+            sa.setSubAbility(null);
+            final List<AbilitySub> chosen = new ArrayList<>(List.of(mode));
+            sa.setChosenList(chosen);
+            CharmEffect.chainAbilities(sa, chosen);
+            return Advice.PLAY;
+        }
+        return Advice.HOLD;
+    }
+
+    static Card bestForPhoenixDown(final Player ai) {
+        return ai.getCardsIn(ZoneType.Graveyard).stream().filter(c -> c.isCreature() && c.getCMC() <= 4 && valueOnArrival(c) >= DECENT_CREATURE)
+                .max(BEST).orElse(null);
+    }
+
+    /** The strong creatures in our graveyard, the best first. */
+    static List<Card> strongOnes(final Player ai) {
+        return ai.getCardsIn(ZoneType.Graveyard).stream().filter(CardBehavior::isStrong).sorted(BEST.reversed()).collect(Collectors.toList());
+    }
+
+    private static CardCollection discardToCeles(final Player ai, final CardCollection options, final SpellAbility sa) {
+        final CardCollection result = new CardCollection();
+        final Card wanted = options.isEmpty() ? null : DeckBehavior.ask(ai, d -> d.discard(ai, options, sa), null);
+        if (wanted != null) {
+            result.add(wanted);
+        }
+        final int lands = ai.getLandsInPlay().size();
+        int landsToKeep = lands >= ENOUGH_LANDS ? 0 : ENOUGH_LANDS - lands;
+        for (final Card c : options) {
+            if (c.isLand() ? landsToKeep-- <= 0 : c.getCMC() > manaSources(ai) + SOON) {
+                result.add(c);
+            }
+        }
+        final int most = Math.max(0, ai.getCardsIn(ZoneType.Library).size() - LIBRARY_TO_KEEP);
+        return result.size() <= most ? result : new CardCollection(result.subList(0, most));
     }
 
     private static Advice aimCard(final Player ai, final SpellAbility sa) {
@@ -153,13 +261,29 @@ public final class CardBehavior {
 
     /** What a creature is worth when it is put into play now: with a bonus if something happens then. */
     static int valueOnArrival(final Card c) {
+        if (isBetterDead(c)) {
+            return 0;
+        }
         final boolean arrives = c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
                 && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
         return ComputerUtilCard.evaluateCreature(c) + (arrives ? ARRIVAL_BONUS : 0);
     }
 
+    /** In the graveyard, and doing more there than in play. */
+    static boolean isBetterDead(final Card c) {
+        return c.isInZone(ZoneType.Graveyard) && switch (c.getName()) {
+        case ANGER -> true;
+        case TRIAD -> c.getOwner().getCardsIn(ZoneType.Graveyard).size() <= 8;
+        default -> false;
+        };
+    }
+
+    static boolean hasMountain(final Player p) {
+        return p.getLandsInPlay().anyMatch(l -> l.getType().hasSubtype("Mountain"));
+    }
+
     static boolean isStrong(final Card c) {
-        return c.isCreature() && ComputerUtilCard.evaluateCreature(c) >= STRONG_CREATURE;
+        return c.isCreature() && !isBetterDead(c) && ComputerUtilCard.evaluateCreature(c) >= STRONG_CREATURE;
     }
 
     private static Card best(final Collection<Card> cards, final Predicate<Card> allowed) {
