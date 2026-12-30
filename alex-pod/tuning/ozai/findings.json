@@ -114,6 +114,34 @@
           "where": "ComputerUtilCombat.diesWhenAttacking < ComputerUtilCombat.canDestroyAttackerBeforeFirstStrike < ComputerUtilCombat.damageDestroysBlocker < ComputerUtilCombat.canDestroyBlocker"
         }
       ]
+    },
+    {
+      "look": 4,
+      "run": "custom-1230",
+      "date": "2026-12-30",
+      "code": "4aafc58f60",
+      "games": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 6,
+          "turn": 40,
+          "player": "thanos",
+          "seconds": 11,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome"
+        }
+      ]
     }
   ],
   "findings": [
@@ -1068,7 +1096,16 @@
       ],
       "status": "open",
       "fix": "Idea: a card entry for Warstorm Surge that adds up the creatures still to cast, and aims at a player whom they knock out.",
-      "reproduced": "no"
+      "reproduced": "no",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 9,
+          "turn": 31,
+          "seed": 3010,
+          "happened": "The 14 damage of Cruel Administrator went at SAU's copy of Ozai. With the other two hits (10 and 12) at SAU, who had 24 life, SAU was out; it survived with 2."
+        }
+      ]
     },
     {
       "id": "r3-9",
@@ -1119,7 +1156,16 @@
         "thanos"
       ],
       "status": "open",
-      "fix": "Idea: Forge's choice of what to discard should count the cost of the commander, as with r2-12."
+      "fix": "Idea: Forge's choice of what to discard should count the cost of the commander, as with r2-12.",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 8,
+          "turn": 22,
+          "seed": 3009,
+          "happened": "A Swamp was discarded with 5 lands in play and Ozai costing 6."
+        }
+      ]
     },
     {
       "id": "r3-11",
@@ -1183,6 +1229,142 @@
       ],
       "status": "open",
       "fix": "Idea: Expedite before the attack, on a creature with prowess or on one that just came in."
+    },
+    {
+      "id": "r4-1",
+      "run": "custom-1230",
+      "game": 6,
+      "turn": 42,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Insurrection took every creature, so nobody could block. 66 damage went at thanos, who had 32 life; jace, at 34 life, took 18, and four attackers went at his planeswalkers. jace survived and won three turns later.",
+      "better": "Send The Ur-Sphinx (20 damage) at jace: then 38 hits jace and 46 hits thanos, which knocks out both and wins the game.",
+      "seed": 3007,
+      "seats": [
+        "jace",
+        "ozai",
+        "thanos",
+        "dina"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-2",
+      "run": "custom-1230",
+      "game": 5,
+      "turn": 28,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "At 4 life Ozai attacked dina, who had 30 life, and was then tapped. SAU's Army (11) and Sauron (7) attacked and knocked him out.",
+      "better": "Stay home when the attack knocks nobody out and what can attack back is deadly.",
+      "seed": 3006,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "dina"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 3,
+          "turn": 49,
+          "seed": 3004
+        }
+      ]
+    },
+    {
+      "id": "r4-3",
+      "run": "custom-1230",
+      "game": 0,
+      "turn": 10,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Zuko, Conflicted chose on his very first turn to be exiled and to go to an opponent. The opponent, SAU, made the same choice with him on turn 15.",
+      "better": "First draw a card, add {R} and take the counter; giving him away comes last.",
+      "seed": 3001,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "sauron-dark-lord"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-4",
+      "run": "custom-1230",
+      "game": 8,
+      "turn": 35,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "With Koth, the Geomancer in play a Swamp was played while a Mountain was in hand, so his extra red mana was missed.",
+      "better": "Play a Mountain first when Koth is in play.",
+      "seed": 3009,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-5",
+      "run": "custom-1230",
+      "game": 8,
+      "turn": 38,
+      "group": "small",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Mai, Scornful Striker was cast before our own noncreature spell, which then cost us 2 life.",
+      "better": "Cast the noncreature spells first, then Mai.",
+      "seed": 3009,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 3,
+          "turn": 49,
+          "seed": 3004
+        }
+      ]
+    },
+    {
+      "id": "r4-6",
+      "run": "custom-1230",
+      "game": 8,
+      "turn": 18,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "The Rise of Sozin was discarded at the end of the turn, while Foggy Swamp Visions, which this deck never casts, stayed in hand.",
+      "better": "Discard a card that is never cast before any other.",
+      "seed": 3009,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open"
     }
   ]
 }

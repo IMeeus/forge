@@ -1,0 +1,206 @@
+{
+  "deck": "thanos",
+  "tunings": [],
+  "looks": [
+    {
+      "look": 1,
+      "run": "custom-1230",
+      "date": "2026-12-30",
+      "code": "4aafc58f60",
+      "games": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 6,
+          "turn": 40,
+          "player": "thanos",
+          "seconds": 11,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome"
+        },
+        {
+          "game": 7,
+          "turn": 56,
+          "player": "dina",
+          "seconds": 15,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.diesNextTurn < DinaBehavior.small < DinaBehavior.forOutlet"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "custom-1230",
+      "game": 2,
+      "turn": 41,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "dina had Darksteel Angel (she can't lose the game) and -276 life. All attackers went at her for 42 damage with double strike, while jace had 32 life and only tapped creatures.",
+      "better": "Attack jace, which knocks him out. A player who can't lose the game is attacked only when there is nobody else.",
+      "seed": 3003,
+      "seats": [
+        "dina",
+        "jace",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-2",
+      "run": "custom-1230",
+      "game": 1,
+      "turn": 51,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "thanos had 252 life and lost by drawing from an empty library. Doctor Octopus fills the hand to eight every turn, 6 cards were left, and jace could not lose because of Darksteel Angel. Hour of Revelation was in hand since turn 47.",
+      "better": "Count the library: with few cards left, stop drawing. Hour of Revelation would have destroyed our own Doctor Octopus in time.",
+      "seed": 3002,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-3",
+      "run": "custom-1230",
+      "game": 4,
+      "turn": 20,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "With 3 lands in play and none in hand, Forbidden Alchemy took a nonland card and put Crumbling Necropolis and Birnin Zana Plaza in the graveyard. The next land came on turn 32.",
+      "better": "Take a land when we have few lands and none in hand.",
+      "seed": 3005,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-4",
+      "run": "custom-1230",
+      "game": 4,
+      "turn": 16,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Stock Up (3 mana, draws cards) stayed in hand from turn 4 to turn 36 while we were stuck on 3 lands. Rule 7 only covers instants.",
+      "better": "With at most five lands and no land in hand, cast the cards that find lands first, sorceries too.",
+      "seed": 3005,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 4,
+          "turn": 24,
+          "seed": 3005
+        },
+        {
+          "run": "custom-1230",
+          "game": 4,
+          "turn": 28,
+          "seed": 3005
+        }
+      ]
+    },
+    {
+      "id": "r1-5",
+      "run": "custom-1230",
+      "game": 3,
+      "turn": 47,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "forge-bug",
+      "layer": "forge",
+      "happened": "The trigger of Spider-Man 2099 at the end of the turn did nothing: the AI failed to choose a target.",
+      "better": "Deal the damage to an opponent or a creature.",
+      "seed": 3004,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 3,
+          "turn": 50,
+          "seed": 3004
+        },
+        {
+          "run": "custom-1230",
+          "game": 1,
+          "turn": 49,
+          "seed": 3002
+        },
+        {
+          "run": "custom-1230",
+          "game": 1,
+          "turn": 51,
+          "seed": 3002
+        }
+      ]
+    },
+    {
+      "id": "r1-6",
+      "run": "custom-1230",
+      "game": 7,
+      "turn": 25,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Strength of Will stayed in hand from turn 25 to the end of the game, on turn 56.",
+      "better": "Cast it when it saves a creature in combat or from a wipe, or discard it first.",
+      "seed": 3008,
+      "seats": [
+        "jace",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 1,
+          "turn": 46,
+          "seed": 3002
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "deck": "sauron-dark-lord",
+  "tunings": [],
+  "looks": [
+    {
+      "look": 1,
+      "run": "custom-1230",
+      "date": "2026-12-30",
+      "code": "4aafc58f60",
+      "games": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 7,
+          "turn": 56,
+          "player": "dina",
+          "seconds": 15,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.diesNextTurn < DinaBehavior.small < DinaBehavior.forOutlet"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "custom-1230",
+      "game": 2,
+      "turn": 39,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Monstrosity of the Lake had tapped every creature of the opponents. All attackers, 122 damage, went at dina, who had -32 life and Darksteel Angel (she can't lose the game), while jace had 32 life and thanos 13. On turn 43 the damage of Rakdos Joins Up, 79 in all, also went at dina.",
+      "better": "Split the attack over jace and thanos: both are then out. A player who can't lose the game is attacked only when there is nobody else.",
+      "seed": 3003,
+      "seats": [
+        "dina",
+        "jace",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "custom-1230",
+          "game": 2,
+          "turn": 43,
+          "seed": 3003
+        }
+      ]
+    },
+    {
+      "id": "r1-2",
+      "run": "custom-1230",
+      "game": 9,
+      "turn": 13,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Borne Upon a Wind (2 mana, draws a card) stayed in hand from turn 5 to turn 21 while we were stuck on 3 lands. Ovika was discarded because the hand was full.",
+      "better": "With few lands and none in hand, cast cheap cards that draw.",
+      "seed": 3010,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "jace"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-3",
+      "run": "custom-1230",
+      "game": 4,
+      "turn": 35,
+      "group": "small",
+      "topic": "graveyard",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Too Greedily, Too Deep took Ran and Shaw (4 damage) from a graveyard instead of Venser (5 power), which would also have killed Tamiyo (toughness 5).",
+      "better": "Count what the damage kills when choosing the creature.",
+      "seed": 3005,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    }
+  ]
+}

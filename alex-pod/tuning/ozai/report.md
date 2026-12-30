@@ -7,6 +7,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 | 1 | 2026-12-30 | ozai-t2-r1 | 76f76a4a6b | 10 | 10 | 2 | 9 |
 | 2 | 2026-12-30 | ozai-t2-r2 | 3570be383b | 10 | 7 | 2 | 6 |
 | 3 | 2026-12-30 | ozai-t2-r3 | 55e673bb17 | 10 | 7 | 0 | 5 |
+| 4 | 2026-12-30 | custom-1230 | 4aafc58f60 | 8 | 2 | 0 | 4 |
 
 ## Waiting for Alex
 
@@ -31,6 +32,11 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Open
 
+- **r3-7** (ozai-t2-r3 game 9, turn 36; big, removal, missing-rule, card, 2 times in 2 games): At 5 life, with Warstorm Surge and Fated Firepower (X=5), Koth and Iroh came in. Their 8 and 7 damage went to two creatures of dina, who had 13 life. Then everything attacked thanos for 74 at 40 life, and dina killed us a turn later. Better: Both at dina: 15 damage knocks her out, and the attack knocks out thanos. That wins the game this turn.
+  - Also: custom-1230 game 9, turn 31 (The 14 damage of Cruel Administrator went at SAU's copy of Ozai. With the other two hits (10 and 12) at SAU, who had 24 life, SAU was out; it survived with 2.)
+  - Noted: Idea: a card entry for Warstorm Surge that adds up the creatures still to cast, and aims at a player whom they knock out.
+- **r4-2** (custom-1230 game 5, turn 28; big, attacking, wrong-rule, deck, 2 times in 2 games): At 4 life Ozai attacked dina, who had 30 life, and was then tapped. SAU's Army (11) and Sauron (7) attacked and knocked him out. Better: Stay home when the attack knocks nobody out and what can attack back is deadly.
+  - Also: custom-1230 game 3, turn 49
 - **r3-1** (ozai-t2-r3 game 0, turn 28; big, removal, wrong-rule, deck): Erebos's Intervention was cast for X=12 with all mana, right after Ozai attacked and before blocks. Ozai lost flying and indestructible, was blocked by Defiling Daemogoth and a Saproling, and died. Better: Choose X so that six mana stays, or cast it after blocks.
   - Noted: Idea: rule 5 counts what a spell costs without its X; let Erebos's Intervention leave six mana before blocks.
 - **r3-2** (ozai-t2-r3 game 1, turn 51; big, big-cards, missing-rule, deck): Fated Firepower was cast for X=8 with all 11 mana, while Vindictive Warden was in play and jace had 6 life. Better: X=5 and three mana for Vindictive Warden: 6 damage to each opponent, which knocks jace out this turn.
@@ -43,19 +49,24 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Noted: Idea: Fists of Flame goes before combat only when its target attacks.
 - **r3-6** (ozai-t2-r3 game 5, turn 22; big, turn-order, wrong-rule, deck): At 21 life against a big new board of jace, with 7 mana (land drop included), we cast Fire Nation's Conquest (+1/+0) and Read the Bones. Koh, the Face Stealer stayed in hand. jace attacked on turn 25 and took us to -1. Better: Koh: he exiles one of jace's creatures and is a 6/6 blocker. Cards that help an attack should not go first when we mostly stay home.
   - Noted: Idea: cards that only help an attack count for rule 6 only when Ozai attacks; Koh goes first when we stay home.
-- **r3-7** (ozai-t2-r3 game 9, turn 36; big, removal, missing-rule, card): At 5 life, with Warstorm Surge and Fated Firepower (X=5), Koth and Iroh came in. Their 8 and 7 damage went to two creatures of dina, who had 13 life. Then everything attacked thanos for 74 at 40 life, and dina killed us a turn later. Better: Both at dina: 15 damage knocks her out, and the attack knocks out thanos. That wins the game this turn.
-  - Noted: Idea: a card entry for Warstorm Surge that adds up the creatures still to cast, and aims at a player whom they knock out.
+- **r4-1** (custom-1230 game 6, turn 42; big, attacking, missing-rule, deck): Insurrection took every creature, so nobody could block. 66 damage went at thanos, who had 32 life; jace, at 34 life, took 18, and four attackers went at his planeswalkers. jace survived and won three turns later. Better: Send The Ur-Sphinx (20 damage) at jace: then 38 hits jace and 46 hits thanos, which knocks out both and wins the game.
 - **r3-9** (ozai-t2-r3 game 0, turn 16; small, mana, missing-rule, deck, 2 times in 2 games): Thriving Bluff was played tapped and Fire Sages cast; an untapped Swamp also allowed Longshot, Rebel Bowman. Better: Play the untapped land in a turn where it lets us cast more.
   - Also: ozai-t2-r3 game 9, turn 22 (Thriving Moor was played tapped after combat, while a Mountain in hand left mana for one more spell.)
   - Noted: Idea: choose the land by what it lets us cast this turn; possibly for the table.
-- **r3-10** (ozai-t2-r3 game 2, turn 13; small, loose-cards, missing-rule, forge): A Swamp was discarded at the end of the turn with 4 lands in play and Ozai still two mana away. Better: Keep the lands that Ozai needs and discard the worst spell.
+- **r3-10** (ozai-t2-r3 game 2, turn 13; small, loose-cards, missing-rule, forge, 2 times in 2 games): A Swamp was discarded at the end of the turn with 4 lands in play and Ozai still two mana away. Better: Keep the lands that Ozai needs and discard the worst spell.
+  - Also: custom-1230 game 8, turn 22 (A Swamp was discarded with 5 lands in play and Ozai costing 6.)
   - Noted: Idea: Forge's choice of what to discard should count the cost of the commander, as with r2-12.
+- **r4-5** (custom-1230 game 8, turn 38; small, turn-order, missing-rule, card, 2 times in 2 games): Mai, Scornful Striker was cast before our own noncreature spell, which then cost us 2 life. Better: Cast the noncreature spells first, then Mai.
+  - Also: custom-1230 game 3, turn 49
 - **r3-11** (ozai-t2-r3 game 3, turn 28; small, attacking, missing-rule, deck): Combustion Man (4/6) stayed home while jace's only possible blocker was a 0/1 Kobold and the biggest creatures of SAU were tapped. With Fated Firepower (X=8), his attack costs jace 12 life or a permanent. Better: Attack along with Ozai.
   - Noted: Idea: let creatures attack along where they survive every block, as proposed in r1-14.
 - **r3-12** (ozai-t2-r3 game 4, turn 20; small, turn-order, missing-rule, deck): With 5 lands, Iroh's Demonstration (3 mana) was cast on Dina instead of a creature for five mana. Better: Use all mana for the creature.
   - Noted: Idea: with mana for a five-drop, removal of a small creature waits.
 - **r3-13** (ozai-t2-r3 game 5, turn 14; small, turn-order, missing-rule, deck): Expedite was cast on Firebending Student after combat. Better: Cast it before damage: prowess then adds 1 damage, and 1 mana when it is before the attack.
   - Noted: Idea: Expedite before the attack, on a creature with prowess or on one that just came in.
+- **r4-3** (custom-1230 game 0, turn 10; small, loose-cards, missing-rule, card): Zuko, Conflicted chose on his very first turn to be exiled and to go to an opponent. The opponent, SAU, made the same choice with him on turn 15. Better: First draw a card, add {R} and take the counter; giving him away comes last.
+- **r4-4** (custom-1230 game 8, turn 35; small, mana, missing-rule, card): With Koth, the Geomancer in play a Swamp was played while a Mountain was in hand, so his extra red mana was missed. Better: Play a Mountain first when Koth is in play.
+- **r4-6** (custom-1230 game 8, turn 18; small, loose-cards, missing-rule, deck): The Rise of Sozin was discarded at the end of the turn, while Foggy Swamp Visions, which this deck never casts, stayed in hand. Better: Discard a card that is never cast before any other.
 
 ## Not fixed
 
@@ -135,6 +146,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 - ozai-t2-r2: game 9, turn 56, thanos took 21 s in TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome
 - ozai-t2-r3: game 0, turn 28, ozai took 14 s in TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome < OzaiBehavior.isNeededAtHome
 - ozai-t2-r3: game 5, turn 32, jace took 47 s in ComputerUtilCombat.diesWhenAttacking < ComputerUtilCombat.canDestroyAttackerBeforeFirstStrike < ComputerUtilCombat.damageDestroysBlocker < ComputerUtilCombat.canDestroyBlocker
+- custom-1230: game 6, turn 40, thanos took 11 s in TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome
 
 ## Tunings
 
