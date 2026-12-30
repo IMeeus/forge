@@ -58,7 +58,8 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "open"
+      "status": "open",
+      "shared": "attacks-who-cannot-lose"
     },
     {
       "id": "r1-2",
@@ -108,7 +109,7 @@
       "group": "big",
       "topic": "turn-order",
       "cause": "missing-rule",
-      "layer": "deck",
+      "layer": "table",
       "happened": "Stock Up (3 mana, draws cards) stayed in hand from turn 4 to turn 36 while we were stuck on 3 lands. Rule 7 only covers instants.",
       "better": "With at most five lands and no land in hand, cast the cards that find lands first, sorceries too.",
       "seed": 3005,
@@ -132,7 +133,8 @@
           "turn": 28,
           "seed": 3005
         }
-      ]
+      ],
+      "shared": "holds-draw-when-short-of-lands"
     },
     {
       "id": "r1-5",

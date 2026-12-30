@@ -49,11 +49,18 @@
       "topic": "protection",
       "cause": "missing-rule",
       "layer": "deck",
-      "happened": "Situation: jace had 9 life and an empty board, with 11 lands. dina had just cast Blossoming Bogbeast (3/3, makes its whole team bigger when it attacks) and Pawn of Ulamog (2/2); the others had no creatures. Choice: after Return to the Light Realms, which brought back two planeswalkers and his mana rocks, the mana that was left went to a third planeswalker, Vraska. Secure the Wastes (a 1/1 blocker for each mana) stayed in hand. Result: dina attacked jace himself for 13 and he was out, with three planeswalkers in play.",
       "better": "Keep part of the mana for blockers when we have none and little life.",
       "options": [
-        "As now: every planeswalker is cast as soon as possible. Gains the most cards and power when nobody attacks jace; risks losing at once, because planeswalkers don't block.",
-        "At 10 life or less and without a creature, blockers go before the next planeswalker. Gains a turn of safety; costs one planeswalker a turn of use."
+        {
+          "option": "As now: every planeswalker is cast as soon as possible.",
+          "gains": "The most cards and power when nobody attacks him.",
+          "risks": "He can be out at once, because planeswalkers don't block."
+        },
+        {
+          "option": "At 10 life or less and without a creature, blockers go before the next planeswalker.",
+          "gains": "He survives a turn like this one.",
+          "risks": "That planeswalker starts a turn later."
+        }
       ],
       "recommendation": "Option 2: with this little life one attack decides the game, and Vraska can also come a turn later.",
       "seed": 3008,
@@ -63,7 +70,10 @@
         "thanos",
         "dina"
       ],
-      "status": "waiting-for-alex"
+      "status": "waiting-for-alex",
+      "situation": "jace had 9 life, 11 lands and an empty board. dina had just cast Blossoming Bogbeast, which makes her whole team bigger when it attacks, and Pawn of Ulamog. The others had no creatures.",
+      "choice": "Return to the Light Realms brought back two planeswalkers and his mana rocks. The mana that was left went to a third planeswalker, Vraska. Secure the Wastes, a 1/1 blocker for each mana, stayed in hand.",
+      "result": "dina attacked jace himself for 13 damage. He was out, with three planeswalkers in play."
     },
     {
       "id": "r1-2",
@@ -187,7 +197,8 @@
           "turn": 43,
           "seed": 3003
         }
-      ]
+      ],
+      "shared": "attacks-who-cannot-lose"
     }
   ]
 }

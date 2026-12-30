@@ -3,11 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
-import { add, check, end, list, numbersOf, read, report, set, start, unread } from './findings.mjs';
+import { add, alone, check, end, list, numbersOf, read, report, set, shared, start, unread } from './findings.mjs';
 
 let pod;
 const play = { game: 0, turn: 5, group: 'big', topic: 'attacking', cause: 'missing-rule', layer: 'deck', happened: 'He stayed home.', better: 'Attack.' };
-const debatable = { ...play, turn: 6, group: 'debatable', options: ['Wait', 'Cast it'], recommendation: 'Wait' };
+const option = (o, gains = 'Safety.', risks = 'A slow game.') => ({ option: o, gains, risks });
+const forAlex = { situation: 'He had 8 mana.', choice: 'He waited.', result: 'He lost.', options: [option('Wait.'), option('Cast it.')], recommendation: 'Wait' };
+const { happened, ...rest } = play;
+const debatable = { ...rest, turn: 6, group: 'debatable', ...forAlex };
 const kept = (deck, id) => fs.readFileSync(path.join(pod, 'tuning', deck, 'positions', id + '.txt'), 'utf8');
 const find = (deck, id) => read(deck, pod).findings.find(f => f.id === id);
 
@@ -103,10 +106,28 @@ test('each status needs its reason', () => {
 
 test('a mistake whose fix is not ours to decide can be handed to Alex', () => {
   add('a', '0', 'ozai', [play], pod);
-  assert.throws(() => set('ozai', 'r1-1', { status: 'waiting-for-alex' }, pod), /needs options[^]*needs a recommendation/);
-  set('ozai', 'r1-1', { status: 'waiting-for-alex', options: 'Change Forge | Leave it', recommendation: 'Change it.' }, pod);
-  assert.match(list('ozai', false, pod), /Option 2: Leave it/);
+  assert.throws(() => set('ozai', 'r1-1', { status: 'waiting-for-alex' }, pod), /situation is missing[^]*needs options[^]*needs a recommendation/);
+  set('ozai', 'r1-1', { status: 'waiting-for-alex', ...forAlex }, pod);
+  assert.equal(find('ozai', 'r1-1').happened, undefined);
+  assert.match(list('ozai', false, pod), /He waited\. He lost\.[^]*Option 2: Cast it\. Gains: Safety\. Risks: A slow game\./);
   set('ozai', 'r1-1', { status: 'open', decision: 'Change it' }, pod);
+});
+
+test('a play for Alex says what each option gains and risks', () => {
+  assert.throws(() => add('a', '0', 'ozai', [{ ...debatable, options: ['Wait', 'Cast it'] }], pod), /each with option, gains, risks/);
+  assert.throws(() => add('a', '0', 'ozai', [{ ...debatable, happened: 'He waited.' }], pod), /in place of happened/);
+});
+
+test('a mistake that several decks make has one name', () => {
+  const named = { ...play, layer: 'table', shared: 'attacks-who-cannot-lose' };
+  assert.throws(() => add('a', '0', 'ozai', [{ ...named, layer: 'deck' }, { ...named, shared: 'Oops' }], pod), /not of layer deck[^]*shared is a few words/);
+  add('a', '0', 'ozai', [named], pod);
+  assert.match(alone(pod)[0], /ozai r1-1: no other deck/);
+  add('a', '0', 'jace', [named], pod);
+  assert.deepEqual(alone(pod), []);
+  assert.deepEqual(shared(pod).get('attacks-who-cannot-lose').map(w => w.deck), ['jace', 'ozai']);
+  set('ozai', 'r1-1', { shared: '' }, pod);
+  assert.equal(find('ozai', 'r1-1').shared, undefined);
 });
 
 test('a tuning may end with open findings, and the report shows them', () => {
@@ -117,5 +138,5 @@ test('a tuning may end with open findings, and the report shows them', () => {
   end('ozai', pod);
   assert.throws(() => end('ozai', pod), /No tuning/);
   const text = fs.readFileSync(report('ozai', pod), 'utf8');
-  for (const part of ['| code-a | 2 | 2 | 1 | 0 |', '## Waiting for Alex', 'Option 2: Cast it', '## Open', '## Not fixed', 'Why: A higher limit.', 'stopped at the time limit: game 1', 'cut off after 60 s', '## Tunings']) assert.ok(text.includes(part), part);
+  for (const part of ['| code-a | 2 | 2 | 1 | 0 |', '## Waiting for Alex', '  - Choice: He waited.', 'Option 2: Cast it.', '## Open', '## Not fixed', 'Why: A higher limit.', 'stopped at the time limit: game 1', 'cut off after 60 s', '## Tunings']) assert.ok(text.includes(part), part);
 });

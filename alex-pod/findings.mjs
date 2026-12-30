@@ -6,12 +6,18 @@
 //   node findings.mjs add <run> <games> <deck>|everyone <file>
 //                                                       add the plays of games that were read, such as 0-9 or 3,5: of this deck, or
 //                                                       of everyone at the table. The file is a JSON list, empty when nothing was odd
-//   node findings.mjs set <deck> <id> name=value ...    status=, reproduced=yes|no, fix=, decision=, group=, options="one | two", ...
+//   node findings.mjs set <deck> <id> [<file>] name=value ...
+//                                                       status=, reproduced=yes|no, fix=, decision=, shared=, group=, ...; the file is a JSON
+//                                                       object with fields, for longer text and for options
+//   node findings.mjs shared                            the mistakes that several decks make, with their findings
 //   node findings.mjs start <deck>                      a tuning begins, or goes on when the last one has not ended
 //   node findings.mjs end <deck>                        a tuning ends
 //   node findings.mjs check <deck>|everyone             is everything filled in?
 //   node findings.mjs report <deck>|everyone            writes report.md
-// A new play: game, turn, group, topic, cause, layer, happened, better; when debatable also options (a list) and recommendation.
+// A new play: game, turn, group, topic, cause, layer, happened, better.
+// A play for Alex to decide (debatable, or handed to him later) has situation, choice and result in place of happened, and also
+// recommendation and options: a list of at least two { option, gains, risks }, the first being how it goes now.
+// A mistake that several decks make has the same name in each list, in shared: a few words such as attacks-who-cannot-lose.
 // A play that is in the list already: game, turn and again (its id), and happened when this time adds something.
 // Both: player (whose play it was; may be left out for the deck that was read) and also (the same mistake elsewhere: ["7:31"], game:turn).
 // Seen again after it was closed, a finding is open again. A play that Alex decided on, or that waits for him, only gets counted.
@@ -34,9 +40,11 @@ export const VALUES = {
   reproduced: ['yes', 'no'],
 };
 const JUDGED = ['game', 'turn', 'group', 'topic', 'cause', 'layer', 'happened', 'better'];
-const ALLOWED = [...JUDGED, 'options', 'recommendation', 'player', 'also'];
+const STORY = ['situation', 'choice', 'result']; // in place of happened, when Alex has to decide
+const OPTION = ['option', 'gains', 'risks'];
+const ALLOWED = [...JUDGED, ...STORY, 'options', 'recommendation', 'shared', 'player', 'also'];
 const ALLOWED_AGAIN = ['game', 'turn', 'again', 'happened', 'player', 'also'];
-const SETTABLE = ['status', 'reproduced', 'fix', 'decision', 'group', 'topic', 'cause', 'layer', 'happened', 'better', 'options', 'recommendation'];
+const SETTABLE = ['status', 'reproduced', 'fix', 'decision', 'group', 'topic', 'cause', 'layer', 'happened', 'better', ...STORY, 'options', 'recommendation', 'shared'];
 const REOPENS = ['fixed', 'solved', 'not-fixed'];
 
 const fail = problems => { throw new Error([].concat(problems).join('\n')); };
@@ -64,17 +72,28 @@ export function listed(pod = POD) {
   return !fs.existsSync(folder) ? [] : fs.readdirSync(folder).filter(d => fs.existsSync(fileOf(d, pod))).sort();
 }
 
+const forAlex = f => f.group === 'debatable' || f.status === 'waiting-for-alex' || f.options !== undefined;
+/** What happened, in one text. */
+export const told = f => f.happened ?? STORY.map(s => f[s]).join(' ');
+
 export function problemsOf(f) {
   const name = f.id ?? `game ${f.game}, turn ${f.turn}`;
   const result = [];
   for (const [field, values] of Object.entries(VALUES)) {
     if (f[field] !== undefined && !values.includes(f[field])) result.push(`${name}: ${field} is ${f[field]}; use ${values.join(', ')}`);
   }
-  for (const field of JUDGED) {
-    if (f[field] === undefined || (['happened', 'better'].includes(field) && !text(f[field]))) result.push(`${name}: ${field} is missing`);
+  for (const field of [...JUDGED.filter(j => j !== 'happened'), ...(forAlex(f) ? STORY : ['happened'])]) {
+    if (f[field] === undefined || (['better', 'happened', ...STORY].includes(field) && !text(f[field]))) result.push(`${name}: ${field} is missing`);
   }
-  if (f.group === 'debatable' || f.status === 'waiting-for-alex') {
-    if (!Array.isArray(f.options) || f.options.length < 2 || !f.options.every(text)) result.push(`${name}: a play for Alex to decide needs options, a list of at least two`);
+  if (f.shared !== undefined) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)+$/.test(f.shared)) result.push(`${name}: shared is a few words such as attacks-who-cannot-lose, not ${f.shared}`);
+    if (f.layer === 'deck') result.push(`${name}: what several decks do wrong is not of layer deck`);
+  }
+  if (forAlex(f)) {
+    if (f.happened !== undefined) result.push(`${name}: a play for Alex to decide has ${STORY.join(', ')} in place of happened`);
+    if (!Array.isArray(f.options) || f.options.length < 2 || !f.options.every(o => o && OPTION.every(k => text(o[k])) && Object.keys(o).length === OPTION.length)) {
+      result.push(`${name}: a play for Alex to decide needs options, a list of at least two, each with ${OPTION.join(', ')}`);
+    }
     if (!text(f.recommendation)) result.push(`${name}: a play for Alex to decide needs a recommendation`);
     if (f.group === 'debatable' && ['open', 'fixed'].includes(f.status) && !text(f.decision)) result.push(`${name}: a debatable play is only changed after a decision of Alex`);
   }
@@ -86,7 +105,7 @@ export function problemsOf(f) {
 }
 
 /** What a run says about its games. */
-function readRun(run, pod) {
+export function readRun(run, pod = POD) {
   const folder = path.join(pod, 'results', run);
   if (!fs.existsSync(path.join(folder, 'settings.txt'))) fail(`No run ${run} in results/`);
   const settings = Object.fromEntries(fs.readFileSync(path.join(folder, 'settings.txt'), 'utf8').split(/\r?\n/).filter(Boolean)
@@ -220,7 +239,9 @@ export function set(deck, id, changes, pod = POD) {
   const data = read(deck, pod);
   const f = data.findings.find(o => o.id === id) ?? fail(`No finding ${id} of ${deck}`);
   for (const field of Object.keys(changes)) if (!SETTABLE.includes(field)) fail(`${field} cannot be set; use ${SETTABLE.join(', ')}`);
-  Object.assign(f, changes, typeof changes.options === 'string' ? { options: changes.options.split('|').map(o => o.trim()) } : {});
+  Object.assign(f, changes);
+  if (forAlex(f) && STORY.every(s => text(f[s])) && changes.happened === undefined) delete f.happened;
+  if (f.shared === '') delete f.shared;
   const problems = problemsOf(f);
   if (problems.length) fail(problems);
   write(data, pod);
@@ -248,10 +269,23 @@ export function end(deck, pod = POD) {
 
 export const check = (deck, pod = POD) => read(deck, pod).findings.flatMap(problemsOf);
 
+/** Name of a shared mistake -> [{ deck, finding }]. */
+export function shared(pod = POD) {
+  const result = new Map();
+  for (const deck of listed(pod)) for (const finding of read(deck, pod).findings) {
+    if (finding.shared) result.set(finding.shared, [...(result.get(finding.shared) ?? []), { deck, finding }]);
+  }
+  return result;
+}
+/** A name that only one deck has is a typing mistake, or the finding of the other deck was not named yet. */
+export const alone = (pod = POD) => [...shared(pod)].filter(([, who]) => new Set(who.map(w => w.deck)).size < 2)
+  .map(([name, who]) => `${who[0].deck} ${who[0].finding.id}: no other deck has the shared mistake ${name}`);
+
 const times = f => 1 + (f.seen?.length ?? 0);
 const gamesOf = f => new Set([f, ...(f.seen ?? [])].map(s => `${s.run} ${s.game}`)).size;
 const ORDER = { big: 0, debatable: 1, small: 2 };
 const sorted = list => [...list].sort((a, b) => ORDER[a.group] - ORDER[b.group] || gamesOf(b) - gamesOf(a));
+const options = f => [...f.options.map((o, i) => `Option ${i + 1}: ${o.option} Gains: ${o.gains} Risks: ${o.risks}`), `Recommended: ${f.recommendation}`];
 const often = f => times(f) === 1 ? '' : `, ${times(f)} times in ${gamesOf(f)} game${gamesOf(f) === 1 ? '' : 's'}`;
 
 export function list(deck, all = false, pod = POD) {
@@ -262,12 +296,12 @@ export function list(deck, all = false, pod = POD) {
     + `${read_ ? `${read_} games read` : 'none of its games were read'}, ${tunings.length} tuning${tunings.length === 1 ? '' : 's'}`];
   const part = (status, more = () => []) => {
     for (const f of sorted(findings.filter(o => o.status === status))) {
-      out.push(`${f.id}  ${status}, ${f.group}${often(f)} | ${f.topic}, ${f.cause}, ${f.layer} | ${f.run} ${f.game}:${f.turn} | ${f.happened} Better: ${f.better}`, ...more(f).map(l => '      ' + l));
+      out.push(`${f.id}  ${status}, ${f.group}${often(f)} | ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''} | ${f.run} ${f.game}:${f.turn} | ${told(f)} Better: ${f.better}`, ...more(f).map(l => '      ' + l));
     }
   };
   const noted = f => [...(f.decision ? [`Decision: ${f.decision}`] : []), ...(f.fix ? [`Noted: ${f.fix}`] : [])];
   part('open', noted);
-  part('waiting-for-alex', f => [...f.options.map((o, i) => `Option ${i + 1}: ${o}`), `Recommended: ${f.recommendation}`]);
+  part('waiting-for-alex', options);
   if (all) for (const status of ['not-fixed', 'fixed', 'solved', 'decided']) part(status, noted);
   return out.join('\n');
 }
@@ -275,11 +309,12 @@ export function list(deck, all = false, pod = POD) {
 export function report(deck, pod = POD) {
   const { tunings, looks, findings } = read(deck, pod);
   const where = f => `${f.run} game ${f.game}, turn ${f.turn}`;
-  const line = f => `- **${f.id}** (${where(f)}; ${f.group}, ${f.topic}, ${f.cause}, ${f.layer}${often(f)}): ${f.happened} Better: ${f.better}`;
+  const line = f => `- **${f.id}** (${where(f)}; ${f.group}, ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''}${often(f)}): ${forAlex(f) ? '' : `${f.happened} `}Better: ${f.better}`;
+  const story = f => forAlex(f) ? STORY.map(s => `${s[0].toUpperCase()}${s.slice(1)}: ${f[s]}`) : [];
   const again = f => f.seen?.length ? [`Also: ${f.seen.map(s => where(s) + (s.happened ? ` (${s.happened})` : '')).join('; ')}`] : [];
   const part = (title, status, more = () => []) => {
     const chosen = sorted(findings.filter(f => f.status === status));
-    return chosen.length === 0 ? [] : ['', `## ${title}`, '', ...chosen.flatMap(f => [line(f), ...again(f), ...more(f)].map((m, i) => i ? '  - ' + m : m))];
+    return chosen.length === 0 ? [] : ['', `## ${title}`, '', ...chosen.flatMap(f => [line(f), ...story(f), ...again(f), ...more(f)].map((m, i) => i ? '  - ' + m : m))];
   };
   const decided = f => f.decision ? [`Decision: ${f.decision}`] : [];
   const note = word => f => [...decided(f), ...(f.fix ? [`${word}: ${f.fix}`] : [])];
@@ -287,7 +322,7 @@ export function report(deck, pod = POD) {
   const out = [`# Findings of ${deck}`, '', 'Made by `findings.mjs report`. New are the findings that were first seen in that look.', '',
     '| Look | Date | Run | Code | Games read | New: big | Debatable | Small |', '|---|---|---|---|---|---|---|---|',
     ...looks.map(l => `| ${l.look} | ${l.date} | ${l.run} | ${l.code} | ${l.games.length} | ${count(l, 'big')} | ${count(l, 'debatable')} | ${count(l, 'small')} |`)];
-  out.push(...part('Waiting for Alex', 'waiting-for-alex', f => [...f.options.map((o, i) => `Option ${i + 1}: ${o}`), `Recommended: ${f.recommendation}`]));
+  out.push(...part('Waiting for Alex', 'waiting-for-alex', options));
   out.push(...part('Open', 'open', note('Noted')));
   out.push(...part('Not fixed', 'not-fixed', note('Why')));
   out.push(...part('Fixed', 'fixed', f => [...decided(f), `Fix: ${f.fix}${f.reproduced === 'no' ? ' (the mistake did not come back on the position)' : ''}`]));
@@ -324,22 +359,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [command, first, ...rest] = process.argv.slice(2);
   const decks = () => first === EVERYONE ? listed() : [first];
   try {
-    if (command === 'list' && first) console.log(list(first, rest[0] === 'all'));
+    if (command === 'shared') {
+      for (const [name, who] of shared()) console.log([name, ...who.map(({ deck, finding: f }) => `  ${deck} ${f.id}  ${f.status}, ${f.group}: ${told(f)}`)].join('\n'));
+    } else if (command === 'list' && first) console.log(list(first, rest[0] === 'all'));
     else if (command === 'unread' && rest.length === 1) console.log(spread(unread(first, rest[0])));
     else if (command === 'add' && rest.length === 3) {
       const added = add(first, rest[0], rest[1], JSON.parse(fs.readFileSync(rest[2], 'utf8')));
       for (const f of added) console.log(`${f.deck} ${f.id}  game ${f.game}, turn ${f.turn}: ${f.what}`);
       console.log(`Added: ${added.length} plays. Still unread in ${first}: ${spread(unread(first, rest[1]))}`);
     } else if (command === 'set' && rest.length > 1) {
-      const f = set(first, rest[0], Object.fromEntries(rest.slice(1).map(a => a.includes('=') ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : fail(`Expected name=value, got ${a}`))));
+      const file = rest[1].includes('=') ? {} : JSON.parse(fs.readFileSync(rest[1], 'utf8'));
+      const f = set(first, rest[0], Object.assign(file, Object.fromEntries(rest.slice(rest[1].includes('=') ? 1 : 2).map(a => a.includes('=') ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : fail(`Expected name=value, got ${a}`)))));
       console.log(`${f.id}: ${f.status}`);
     } else if (command === 'start' && first) console.log(start(first));
     else if (command === 'end' && first) { end(first); console.log('Ended'); } else if (command === 'check' && first) {
-      const problems = decks().flatMap(d => check(d).map(p => `${d} ${p}`));
+      const problems = [...decks().flatMap(d => check(d).map(p => `${d} ${p}`)), ...(first === EVERYONE ? alone() : [])];
       if (problems.length) fail(problems);
       console.log('Complete');
     } else if (command === 'report' && first) for (const d of decks()) console.log(report(d));
-    else fail('Usage: list | unread | add | set | start | end | check | report; see the top of findings.mjs');
+    else fail('Usage: list | unread | add | set | shared | start | end | check | report; see the top of findings.mjs');
   } catch (e) {
     console.error(e.message);
     process.exit(1);

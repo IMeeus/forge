@@ -54,7 +54,7 @@ Give every rule its **layer**, by the first question that gets a yes:
 
 Done when Alex has agreed to every topic, and every rule has a layer.
 
-**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a finding with `status=waiting-for-alex`, options and a recommendation. Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
+**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a finding with `status=waiting-for-alex`, with the fields that `run-sims` gives for a play for Alex to decide (`set` takes them from a JSON file). Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
 
 Alex or another session may be working in the same folder: commit only your own files, and leave other changes as they are.
 
@@ -91,6 +91,8 @@ Done when nothing that was open at the start of the fix still is: each is `fixed
 Use the `run-sims` skill for 10 games, reading this deck. What it finds stays `open`: that is the input of the next round or the next tuning.
 
 Rounds left: back to step 4. Stop early when a look adds no `big` mistake. New plays that wait for Alex keep waiting; they don't stop the rounds.
+
+Once it is clear that no round follows, this was the last look: record its highlights, as `run-sims` says, so that a showcase can be made of it.
 
 ## 6. Report and record
 

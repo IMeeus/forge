@@ -58,7 +58,8 @@
           "turn": 43,
           "seed": 3003
         }
-      ]
+      ],
+      "shared": "attacks-who-cannot-lose"
     },
     {
       "id": "r1-2",
@@ -68,7 +69,7 @@
       "group": "small",
       "topic": "mana",
       "cause": "missing-rule",
-      "layer": "deck",
+      "layer": "table",
       "happened": "Borne Upon a Wind (2 mana, draws a card) stayed in hand from turn 5 to turn 21 while we were stuck on 3 lands. Ovika was discarded because the hand was full.",
       "better": "With few lands and none in hand, cast cheap cards that draw.",
       "seed": 3010,
@@ -78,7 +79,8 @@
         "thanos",
         "jace"
       ],
-      "status": "open"
+      "status": "open",
+      "shared": "holds-draw-when-short-of-lands"
     },
     {
       "id": "r1-3",

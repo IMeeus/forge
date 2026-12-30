@@ -8,9 +8,12 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r1-1** (custom-1230 game 7, turn 47; debatable, protection, missing-rule, deck): Situation: jace had 9 life and an empty board, with 11 lands. dina had just cast Blossoming Bogbeast (3/3, makes its whole team bigger when it attacks) and Pawn of Ulamog (2/2); the others had no creatures. Choice: after Return to the Light Realms, which brought back two planeswalkers and his mana rocks, the mana that was left went to a third planeswalker, Vraska. Secure the Wastes (a 1/1 blocker for each mana) stayed in hand. Result: dina attacked jace himself for 13 and he was out, with three planeswalkers in play. Better: Keep part of the mana for blockers when we have none and little life.
-  - Option 1: As now: every planeswalker is cast as soon as possible. Gains the most cards and power when nobody attacks jace; risks losing at once, because planeswalkers don't block.
-  - Option 2: At 10 life or less and without a creature, blockers go before the next planeswalker. Gains a turn of safety; costs one planeswalker a turn of use.
+- **r1-1** (custom-1230 game 7, turn 47; debatable, protection, missing-rule, deck): Better: Keep part of the mana for blockers when we have none and little life.
+  - Situation: jace had 9 life, 11 lands and an empty board. dina had just cast Blossoming Bogbeast, which makes her whole team bigger when it attacks, and Pawn of Ulamog. The others had no creatures.
+  - Choice: Return to the Light Realms brought back two planeswalkers and his mana rocks. The mana that was left went to a third planeswalker, Vraska. Secure the Wastes, a 1/1 blocker for each mana, stayed in hand.
+  - Result: dina attacked jace himself for 13 damage. He was out, with three planeswalkers in play.
+  - Option 1: As now: every planeswalker is cast as soon as possible. Gains: The most cards and power when nobody attacks him. Risks: He can be out at once, because planeswalkers don't block.
+  - Option 2: At 10 life or less and without a creature, blockers go before the next planeswalker. Gains: He survives a turn like this one. Risks: That planeswalker starts a turn later.
   - Recommended: Option 2: with this little life one attack decides the game, and Vraska can also come a turn later.
 
 ## Open
@@ -21,7 +24,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Also: custom-1230 game 6, turn 22
 - **r1-2** (custom-1230 game 0, turn 17; small, wipes, missing-rule, card): Ruinous Ultimatum was cast for only two creatures, a mana rock and an enchantment, with Serra's Emissary in hand. Better: Keep it for a bigger board and cast Serra's Emissary.
 - **r1-5** (custom-1230 game 9, turn 9; small, removal, wrong-rule, table): Swords to Plowshares went on Firebending Student (1/2) in the third round, because removal may be used on anything with a full hand. Better: Keep it for a creature that matters.
-- **r1-6** (custom-1230 game 2, turn 38; small, attacking, missing-rule, table, 2 times in 1 game): Tamiyo and Avacyn attacked dina at -4 life, who had Darksteel Angel and can't lose the game. The same with a Shark on turn 43. Better: Attack a player who can lose.
+- **r1-6** (custom-1230 game 2, turn 38; small, attacking, missing-rule, table, shared: attacks-who-cannot-lose, 2 times in 1 game): Tamiyo and Avacyn attacked dina at -4 life, who had Darksteel Angel and can't lose the game. The same with a Shark on turn 43. Better: Attack a player who can lose.
   - Also: custom-1230 game 2, turn 43
 
 ## Time limits and crashes

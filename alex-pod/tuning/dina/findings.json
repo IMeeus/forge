@@ -69,11 +69,18 @@
       "topic": "engine",
       "cause": "missing-rule",
       "layer": "deck",
-      "happened": "Situation: dina's only creature was Witch of the Moors (5 mana), just cast. Choice: Eldritch Evolution, which sacrifices a creature to find a better one, sacrificed the Witch for Tendershoot Dryad. Result: two cards and 8 mana for one creature, and the Witch never did anything.",
       "better": "Wait until there is a smaller creature to sacrifice.",
       "options": [
-        "As now (rule 13): sacrifice the least valuable creature that costs 3 mana or more, also when it is the only one. Gains the strong creature right away; costs a good card when only good ones are in play.",
-        "Wait when the only creature to sacrifice costs 5 mana or more, unless it is about to die anyway. Gains card value; the strong creature comes later, or not at all when the game ends first."
+        {
+          "option": "As now (rule 13): sacrifice the least valuable creature that costs 3 mana or more, also when it is the only one.",
+          "gains": "The strong creature right away.",
+          "risks": "A good card is lost whenever only good ones are in play."
+        },
+        {
+          "option": "Wait when the only creature to sacrifice costs 5 mana or more, unless it is about to die anyway.",
+          "gains": "Both creatures, when a smaller one comes along to sacrifice.",
+          "risks": "The strong creature comes later, or never when the game ends first."
+        }
       ],
       "recommendation": "Option 2: Tendershoot Dryad is better than the Witch, but not better than both together a turn later.",
       "seed": 3009,
@@ -83,7 +90,10 @@
         "thanos",
         "dina"
       ],
-      "status": "waiting-for-alex"
+      "status": "waiting-for-alex",
+      "situation": "dina's only creature was Witch of the Moors, a strong 5-mana creature she had just cast. She held Eldritch Evolution: sacrifice a creature and find a better one, which goes straight into play.",
+      "choice": "She sacrificed the Witch and found Tendershoot Dryad.",
+      "result": "Two cards and 8 mana for one creature. The Witch never did anything."
     },
     {
       "id": "r1-3",
@@ -94,11 +104,18 @@
       "topic": "protection",
       "cause": "wrong-rule",
       "layer": "deck",
-      "happened": "Situation: in the turn of jace, dina had 23 life, he had 16 damage ready to attack with and she had nothing left to block with. Choice: three times she paid 2 life to Erebos to draw a card, down to 17 life. Result: the attack left her at 2, and Sauron, the Lidless Eye, which takes 2 life from each opponent, finished her a turn later. With the 6 life she would have survived that.",
       "better": "Don't pay life that the next attack can make us miss.",
       "options": [
-        "As now (rule 16): draw as long as the next attack doesn't kill us, however little life is left after it. Gains three cards here; risks that any small damage after the attack is the end.",
-        "Only pay when at least 5 life is left after everything the opponents can hit us with. Gains safety against small damage; costs cards in the turns where she is under pressure."
+        {
+          "option": "As now (rule 16): draw as long as the next attack doesn't kill us, however little life is left after it.",
+          "gains": "Three cards here.",
+          "risks": "Any small damage after the attack is the end."
+        },
+        {
+          "option": "Only pay when at least 5 life is left after everything the opponents can hit us with.",
+          "gains": "Small damage after the attack no longer kills us.",
+          "risks": "Fewer cards in the turns when she is under pressure."
+        }
       ],
       "recommendation": "Option 2: cards are worth little when we don't live to use them.",
       "seed": 3006,
@@ -108,7 +125,10 @@
         "sauron-dark-lord",
         "dina"
       ],
-      "status": "waiting-for-alex"
+      "status": "waiting-for-alex",
+      "situation": "It was jace's turn and dina had 23 life. jace had 16 damage ready to attack with, and her creatures could not block it because of Serra's Emissary. Some of her creatures had just died, and Erebos then lets her pay 2 life to draw a card.",
+      "choice": "She paid three times and drew three cards.",
+      "result": "The attack left her at 2 life. A turn later Sauron, the Lidless Eye took 2 life from each opponent and she was out. With the 6 life she would have survived that."
     },
     {
       "id": "r1-4",

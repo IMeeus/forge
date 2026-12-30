@@ -11,23 +11,35 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r1-14** (ozai-t2-r1 game 5, turn 29; debatable, attacking, wrong-rule, deck, 2 times in 2 games): Ozai was cast with all eight mana and stayed home, because six mana would not be floating and everyone had a creature. Thanos had only Thor (5/5): Ozai (7/7 trample) would have survived a block, killed Thor or dealt 7, and made four mana. A turn later Thanos took control of him. We had 41 life. Better: Attack Thanos.
+- **r1-14** (ozai-t2-r1 game 5, turn 29; debatable, attacking, wrong-rule, deck, 2 times in 2 games): Better: Attack Thanos.
+  - Situation: Ozai had 41 life and had just cast Ozai (7/7, trample) with all eight mana. His protection needs six mana to be left, and there was none. thanos had one creature, Thor (5/5).
+  - Choice: Ozai stayed home.
+  - Result: A turn later thanos took control of him, before he had attacked. Attacking thanos would have been safe from a block by Thor, killed Thor or dealt 7 damage, and made four mana.
   - Also: ozai-t2-r3 game 1, turn 34 (Ozai (6/6 through Heartless Summoning) was cast with five mana floating after an attack, so without flying, and stayed home. thanos had one possible blocker, Human Torch (3/2). The Coming of Galactus destroyed Ozai the next turn, before he had attacked.)
-  - Option 1: As now (rule 2): he attacks only with six mana floating or when nothing can block him; otherwise Forge decides, which sometimes attacks and sometimes not.
-  - Option 2: He also attacks a player when he survives every block by that player's creatures (as the table behavior commander-safety judges it) and is not needed at home.
+  - Option 1: As now (rule 2): he attacks only with six mana left or when nothing can block him; otherwise Forge decides, which sometimes attacks and sometimes not. Gains: He is seldom lost in combat. Risks: He sits still, and is removed before he has done anything.
+  - Option 2: He also attacks a player when he survives every block by that player's creatures (as the table behavior commander-safety judges it) and is not needed at home. Gains: More attacks, and four extra mana each time. Risks: A trick or removal in combat kills him without the six mana.
   - Recommended: Option 2: it fits the plan to attack every turn, and four extra mana makes up for the smaller safety. The risk is a trick or removal in combat without six mana.
-- **r1-13** (ozai-t2-r1 game 4, turn 23; debatable, wipes, wrong-rule, deck): With six mana for the first time, Blasphemous Act was cast for 4 on five 1/1 Soldier tokens, so Ozai was not cast. Nobody had an untapped creature against him. The same in game 7, turn 24 (five Mites that can't block; Ozai cost 4 of our 6 mana), game 7, turn 33 (The Rise of Sozin on seven Soldiers, 40 life) and game 0, turn 27 (seven Soldiers and a Cadet). Better: Cast Ozai, attack, and wipe later.
-  - Option 1: As now (rule 12): a good wipe always goes before Ozai, also when he can then not be cast that turn.
-  - Option 2: When mana is short for both, Ozai goes first, unless the wipe keeps us alive or takes something serious: at least one strong creature, or attackers that would cost more than a third of our life.
-  - Option 3: When mana is short for both, Ozai always goes first unless the wipe keeps us alive.
+- **r1-13** (ozai-t2-r1 game 4, turn 23; debatable, wipes, wrong-rule, deck): Better: Cast Ozai, attack, and wipe later.
+  - Situation: Ozai had six mana for the first time, enough to cast Ozai. jace had five 1/1 Soldier tokens, and nobody had an untapped creature that could block Ozai.
+  - Choice: Blasphemous Act was cast for 4 mana to kill the five tokens, so there was not enough left for Ozai.
+  - Result: A turn without Ozai, to be rid of five small tokens. It happened three more times: game 7, turn 24 (five Mites that can't block), game 7, turn 33 (The Rise of Sozin on seven Soldiers, at 40 life) and game 0, turn 27 (seven Soldiers and a Cadet).
+  - Option 1: As now (rule 12): a good wipe always goes before Ozai, also when he can then not be cast that turn. Gains: The board is clear before he comes, so little can block or kill him. Risks: A whole turn of Ozai is lost to a few small tokens.
+  - Option 2: When mana is short for both, Ozai goes first, unless the wipe keeps us alive or takes something serious: at least one strong creature, or attackers that would cost more than a third of our life. Gains: Ozai attacks a turn earlier against small boards. Risks: The tokens stay and can grow into a problem.
+  - Option 3: When mana is short for both, Ozai always goes first unless the wipe keeps us alive. Gains: The fastest Ozai. Risks: A real board can block or kill him.
   - Recommended: Option 2. A few small tokens are not worth a turn without Ozai, but a real board is, and it would otherwise also block or kill him.
-- **r2-14** (ozai-t2-r2 game 6, turn 31; debatable, turn-order, missing-rule, deck): Ozai stayed home because of one big creature of an opponent. After combat we cast Cruel Administrator, and Warstorm Surge then killed that creature. The same with Koh in game 1, turn 32. Better: Remove the threat first, so that Ozai can attack.
-  - Option 1: As now: spells that do not help the attack wait until after combat (rule 6).
-  - Option 2: When Ozai stays home and a card in hand removes the creature he stays home for, cast that card before combat.
+- **r2-14** (ozai-t2-r2 game 6, turn 31; debatable, turn-order, missing-rule, deck): Better: Remove the threat first, so that Ozai can attack.
+  - Situation: Ozai was in play, but one big creature of an opponent made attacking too dangerous. In hand was Cruel Administrator, and with Warstorm Surge in play a creature that comes in also deals damage.
+  - Choice: Ozai stayed home, and Cruel Administrator was cast after combat.
+  - Result: Warstorm Surge then killed exactly the creature that Ozai had stayed home for, so he could have attacked. The same happened with Koh in game 1, turn 32.
+  - Option 1: As now (rule 6): spells that do not help the attack wait until after combat. Gains: Opponents see less before they choose their blocks. Risks: Ozai misses attacks that he could have made safely.
+  - Option 2: When Ozai stays home and a card in hand removes the creature he stays home for, cast that card before combat. Gains: An extra attack with Ozai. Risks: Hardly any: when he stays home there is no attack to save mana for.
   - Recommended: Option 2: it costs nothing, because when Ozai stays home there is no attack to save mana for.
-- **r2-15** (ozai-t2-r2 game 9, turn 39; debatable, mana, missing-rule, deck): Heartless Summoning stayed in hand from turn 31 to the end of the game. Ozai cost 8, then 10, and on turn 39 all 9 mana went unused. With it, Ozai would have cost 8 on turn 43, when he could not be cast. Better: Cast it late in the game when Ozai has become too expensive.
-  - Option 1: As now (rule 13): only with at most five lands and two creatures to cast.
-  - Option 2: Also when Ozai is not in play and costs more than the mana we have, and there is mana left this turn.
+- **r2-15** (ozai-t2-r2 game 9, turn 39; debatable, mana, missing-rule, deck): Better: Cast it late in the game when Ozai has become too expensive.
+  - Situation: Late in the game Ozai was not in play and had become expensive: he cost 8 mana, and later 10. Heartless Summoning, which makes creatures cost 2 less but gives them -1/-1, had been in hand since turn 31.
+  - Choice: Heartless Summoning stayed in hand to the end of the game. On turn 39 all 9 mana went unused.
+  - Result: On turn 43 Ozai could not be cast. With Heartless Summoning he would have cost 8, which was enough.
+  - Option 1: As now (rule 13): only with at most five lands and two creatures to cast. Gains: Our creatures keep their full size late in the game. Risks: Ozai can become too expensive to cast again.
+  - Option 2: Also when Ozai is not in play and costs more than the mana we have, and there is mana left this turn. Gains: Ozai comes back a turn or two earlier. Risks: Every creature of ours gets -1/-1.
   - Recommended: Option 2: every creature gets -1/-1, but with an empty board that costs little, and Ozai comes back a turn or two earlier.
 
 ## Open
@@ -43,7 +55,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Noted: Idea: rule 11 leaves three mana for Vindictive Warden when that knocks a player out.
 - **r3-3** (ozai-t2-r3 game 2, turn 29; big, attacking, missing-rule, deck): dina had 7 life and one flying blocker. Ozai, Ran and Shaw and Lion Vulture attacked SAU (31 to 14 life). Ashling and Longshot attacked dina and died. Better: All on dina: she can't stop enough of it. The rules look at what Ozai does alone or at attackers nobody can block, not at how many blockers there are.
   - Noted: Idea: rule 3 also asks breaksThrough (it counts the blockers) for all attackers together when Ozai is in play.
-- **r3-4** (ozai-t2-r3 game 3, turn 31; big, attacking, wrong-rule, deck): jace had Darksteel Angel (he can't lose the game). Ozai attacked him on turn 31 (5 to -10 life) and again on turn 34, while SAU, at 29 life, had no creature on turn 31. Better: Attack SAU: 15 on turn 31, and most likely out on turn 34 instead of 37. Someone who can't lose comes last, also when commander damage would knock him out.
+- **r3-4** (ozai-t2-r3 game 3, turn 31; big, attacking, wrong-rule, table, shared: attacks-who-cannot-lose): jace had Darksteel Angel (he can't lose the game). Ozai attacked him on turn 31 (5 to -10 life) and again on turn 34, while SAU, at 29 life, had no creature on turn 31. Better: Attack SAU: 15 on turn 31, and most likely out on turn 34 instead of 37. Someone who can't lose comes last, also when commander damage would knock him out.
   - Noted: Idea: rule 3 skips a player who can't lose the game while another one can, also for commander damage.
 - **r3-5** (ozai-t2-r3 game 4, turn 30; big, turn-order, missing-rule, deck): With 7 lands, Fists of Flame was cast before combat on Avatar Roku, who did not attack. After that only Cursed Mirror could be cast, with three five-drops in hand. We died two turns later without blockers. Better: Cursed Mirror and then a creature for five mana. Fists of Flame only on a creature that attacks, otherwise last.
   - Noted: Idea: Fists of Flame goes before combat only when its target attacks.

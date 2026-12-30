@@ -27,7 +27,7 @@ When a deck of the pool was never read, or nothing is open in the whole pool: a 
 
 ## 4. A round
 
-**Shared mistakes first.** The open findings of all decks with layer `forge`, `table` or `card` are one batch, fixed and committed as in step 4. The same cause in the lists of two decks is one fix, and both findings get it. Then replay the kept positions of every deck: these changes reach all of them.
+**Shared mistakes first.** The open findings of all decks with layer `forge`, `table` or `card` are one batch, fixed and committed as in step 4. The same cause in the lists of two decks is one fix, and both findings get it: `node findings.mjs shared` shows those that were linked; look for others too. Then replay the kept positions of every deck: these changes reach all of them.
 
 **Then each deck in turn**, the one with the most open `big` findings first. Read its class and list again (step 1), then do step 4 for what is still open there. Replaying comes first here too: a shared fix may have solved some of it. A mistake that turns out to be shared after all is fixed in the shared layer, with the positions of all decks replayed. Commit before you go to the next deck, so that a tuning that stops keeps every finished deck.
 
@@ -35,7 +35,7 @@ The logs of kept positions have only the id in their name, and two decks can bot
 
 **Then one look at the pool**: `run-sims` for 10 games of the pool, reading `everyone`.
 
-Rounds left: again from the shared mistakes. Stop early when a look adds no `big` mistake to any deck.
+Rounds left: again from the shared mistakes. Stop early when a look adds no `big` mistake to any deck. The last look also gets its highlights.
 
 ## 5. Report and record
 
