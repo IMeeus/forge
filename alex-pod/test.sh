@@ -14,7 +14,7 @@ tests_for() {
   local f deck found=
   while read -r f; do
     case "$f" in
-      *.md|*.sh|*.json|*.txt|alex-pod/tuning/*|.claude/*|'') continue ;;
+      *.md|*.sh|*.mjs|*.json|*.txt|alex-pod/tuning/*|.claude/*|'') continue ;;
       */DeckBehavior.java|*/CardBehavior*.java|*/Table*Behavior*.java) echo all; return ;;
       forge-ai/src/main/java/forge/ai/*Behavior.java|forge-gui-desktop/src/test/java/forge/ai/*BehaviorTest.java) ;;
       *) echo all; return ;;
@@ -28,6 +28,9 @@ tests_for() {
   [ -z "$found" ] || printf '%s\n' $found | sort -u
 }
 
+if [ $# = 0 ] || [ "$1" = changed ]; then
+  node --test "$(winpath "$POD/findings.test.mjs")" > "$POD/.tools/findings-test.txt" 2>&1 || { cat "$POD/.tools/findings-test.txt"; exit 1; }
+fi
 if [ "$1" = changed ]; then
   set -- $(cd "$ROOT" && { git -c core.safecrlf=false diff HEAD --name-only; git ls-files -o --exclude-standard; } | tests_for)
   if [ $# = 0 ]; then echo "No change needs a test"; detail="none needed"; exit 0; fi

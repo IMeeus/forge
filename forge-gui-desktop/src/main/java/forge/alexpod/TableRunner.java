@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -114,7 +115,14 @@ public final class TableRunner {
         switch (args[0]) {
         case "run" -> new TableRunner(podDir, options, false).run();
         case "report" -> report(podDir.resolve("results").resolve(name));
-        case "turn" -> ofRun(podDir, options).turns(Integer.parseInt(options.get("game")), options.getOrDefault("turn", "all"));
+        case "turn" -> {
+            final TableRunner run = ofRun(podDir, options);
+            if (options.containsKey("from")) {
+                run.keptTurns(Path.of(options.get("from")));
+            } else {
+                run.turns(Integer.parseInt(options.get("game")), options.getOrDefault("turn", "all"));
+            }
+        }
         case "log" -> new TableRunner(podDir, options, false).log(Integer.parseInt(options.get("game")));
         default -> throw new IllegalArgumentException("Unknown command " + args[0]);
         }
@@ -249,16 +257,34 @@ public final class TableRunner {
         } else {
             turns = Stream.of(which.split(",")).map(Integer::parseInt).toList();
         }
-        final Path logs = Files.createDirectories(runDir.resolve("turns").resolve("game-" + number));
-        final Worker worker = new Worker(100 + number);
+        final Map<Path, Path> logs = new LinkedHashMap<>();
+        for (final int turn : turns) {
+            logs.put(TablePosition.file(runDir, number, turn), runDir.resolve("turns").resolve("game-" + number).resolve("turn-" + turn + ".log"));
+        }
+        playTurns(logs, 100 + number);
+    }
+
+    /** Plays all positions of a folder, such as those that a tuning kept to check its fixes. */
+    private void keptTurns(final Path folder) throws IOException, InterruptedException {
+        final Map<Path, Path> logs = new LinkedHashMap<>();
+        try (Stream<Path> files = Files.list(folder)) {
+            files.filter(f -> f.toString().endsWith(".txt")).sorted()
+                    .forEach(f -> logs.put(f, runDir.resolve("turns").resolve("kept").resolve(f.getFileName().toString().replace(".txt", ".log"))));
+        }
+        playTurns(logs, 98);
+    }
+
+    private void playTurns(final Map<Path, Path> logs, final int workerId) throws IOException, InterruptedException {
+        final Worker worker = new Worker(workerId);
         try {
-            for (final int turn : turns) {
-                final Path log = logs.resolve("turn-" + turn + ".log");
-                final String answer = worker.ask(String.join("\t", TableWorker.TURN, TablePosition.file(runDir, number, turn).toString(), log.toString()));
-                System.out.println("turn " + turn + ": " + (answer == null ? "stopped at the time limit" : answer.replace(TableWorker.TURN + "\t", "")) + " (ms)  " + log);
-                TablePosition.missingIn(TablePosition.file(runDir, number, turn)).forEach(m -> System.out.println("    not restored: " + m));
+            for (final Map.Entry<Path, Path> e : logs.entrySet()) {
+                Files.createDirectories(e.getValue().getParent());
+                final String answer = worker.ask(String.join("\t", TableWorker.TURN, e.getKey().toAbsolutePath().toString(), e.getValue().toString()));
+                System.out.println(e.getKey().getFileName().toString().replace(".txt", "") + ": "
+                        + (answer == null ? "stopped at the time limit" : answer.replace(TableWorker.TURN + "\t", "")) + " (ms)  " + e.getValue());
+                TablePosition.missingIn(e.getKey()).forEach(m -> System.out.println("    not restored: " + m));
                 if (answer == null || answer.equals(Worker.GONE)) {
-                    throw new IOException("The worker stopped at turn " + turn + "; see worker-" + (100 + number) + ".log");
+                    throw new IOException("The worker stopped at " + e.getKey() + "; see worker-" + workerId + ".log");
                 }
             }
         } finally {

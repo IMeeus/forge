@@ -21,7 +21,7 @@ Decks are tuned one after another. The final report goes in the tuning folder.
 
 ## Findings
 
-`alex-pod/tuning/<deck>-<date>/findings.json`, in git. The agent writes the judgment, all findings of a round in one go. A script adds id, seed, decks, position, commit and times, and checks that every field has a known value.
+`alex-pod/tuning/<deck>-<date>/findings.json`, in git. The agent writes the judgment, all findings of a round in one go. A script adds id, seed, decks, the code of the round, time limits and times, keeps the position, and checks that every field has a known value.
 
 - `group`: `big` (surely wrong, and it mattered: fixed), `debatable` (never fixed during a run, waits for Alex, with `options` and `recommendation`), `small` (listed; fixed only when easy or when it keeps coming back)
 - `topic`: the skill's topics (`commander`, `attacking`, `wipes`, `removal`, `graveyard`, ...), `blocking`, `mana`
@@ -57,6 +57,6 @@ Later, if starting still takes a noticeable share: a Forge on standby that has l
 2. [x] Flag slow decisions, start without the data for random decks, a fixed seed in all our tests. Alex: seeds work well enough and positions check the fixes, so the limit of 60 seconds stays, as long as a slow decision is visible (`slow-decisions.tsv`).
 3. [x] Save and load positions (`positions=yes`, `sim.sh turn`). Saving takes 0.3-0.4% of the time and changes no log; 491 of 531 loaded turns had the same plays as the game.
 4. [x] Scripts: only games with one deck (`with=`), automatic times (`.tools/times.tsv`), choosing tests (`test.sh changed`), speed: `build.sh quick` takes 21 s instead of 58 s, and tests run in 3 processes, as fast as 6.
-5. [ ] The findings file and its script.
+5. [x] The findings file and its script (`findings.mjs`; the values it accepts are at its top). It keeps the position of every repeated mistake, and `sim.sh turn from=<folder>` plays them all.
 6. [ ] Rewrite the tune-deck skill.
 7. [ ] Trial on Ozai, without showing the agent the list of what is still wrong in his class comment. Go through the findings with Alex and adjust the skill.

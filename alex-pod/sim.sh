@@ -12,8 +12,14 @@
 #   sim.sh report name=X
 #   sim.sh log name=X pool=P game=N [the run's decks=, seed=, table=, cards=, styles=, decks-behavior=, with= and game-seconds=]    one game again, with its full log
 #   sim.sh turn name=X game=N [turn=23|23,24|all]    these turns again from their saved positions, with the code of now; the log goes to turns/ in the run
+#   sim.sh turn name=X from=folder    all positions in this folder, such as tuning/<deck>-<date>/positions, with the settings of run X; the logs go to turns/kept/
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
 set_version
 timed "sim.sh $*"
-forge_java forge.alexpod.TableRunner "$@"
+args=()
+for a in "$@"; do
+  case "$a" in from=*) a="from=$(winpath "$(cd "${a#from=}" && pwd)")" ;; esac  # Java starts in another folder
+  args+=("$a")
+done
+forge_java forge.alexpod.TableRunner "${args[@]}"

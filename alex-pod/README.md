@@ -11,6 +11,7 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./sim.sh run name=ozai pool=custom with=ozai games=10    # only games with this deck in them
     ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
     ./sim.sh turn name=look game=12 turn=23     # one turn of a run with positions=yes again, from its start
+    node findings.mjs                           # what a tuning found: usage at the top of the file
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
     ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window
     ./play.sh watch pool=precons                # or watch four AI players
