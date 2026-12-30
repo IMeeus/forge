@@ -105,7 +105,8 @@ public class AiAttackController {
 
     public AiAttackController(final Player ai, boolean nextTurn) {
         this.ai = ai;
-        defendingOpponent = choosePreferredDefenderPlayer(ai, true);
+        final Player wanted = nextTurn ? null : DeckBehavior.ask(ai, behavior -> behavior.defender(ai), null);
+        defendingOpponent = wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true);
         myList = ai.getCreaturesInPlay();
         this.nextTurn = nextTurn;
         refreshCombatants(defendingOpponent);

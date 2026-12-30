@@ -11,16 +11,19 @@ import java.util.stream.Collectors;
 
 import forge.ai.DeckBehavior.Advice;
 import forge.card.CardType;
+import forge.card.mana.ManaCostShard;
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
+import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.CostExile;
 import forge.game.keyword.Keyword;
+import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.AbilitySub;
@@ -66,6 +69,24 @@ import forge.util.AITimeoutTracker;
  * Anger: belongs in the graveyard and is never returned from it, also before we have a Mountain.
  * The Warring Triad: only a creature worth returning with eight other cards in the graveyard.
  * Commander's Sphere, Mind Stone: not sacrificed for a card before we have eight mana sources, unless we would lose them.
+ * Toxic Deluge: as the table behavior board-wipes, with the smallest X that does it best. We keep 10 life, unless it saves us.
+ * Final Act: as the table behavior board-wipes; it then also destroys planeswalkers and exiles graveyards. Also for two
+ *     planeswalkers of the opponents, and then it leaves the creatures alone.
+ * Culling Ritual: before combat, when the opponents lose at least three permanents more than we do.
+ * Planar Engineering: in our own main phase, as long as there are four basic lands left to find.
+ * Restorative Technique: in our own main phase, for ourselves; the counter goes to our best creature, but it doesn't need one.
+ * Hermit Druid: at the end of the turn before ours, or before our land when we have none in hand, as long as 30 cards are left
+ *     in the library.
+ * Exsanguinate: after combat, for 5 or more, or when it knocks a player out.
+ * Culling the Weak: before combat, for a creature of mana value 2 or less, when the mana lets us cast a card that we couldn't
+ *     cast otherwise.
+ * Wight of the Reliquary: sacrifice only a token or a creature worth less than a land, at the end of the turn before ours.
+ * Ribtruss Roaster: devour every token with 2 power or less: each one gives a Pest every turn.
+ * Beledros Witherbloom: pay 10 life for our lands when that leaves 15, we don't die next turn without that life, and
+ *     there is an expensive card in hand to cast with them.
+ * Stensian Sanguinist: deathtouch goes to the attacker that is hardest to block, because it has to hit a player.
+ * Deadly Brew: with no creature of our own, or one that is worth little.
+ * The Legend of Kyoshi: with a creature with 3 or more power.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -105,6 +126,19 @@ public final class CardBehavior {
     private static final int WILDSPEAKER_BONUS = 3;
     private static final int WORTH_EVOKING = 5;
 
+    private static final int LIBRARY_FOR_DRUID = 30;
+    private static final int WORTH_DRAINING = 5;
+    private static final int RITUAL_GAIN = 3;
+    private static final int LIFE_FOR_BELEDROS = 25;
+    private static final int BELEDROS_COSTS = 10;
+    private static final int LANDS_FOR_BELEDROS = 5;
+    private static final int POWER_FOR_KYOSHI = 3;
+    private static final int SMALL_POWER = 2;
+    /** What a life less counts for when choosing X for Toxic Deluge. */
+    private static final int LIFE_VALUE = 15;
+    private static final int LIFE_AT_START = 40;
+    private static final String WIGHT = "Wight of the Reliquary";
+
     private int failures;
 
     /** How often this crashed and Forge decided instead. */
@@ -127,6 +161,23 @@ public final class CardBehavior {
     static GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
         final GameEntity deck = DeckBehavior.ask(ai, d -> d.choose(ai, sa, options), null);
         return deck != null ? deck : guarded(ai, () -> chooseCard(sa, options), null);
+    }
+
+    /** Picks what to sacrifice as a cost; null: no opinion. */
+    static Card sacrifice(final Player ai, final SpellAbility sa) {
+        final Card deck = DeckBehavior.ask(ai, d -> d.sacrifice(ai, sa), null);
+        return deck != null ? deck : guarded(ai, () -> sa.getHostCard().getName().equals(WIGHT) ? forWight(ai, sa) : null, null);
+    }
+
+    /** For "sacrifice any number of permanents"; null: no opinion. */
+    static CardCollection sacrificeAnyNumber(final Player ai, final SpellAbility sa, final CardCollectionView options, final int max) {
+        return guarded(ai, () -> {
+            if (!sa.getHostCard().getName().equals("Ribtruss Roaster") || !sa.isKeyword(Keyword.DEVOUR)) {
+                return null;
+            }
+            final CardCollection small = CardLists.filter(options, CardBehavior::isSmallToken);
+            return small.size() <= max ? small : new CardCollection(small.subList(0, max));
+        }, null);
     }
 
     /** What to exile as a cost; null: no opinion. */
@@ -191,6 +242,17 @@ public final class CardBehavior {
                 sa.getParam("AllValid"), ai, sa.getHostCard(), sa).size() >= 3 ? Advice.PLAY : Advice.HOLD;
         case KNOLLSPINE -> DeckBehavior.isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case SUMMONS -> judgeSummons(ai, sa);
+        case "Toxic Deluge" -> judgeDeluge(ai, sa);
+        case "Planar Engineering" -> DeckBehavior.isOwnMain(ai) && CardLists.count(ai.getCardsIn(ZoneType.Library), Card::isBasicLand) >= 4
+                ? Advice.PLAY : Advice.HOLD;
+        case "Restorative Technique" -> judgeTechnique(ai, sa);
+        case "Final Act" -> judgeFinalAct(ai, sa);
+        case "Culling Ritual" -> isMain(ai, PhaseType.MAIN1) && ritualLead(ai) >= 3 ? Advice.PLAY : Advice.HOLD;
+        case "Exsanguinate" -> judgeExsanguinate(ai, sa);
+        case "Culling the Weak" -> isMain(ai, PhaseType.MAIN1) && ritualHelps(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Deadly Brew" -> DeckBehavior.isOwnMain(ai) && ai.getCreaturesInPlay().stream().mapToInt(ComputerUtilCard::evaluateCreature).min()
+                .orElse(0) < DECENT_CREATURE / 2 + ARRIVAL_BONUS ? Advice.NONE : Advice.HOLD;
+        case "The Legend of Kyoshi" -> ai.getCreaturesInPlay().anyMatch(c -> c.getNetPower() >= POWER_FOR_KYOSHI) ? Advice.NONE : Advice.HOLD;
         case "Stitch Together" -> DeckBehavior.isOwnMain(ai) && ai.getCardsIn(ZoneType.Graveyard).size() >= THRESHOLD
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
@@ -261,11 +323,137 @@ public final class CardBehavior {
             yield DeckBehavior.playOn(sa, ai.getLife() < LIFE_FOR_PRIEST ? null : best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget));
         }
         case "Phoenix Down" -> judgePhoenixDown(ai, sa);
+        case "Hermit Druid" -> sa.getApi() != ApiType.DigUntil ? Advice.NONE : ai.getCardsIn(ZoneType.Library).size() > LIBRARY_FOR_DRUID
+                && (isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN1) && ai.getLandsPlayedThisTurn() == 0
+                && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)) ? Advice.PLAY : Advice.HOLD;
+        case WIGHT -> isEndBeforeOurs(ai) && forWight(ai, sa) != null ? Advice.PLAY : Advice.HOLD;
+        case "Beledros Witherbloom" -> isMain(ai, PhaseType.MAIN2) && ai.getLife() >= LIFE_FOR_BELEDROS && isWorthUntapping(ai)
+                && TableAttackBehavior.lifeLostNextTurn(ai, null) < ai.getLife() - BELEDROS_COSTS ? Advice.PLAY : Advice.HOLD;
         case COIN -> DeckBehavior.isOwnMain(ai) && strongOnes(ai).size() >= 2 ? Advice.PLAY : Advice.HOLD;
         case "Commander's Sphere", "Mind Stone" -> manaSources(ai) >= ENOUGH_MANA_SOURCES
                 || ComputerUtil.predictThreatenedObjects(ai, sa).contains(host) ? Advice.NONE : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static boolean isEndBeforeOurs(final Player ai) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return ph.is(PhaseType.END_OF_TURN) && !ph.isPlayerTurn(ai) && ph.isPlayerNextTurn(ai) && ai.getGame().getStack().isEmpty();
+    }
+
+    private static boolean isSmallToken(final Card c) {
+        return c.isToken() && c.isCreature() && !c.isLand() && c.getNetPower() <= SMALL_POWER;
+    }
+
+    private static Card forWight(final Player ai, final SpellAbility sa) {
+        return ai.getCreaturesInPlay().stream().filter(c -> !c.equals(sa.getHostCard()) && !c.isCommander() && c.canBeSacrificedBy(sa, false)
+                && (isSmallToken(c) || ComputerUtilCard.evaluateCreature(c) < DECENT_CREATURE / 2 + ARRIVAL_BONUS))
+                .min(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(Card::getId)).orElse(null);
+    }
+
+    private static boolean isWorthUntapping(final Player ai) {
+        final int tapped = CardLists.count(ai.getLandsInPlay(), Card::isTapped);
+        return tapped >= LANDS_FOR_BELEDROS && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && c.getCMC() <= tapped && c.getCMC() >= LANDS_FOR_BELEDROS - 1);
+    }
+
+    private static Advice judgeDeluge(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        int best = 0;
+        int most = Integer.MIN_VALUE;
+        for (int x = 1; x < ai.getLife(); x++) {
+            final int size = x;
+            final List<Card> lost = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && (c.getNetToughness() <= size
+                    || !c.hasKeyword(Keyword.INDESTRUCTIBLE) && ComputerUtilCombat.getDamageToKill(c, false) <= size));
+            final boolean saves = TableSpellBehavior.savesUs(ai, lost);
+            if (!saves && (ai.getLife() - x < LIFE_TO_KEEP || !TableSpellBehavior.isGoodTrade(ai, lost))) {
+                continue;
+            }
+            final int gain = lost.stream().mapToInt(c -> (c.getController().isOpponentOf(ai) ? 1 : -2) * ComputerUtilCard.evaluateCreature(c)).sum()
+                    - x * LIFE_VALUE * LIFE_AT_START / Math.max(LIFE_AT_START, ai.getLife());
+            if (gain > most) {
+                most = gain;
+                best = x;
+            }
+        }
+        if (best == 0) {
+            return Advice.HOLD;
+        }
+        sa.setXManaCostPaid(best);
+        return Advice.PLAY;
+    }
+
+    private static Advice judgeTechnique(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai) || !ai.getCardsIn(ZoneType.Library).anyMatch(Card::isBasicLand)) {
+            return Advice.HOLD;
+        }
+        sa.resetTargets();
+        sa.getTargets().add(ai);
+        for (AbilitySub sub = sa.getSubAbility(); sub != null; sub = sub.getSubAbility()) {
+            if (sub.getApi() == ApiType.PutCounter) {
+                final Card best = ai.getCreaturesInPlay().stream().filter(sub::canTarget).max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature)
+                        .thenComparingInt(c -> -c.getId())).orElse(null);
+                sub.resetTargets();
+                if (best != null) {
+                    sub.getTargets().add(best);
+                }
+            }
+        }
+        return Advice.PLAY;
+    }
+
+    private static Advice judgeFinalAct(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        final List<Card> creatures = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && !c.hasKeyword(Keyword.INDESTRUCTIBLE));
+        final boolean wipe = TableSpellBehavior.isGoodTrade(ai, creatures) || TableSpellBehavior.savesUs(ai, creatures);
+        final int walkers = CardLists.count(ai.getOpponents().getCardsIn(ZoneType.Battlefield), Card::isPlaneswalker);
+        if (!wipe && walkers < 2) {
+            return Advice.HOLD;
+        }
+        final List<AbilitySub> chosen = new ArrayList<>();
+        for (final AbilitySub mode : CharmEffect.makePossibleOptions(sa)) {
+            if (mode.getApi() == ApiType.DestroyAll && (mode.getParam("ValidCards").equals("Creature") ? wipe
+                    : mode.getParam("ValidCards").equals("Planeswalker") && walkers > 0) || mode.getApi() == ApiType.ChangeZoneAll) {
+                mode.setActivatingPlayer(ai);
+                chosen.add(mode);
+            }
+        }
+        sa.setSubAbility(null);
+        sa.setChosenList(chosen);
+        CharmEffect.chainAbilities(sa, chosen);
+        return Advice.PLAY;
+    }
+
+    /** How many more permanents the opponents together lose to Culling Ritual than we do. */
+    private static int ritualLead(final Player ai) {
+        return ai.getGame().getCardsIn(ZoneType.Battlefield).stream().filter(c -> !c.isLand() && c.getCMC() <= 2 && !c.hasKeyword(Keyword.INDESTRUCTIBLE))
+                .mapToInt(c -> c.getController().isOpponentOf(ai) ? 1 : -1).sum();
+    }
+
+    private static Advice judgeExsanguinate(final Player ai, final SpellAbility sa) {
+        if (!isMain(ai, PhaseType.MAIN2)) {
+            return Advice.HOLD;
+        }
+        final int x = ComputerUtilCost.setMaxXValue(sa, ai, false);
+        return x >= WORTH_DRAINING || ai.getOpponents().stream().anyMatch(o -> o.canLoseLife() && o.getLife() <= x) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    private static boolean ritualHelps(final Player ai) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        final List<Card> green = CardLists.filter(ai.getLandsInPlay(), l -> !l.isTapped() && makes(l, "G"));
+        // the ritual itself costs {B}
+        final int greens = green.size() - (ai.getLandsInPlay().anyMatch(l -> !l.isTapped() && !green.contains(l) && makes(l, "B")) ? 0 : 1);
+        return ai.getCreaturesInPlay().anyMatch(c -> !c.isCommander() && c.getCMC() <= 2 && isSmallToken(c) || c.getCMC() == 1)
+                && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature() && c.getCMC() > mana && c.getCMC() <= mana + RITUAL_GAIN
+                && c.getManaCost().getShardCount(ManaCostShard.GREEN) <= greens);
+    }
+
+    /** Not counting filter lands, which want mana first. */
+    private static boolean makes(final Card land, final String color) {
+        return land.getManaAbilities().stream().anyMatch(m -> m.canProduce(color) && (m.getPayCosts() == null || m.getPayCosts().getTotalMana().isZero()));
     }
 
     static int manaSources(final Player ai) {
@@ -327,6 +515,13 @@ public final class CardBehavior {
         final String name = sa.getHostCard().getName();
         if (name.equals("Foundation Breaker") && sa.getApi() == ApiType.Destroy) {
             return ai.getOpponents().getCardsIn(ZoneType.Battlefield).anyMatch(sa::canTarget) ? Advice.NONE : Advice.HOLD;
+        }
+        if (name.equals("Stensian Sanguinist") && sa.getApi() == ApiType.Pump) {
+            final Combat combat = ai.getGame().getCombat();
+            return combat == null ? Advice.NONE : DeckBehavior.playOn(sa, combat.getAttackers().stream().filter(c -> c.getController().equals(ai) && sa.canTarget(c)
+                    && combat.getDefenderPlayerByAttacker(c) != null && combat.getDefenderByAttacker(c) instanceof Player)
+                    .min(Comparator.<Card>comparingInt(c -> TableAttackBehavior.blockersAgainst(c, combat.getDefenderPlayerByAttacker(c)).size())
+                            .thenComparingInt(c -> -c.getNetPower()).thenComparingInt(Card::getId)).orElse(null));
         }
         if (name.equals("Impulsivity") && sa.getApi() == ApiType.Play) {
             final List<Card> good = CardLists.filter(graveyards(ai), c -> sa.canTarget(c) && isGoodForFree(ai, c));

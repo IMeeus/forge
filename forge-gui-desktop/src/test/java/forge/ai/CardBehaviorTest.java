@@ -11,6 +11,7 @@ import forge.game.Game;
 import forge.game.GameActionUtil;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.combat.Combat;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -453,5 +454,201 @@ public class CardBehaviorTest extends AITest {
         for (final String n : new String[] {"Haunting Voyage", "Jubilation", "Return of the Wildspeaker"}) {
             Assert.assertEquals(judge(n), Advice.PLAY, n);
         }
+    }
+
+    private SpellAbility ability(final Card c, final ApiType api) {
+        final SpellAbility sa = c.getSpellAbilities().stream().filter(s -> s.isActivatedAbility() && s.getApi() == api).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    /** The end of the turn before ours. */
+    private void endBeforeOurs() {
+        game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, first);
+        Assert.assertTrue(game.getPhaseHandler().isPlayerNextTurn(ai));
+    }
+
+    @Test
+    public void toxicDelugeWithTheSmallestX() {
+        final SpellAbility sa = spell("Toxic Deluge");
+        creature("Grizzly Bears", first);
+        creature("Grizzly Bears", second);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "two creatures");
+        creature("Hill Giant", second);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(3));
+        ai.setLife(12, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "keeps 10 life");
+    }
+
+    @Test
+    public void cullingRitualWhenTheyLoseMore() {
+        final SpellAbility sa = spell("Culling Ritual");
+        addCard("Sol Ring", first);
+        addCard("Sol Ring", second);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        creature("Grizzly Bears", second);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        addCard("Sol Ring", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+    }
+
+    @Test
+    public void hermitDruidFindsALand() {
+        final SpellAbility sa = ability(creature("Hermit Druid", ai), ApiType.DigUntil);
+        fillLibrary(ai, 10);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY, "no land in hand");
+        addCardToZone("Forest", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        endBeforeOurs();
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        while (ai.getCardsIn(ZoneType.Library).size() > 30) {
+            ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
+        }
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+    }
+
+    @Test
+    public void exsanguinateForEnough() {
+        final SpellAbility sa = spell("Exsanguinate");
+        addCards("Swamp", 6, ai);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "X is 4");
+        first.setLife(4, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        first.setLife(40, null);
+        addCard("Swamp", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        phase(PhaseType.MAIN1);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+    }
+
+    @Test
+    public void cullingTheWeakForSomethingBig() {
+        final SpellAbility sa = spell("Culling the Weak");
+        addCards("Swamp", 4, ai);
+        addToken("bg_1_1_pest_lifegain", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        addCardToZone("Beledros Witherbloom", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "nothing makes green mana");
+        addCards("Forest", 1, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void wightSacrificesOnlySmallCreatures() {
+        final SpellAbility sa = ability(creature("Wight of the Reliquary", ai), ApiType.ChangeZone);
+        creature("Craw Wurm", ai);
+        endBeforeOurs();
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        final Card pest = addToken("bg_1_1_pest_lifegain", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.sacrifice(ai, sa), pest);
+    }
+
+    @Test
+    public void roasterDevoursSmallTokens() {
+        final Card roaster = creature("Ribtruss Roaster", ai);
+        final Card pest = addToken("bg_1_1_pest_lifegain", ai);
+        creature("Craw Wurm", ai);
+        final SpellAbility sa = roaster.getReplacementEffects().stream().map(r -> r.getOverridingAbility())
+                .filter(s -> s != null && s.getApi() == ApiType.Sacrifice).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.sacrificeAnyNumber(ai, sa, ai.getCreaturesInPlay(), 10), new CardCollection(pest));
+    }
+
+    @Test
+    public void beledrosPaysForSomethingBig() {
+        final SpellAbility sa = ability(creature("Beledros Witherbloom", ai), ApiType.UntapAll);
+        addCards("Swamp", 5, ai).forEach(l -> l.setTapped(true));
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        addCardToZone("Creakwood Liege", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        ai.setLife(24, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+    }
+
+    @Test
+    public void sanguinistHelpsWhoGetsThrough() {
+        final Card sanguinist = creature("Stensian Sanguinist", ai);
+        final Card sengir = creature("Sengir, the Dark Baron", ai);
+        creature("Grizzly Bears", first);
+        final SpellAbility sa = sanguinist.getTriggers().get(0).ensureAbility();
+        sa.setActivatingPlayer(ai);
+        final Combat combat = new Combat(ai);
+        combat.addAttacker(sanguinist, first);
+        combat.addAttacker(sengir, first);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), sengir);
+    }
+
+    @Test
+    public void deadlyBrewAndKyoshi() {
+        Assert.assertEquals(judge("Deadly Brew"), Advice.NONE);
+        Assert.assertEquals(judge("The Legend of Kyoshi"), Advice.HOLD);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(judge("Deadly Brew"), Advice.HOLD);
+        Assert.assertEquals(judge("The Legend of Kyoshi"), Advice.NONE);
+    }
+
+    @Test
+    public void theDeckOverrulesWhatIsSacrificed() {
+        final SpellAbility sa = ability(creature("Wight of the Reliquary", ai), ApiType.ChangeZone);
+        final Card wurm = creature("Craw Wurm", ai);
+        addToken("bg_1_1_pest_lifegain", ai);
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Card sacrifice(final Player p, final SpellAbility s) {
+                return wurm;
+            }
+        });
+        Assert.assertEquals(CardBehavior.sacrifice(ai, sa), wurm);
+    }
+
+    @Test
+    public void planarEngineeringNeedsBasicLands() {
+        final SpellAbility sa = spell("Planar Engineering");
+        while (!ai.getCardsIn(ZoneType.Library).isEmpty()) {
+            ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
+        }
+        addCardToZone("Forest", ai, ZoneType.Library);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        for (int i = 0; i < 3; i++) {
+            addCardToZone("Swamp", ai, ZoneType.Library);
+        }
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void restorativeTechniqueNeedsNoCreature() {
+        final SpellAbility sa = spell("Restorative Technique");
+        addCardToZone("Forest", ai, ZoneType.Library);
+        final SpellAbility counter = sa.getSubAbility().getSubAbility();
+        creature("Grizzly Bears", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargets().getFirstTargetedPlayer(), ai);
+        Assert.assertTrue(counter.getTargets().isEmpty());
+        final Card ours = creature("Grizzly Bears", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(counter.getTargetCard(), ours);
+    }
+
+    @Test
+    public void finalActChoosesWhatItNeeds() {
+        final SpellAbility sa = spell("Final Act");
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "two creatures");
+        addCard("Ajani Steadfast", first);
+        addCard("Teferi, Temporal Archmage", second);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY, "two planeswalkers");
+        Assert.assertTrue(sa.getChosenList().stream().noneMatch(m -> "Creature".equals(m.getParam("ValidCards"))));
+        creature("Craw Wurm", second);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getChosenList().size(), 3, "creatures, planeswalkers and graveyards");
     }
 }

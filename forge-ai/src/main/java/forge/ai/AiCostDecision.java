@@ -517,7 +517,7 @@ public class AiCostDecision extends CostDecisionMakerBase {
         }
 
         int c = cost.getAbilityAmount(ability);
-        final Card decided = c == 1 ? DeckBehavior.ask(player, behavior -> behavior.sacrifice(player, ability), null) : null;
+        final Card decided = c == 1 ? CardBehavior.sacrifice(player, ability) : null;
         if (decided != null) {
             return PaymentDecision.card(decided);
         }

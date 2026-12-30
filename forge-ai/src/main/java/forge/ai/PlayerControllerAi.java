@@ -367,6 +367,10 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public CardCollectionView choosePermanentsToSacrifice(SpellAbility sa, int min, int max, CardCollectionView validTargets, String message) {
+        final CardCollection decided = CardBehavior.sacrificeAnyNumber(player, sa, validTargets, max);
+        if (decided != null && min == 0) {
+            return decided;
+        }
         final CardCollectionView sacrificed = ComputerUtil.choosePermanentsToSacrifice(player, validTargets, max, sa, false, min == 0);
         if (sacrificed != null && min == 0 && max > 1 && forge.ai.ability.SacrificeWorth.applies(sa)) {
             return forge.ai.ability.MayDecisions.limitSacrifices(player, sa, sacrificed); // "any number": not all of them
@@ -802,7 +806,7 @@ public class PlayerControllerAi extends PlayerController {
     public void playSpellAbilityNoStack(SpellAbility effectSA, boolean canSetupTargets) {
         if (canSetupTargets)
             brains.doTrigger(effectSA, true); // first parameter does not matter, since return value won't be used
-        else if (DeckBehavior.cost(effectSA) > 0 && !effectSA.usesTargeting()
+        else if ((DeckBehavior.cost(effectSA) > 0 || effectSA.getPayCosts() != null && effectSA.getPayCosts().hasSpecificCostType(CostPayLife.class)) && !effectSA.usesTargeting()
                 && CardBehavior.aimTrigger(player, effectSA) == DeckBehavior.Advice.HOLD)
             return; // "you may pay": Forge always does
         ComputerUtil.playNoStack(player, effectSA, getGame(), true);

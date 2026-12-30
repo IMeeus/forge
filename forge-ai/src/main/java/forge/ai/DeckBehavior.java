@@ -38,7 +38,7 @@ public abstract class DeckBehavior {
 
     /** All decks that have a behavior. */
     private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new,
-            "elementals", ElementalsBehavior::new, "nelly-borca", NellyBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
@@ -101,6 +101,11 @@ public abstract class DeckBehavior {
 
     /** Whether a creature attacks this defender; null: no opinion. */
     protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        return null;
+    }
+
+    /** Which opponent to attack first; null: no opinion. */
+    protected Player defender(final Player ai) {
         return null;
     }
 
