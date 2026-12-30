@@ -1,0 +1,480 @@
+package forge.ai;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import forge.game.GameEntity;
+import forge.game.ability.AbilityUtils;
+import forge.game.ability.ApiType;
+import forge.game.card.Card;
+import forge.game.card.CardLists;
+import forge.game.combat.Combat;
+import forge.game.combat.CombatUtil;
+import forge.game.cost.CostSacrifice;
+import forge.game.keyword.Keyword;
+import forge.game.keyword.KeywordInterface;
+import forge.game.phase.PhaseHandler;
+import forge.game.phase.PhaseType;
+import forge.game.player.Player;
+import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
+
+/*
+ * Ozai, the Phoenix King
+ *
+ * Attack with Ozai every turn. He makes four mana when he attacks, and while he is in play we never lose mana. With six
+ * mana floating he flies and is indestructible. So he attacks first, and we cast our spells after combat. Three hits knock a
+ * player out by commander damage.
+ *
+ * To change how the deck plays, change these rules first, then the code and its tests. Whatever is not here, the card and
+ * table behavior decide, and after that Forge.
+ *
+ * OZAI
+ *
+ * 1. Cast him as soon as there is mana, before other spells, also after he has died: he has haste and gives four mana back.
+ *    A mana rock goes first when there is mana for both. From 12 mana on he comes after the other spells.
+ * 2. He attacks when six mana will be floating, counting what attacking gives and what we can still tap, or when nothing can
+ *    block him. He stays home if the swing back would otherwise cost more than half of our life and he makes that less. When
+ *    he knocks a player out, only if that would let another one kill us. Right after the attack we tap up to six.
+ * 3. He attacks players, never planeswalkers, because of commander damage: one he knocks out, then the one with the most
+ *    commander damage from him, then the biggest threat. All of this among those who can't block him.
+ *
+ * MANA
+ *
+ * 4. At the end of our turn we tap everything while Ozai is in play: that mana stays. With only Electro or Ashling, who keep
+ *    red mana, what makes nothing but red is tapped at the end of the turn before ours. We also tap when Ozai is about to be
+ *    destroyed.
+ * 5. Before Ozai attacks, spells leave what he needs to reach six mana. After combat they are free to use everything: opponents
+ *    mostly remove him in ways that six mana doesn't stop, and a board helps more. Abilities always leave six.
+ * 6. When Ozai is going to attack, spells that do nothing for this combat wait until after it.
+ *
+ * WHAT TO DO WITH FIREBENDING MANA
+ *
+ * 7. Without Ozai, Electro or Ashling it is gone after combat. So we use it after blocks: Solstice Revelations, Zuko, Exiled
+ *    Prince, +3/+0 from Avatar Roku and +2/+0 for Dragons on attackers that get through, Vindictive Warden, Fire Sages, and
+ *    then Fire Nation Turret.
+ * 8. The same abilities take what is left in our second main phase, after all spells; with Ozai only what is left above six
+ *    mana. Never in the turn of an opponent, where we could not play what Zuko exiles. Zuko stops with 10 cards in the library. The Dragons of Avatar Roku come first.
+ * 9. Hall of Echoes becomes a second Ozai before combat, when five mana is floating: it makes four back.
+ * 10. Sozin's Comet is cast before combat, with something that keeps the mana and two creatures that can attack. If that is
+ *     Ozai, he must be going to attack. Otherwise it is foretold with spare mana.
+ * 11. Fated Firepower is cast before combat, for 3 or more, when two creatures or Ozai can attack.
+ *
+ * OTHER CARDS
+ *
+ * 12. Blasphemous Act and The Rise of Sozin go before Ozai. They don't hurt him when six mana is left: tap first, and don't
+ *     count him. Otherwise they may only take him when the opponents lose four times what we do, or to stay alive.
+ * 13. Heartless Summoning: with at most five lands and two creatures to cast, Ozai included. Not later.
+ * 14. With at most five lands and none in hand, cards that draw go first, whatever is in our hand, as long as we keep 10 life.
+ * 15. Smellerbee discards our hand only when that draws more cards.
+ * 16. After Insurrection everything attacks, the player with the least life first.
+ *
+ * NOT BUILT
+ *
+ * Koh, Electro's damage when he leaves, Firebender Ascension and the choices of Zuko, Conflicted: Forge plays those.
+ */
+
+/** Ozai, the Phoenix King. The numbers are those of the rules above. */
+final class OzaiBehavior extends DeckBehavior {
+    private static final String OZAI = "Ozai, the Phoenix King";
+    private static final String ROKU = "Avatar Roku, Firebender";
+    private static final String HALL = "Hall of Echoes";
+    private static final String COMET = "Sozin's Comet";
+    private static final String FIREPOWER = "Fated Firepower";
+    private static final String SOLSTICE = "Solstice Revelations";
+    private static final String SUMMONING = "Heartless Summoning";
+    private static final String INSURRECTION = "Insurrection";
+    private static final String BLASPHEMOUS = "Blasphemous Act";
+    private static final String RISE = "The Rise of Sozin";
+    private static final String ZUKO = "Zuko, Exiled Prince";
+    private static final String DRAGONS = "Ran and Shaw";
+    private static final Set<String> KEEP_RED = Set.of("Electro, Assaulting Battery", "Ashling, Flame Dancer");
+    private static final Set<String> DRAWS = Set.of("Night's Whisper", "Ambition's Cost", "Ancient Craving", "Read the Bones", "Cast Away Doubt");
+    /** The first is used first. */
+    private static final List<String> SINKS = List.of("Avatar Roku", ZUKO, "Vindictive Warden", "Fire Sages", "Fire Nation Turret");
+    private static final Set<String> HELPS_COMBAT = Set.of(ROKU, COMET, FIREPOWER, INSURRECTION, BLASPHEMOUS, "Headliner Scarlett",
+            "Iroh, Dragon of the West", "Fire Nation's Conquest", "Fire Nation Turret", "Firebender Ascension", "Jet's Brainwashing",
+            "Iroh's Demonstration", "Erebos's Intervention", "The Last Agni Kai", "Expedite", "Fists of Flame",
+            "Smellerbee, Rebel Fighter", "Urabrask the Hidden", SUMMONING);
+    /** What makes Ozai fly and indestructible. */
+    private static final int FLIGHT = 6;
+    private static final int ROKU_MANA = 6;
+    private static final int COMET_MANA = 5;
+    private static final int HALL_COSTS = 5;
+    private static final int EXPENSIVE_OZAI = 12;
+    private static final int COMMANDER_DAMAGE = 21;
+    /** He stays home rather than lose more than one in this many parts of our life. */
+    private static final int SHARE_AT_RISK = 2;
+    private static final int LIBRARY_TO_KEEP = 10;
+    private static final int LIFE_TO_KEEP = 10;
+    private static final int FEW_LANDS = 5;
+    /** What a wipe that takes Ozai along has to be worth, compared to what we lose. */
+    private static final int WORTH_OZAI = 4;
+    private static final int LEAST_FIREPOWER = 3;
+    private static final int FORETELL_COSTS = 2;
+
+    // Mana
+
+    private static int mana(final Player ai) {
+        return ComputerUtilMana.getAvailableManaEstimate(ai);
+    }
+
+    private static int pool(final Player ai) {
+        return ai.getManaPool().totalMana();
+    }
+
+    /** What it really costs now, without X. */
+    private static int price(final Player ai, final SpellAbility sa) {
+        return ComputerUtilMana.calculateManaCost(sa.getPayCosts(), sa, ai, true, 0, false).getConvertedManaCost();
+    }
+
+    private static int firebending(final Card c) {
+        int total = 0;
+        for (final KeywordInterface k : c.getKeywords(Keyword.FIREBENDING)) {
+            final String amount = k.getOriginal().split(":")[1];
+            total += amount.equals("X") ? Math.max(0, c.getNetPower()) : AbilityUtils.calculateAmount(c, amount, null);
+        }
+        return total;
+    }
+
+    private static List<Card> ozais(final Player ai) {
+        return CardLists.filter(ai.getCreaturesInPlay(), c -> c.getName().equals(OZAI));
+    }
+
+    private static boolean has(final Player ai, final Set<String> names) {
+        return ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> names.contains(c.getName()));
+    }
+
+    private static boolean keepsMana(final Player ai) {
+        return !ozais(ai).isEmpty() || has(ai, KEEP_RED);
+    }
+
+    private static boolean isBeforeAttack(final Player ai) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.COMBAT_DECLARE_ATTACKERS);
+    }
+
+    /** Mana that this turn's attack with Ozai still gives. */
+    private static int manaFromAttack(final Player ai, final Card ozai) {
+        return isBeforeAttack(ai) ? firebending(ozai) + (has(ai, Set.of(ROKU)) ? ROKU_MANA : 0) : 0;
+    }
+
+    /** Rule 2. */
+    private static Card attackingSoon(final Player ai) {
+        return !isBeforeAttack(ai) ? null : ozais(ai).stream().filter(c -> ai.getOpponents().stream().anyMatch(o -> wantsToAttack(ai, c, o, null)))
+                .findFirst().orElse(null);
+    }
+
+    /** Rule 5: what has to be left after paying for something now. */
+    private static int reserve(final Player ai) {
+        if (ozais(ai).isEmpty()) {
+            return 0;
+        }
+        final Card ozai = attackingSoon(ai);
+        return Math.max(0, FLIGHT - (ozai == null ? 0 : manaFromAttack(ai, ozai)));
+    }
+
+    /** Rule 5. */
+    private static boolean spendsReserve(final Player ai, final SpellAbility sa) {
+        final int cost = price(ai, sa);
+        final int keep = reserve(ai);
+        final int mana = mana(ai);
+        if (cost == 0 || keep == 0 || mana < keep || sa.isSpell() && attackingSoon(ai) == null
+                && !ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_ATTACKERS, ai)) {
+            return false;
+        }
+        final int back = sa.isSpell() && TableSpellBehavior.isManaRock(sa.getHostCard()) ? manaAtOnce(sa.getHostCard()) : 0;
+        return mana - cost + back < keep;
+    }
+
+    /** Rules 2, 4 and 12: tap this for mana that we keep. */
+    private static Advice judgeMana(final Player ai, final SpellAbility sa) {
+        final Card host = sa.getHostCard();
+        if (host.isCreature() || sa.getPayCosts() == null || !sa.getPayCosts().hasTapCost() || !sa.getPayCosts().getTotalMana().isZero()
+                || sa.getPayCosts().hasSpecificCostType(CostSacrifice.class)) {
+            return Advice.NONE;
+        }
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        final List<Card> ozais = ozais(ai);
+        if (ozais.isEmpty()) {
+            return has(ai, KEEP_RED) && isEndBeforeOurs(ai) && makesOnlyRed(host) ? Advice.PLAY : Advice.NONE;
+        }
+        final boolean couldFly = pool(ai) < FLIGHT && mana(ai) >= FLIGHT;
+        if (!ai.getGame().getStack().isEmpty()) {
+            return couldFly && ComputerUtil.predictThreatenedObjects(ai, null).stream().anyMatch(ozais::contains) ? Advice.PLAY : Advice.NONE;
+        }
+        final Combat combat = ai.getGame().getCombat();
+        if (couldFly && ph.is(PhaseType.COMBAT_DECLARE_ATTACKERS, ai) && combat != null && ozais.stream().anyMatch(combat::isAttacking)) {
+            return Advice.PLAY;
+        }
+        return ph.is(PhaseType.END_OF_TURN) || isOwnMain(ai) && tapsForWipe(ai) ? Advice.PLAY : Advice.NONE;
+    }
+
+    private static boolean makesOnlyRed(final Card c) {
+        return c.getManaAbilities().stream().allMatch(m -> m.canProduce("R") && !m.canProduce("B") && !m.canProduce("C"));
+    }
+
+    private static boolean isEndBeforeOurs(final Player ai) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return ph.is(PhaseType.END_OF_TURN) && ph.isPlayerNextTurn(ai) && !ph.isPlayerTurn(ai) && ai.getGame().getStack().isEmpty();
+    }
+
+    // Spells and abilities
+
+    @Override
+    protected Advice judge(final Player ai, final SpellAbility sa) {
+        if (sa.isManaAbility()) {
+            return judgeMana(ai, sa);
+        }
+        if (sa.isLandAbility() || sa.getPayCosts() == null) {
+            return Advice.NONE;
+        }
+        final String name = sa.getHostCard().getName();
+        if (sa.isForetelling()) { // rule 10
+            return !name.equals(COMET) ? Advice.NONE : ai.getGame().getPhaseHandler().is(PhaseType.MAIN2, ai) && isOwnMain(ai)
+                    && mana(ai) - FORETELL_COSTS >= reserve(ai) ? Advice.PLAY : Advice.HOLD;
+        }
+        if (sa.isActivatedAbility()) {
+            return judgeAbility(ai, sa, name);
+        }
+        if (!sa.isSpell()) {
+            return Advice.NONE;
+        }
+        if (name.equals(OZAI)) { // rule 1
+            return isOwnMain(ai) && ozais(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
+        }
+        if (name.equals(BLASPHEMOUS) || name.equals(RISE)) {
+            return judgeWipe(ai, sa);
+        }
+        final boolean rock = TableSpellBehavior.isManaRock(sa.getHostCard());
+        if (spendsReserve(ai, sa) && !name.equals(INSURRECTION) && !name.equals(COMET)
+                || !rock && !HELPS_COMBAT.contains(name) && attackingSoon(ai) != null) { // rules 5 and 6
+            return Advice.HOLD;
+        }
+        if (DRAWS.contains(name) && drawsForLand(ai)) { // rule 14
+            return Advice.PLAY;
+        }
+        return switch (name) {
+        case COMET -> isBeforeCombat(ai) && keepsMana(ai) && (ozais(ai).isEmpty() || attackingSoon(ai) != null) && ableToAttack(ai) >= 2 ? Advice.PLAY : Advice.HOLD;
+        case FIREPOWER -> judgeFirepower(ai, sa);
+        case SOLSTICE -> isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) || usesCombatMana(ai, sa) ? Advice.PLAY : Advice.HOLD;
+        case SUMMONING -> isOwnMain(ai) && ai.getLandsInPlay().size() <= FEW_LANDS && !has(ai, Set.of(SUMMONING))
+                && CardLists.count(ai.getCardsIn(ZoneType.Hand), Card::isCreature) + (ozais(ai).isEmpty() ? 1 : 0) >= 2 ? Advice.PLAY : Advice.HOLD; // rule 13
+        default -> Advice.NONE;
+        };
+    }
+
+    private static boolean isBeforeCombat(final Player ai) {
+        return isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1);
+    }
+
+    private static int ableToAttack(final Player ai) {
+        return CardLists.count(ai.getCreaturesInPlay(), c -> CombatUtil.canAttack(c));
+    }
+
+    /** Rule 14. */
+    private static boolean drawsForLand(final Player ai) {
+        return isOwnMain(ai) && ai.getLandsInPlay().size() <= FEW_LANDS && ai.getLife() > LIFE_TO_KEEP
+                && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand);
+    }
+
+    /** Rule 11. */
+    private static Advice judgeFirepower(final Player ai, final SpellAbility sa) {
+        final int x = mana(ai) - price(ai, sa) - reserve(ai);
+        if (!isBeforeCombat(ai) || x < LEAST_FIREPOWER || attackingSoon(ai) == null && ableToAttack(ai) < 2) {
+            return Advice.HOLD;
+        }
+        sa.setXManaCostPaid(x);
+        return Advice.PLAY;
+    }
+
+    /** Rule 7: the mana of this combat pays for it, and is lost otherwise. */
+    private static boolean usesCombatMana(final Player ai, final SpellAbility sa) {
+        return ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai) && ai.getGame().getStack().isEmpty()
+                && !keepsMana(ai) && pool(ai) > 0 && pool(ai) >= price(ai, sa);
+    }
+
+    private static Advice judgeAbility(final Player ai, final SpellAbility sa, final String name) {
+        if (name.equals(HALL)) { // rule 9
+            final Card ozai = attackingSoon(ai);
+            return sa.getApi() != ApiType.Clone ? Advice.NONE : ozai == null || !isBeforeCombat(ai) || pool(ai) < HALL_COSTS
+                    || sa.getHostCard().isTapped() || sa.getHostCard().isCreature() ? Advice.HOLD : playOn(sa, ozai);
+        }
+        if (name.equals(DRAGONS) || name.equals(ROKU)) {
+            return judgePump(ai, sa, name.equals(DRAGONS));
+        }
+        if (!SINKS.contains(name) || sa.getApi() == ApiType.DealDamage && sa.usesTargeting()) {
+            return spendsReserve(ai, sa) ? Advice.HOLD : Advice.NONE;
+        }
+        if (name.equals(ZUKO) && ai.getCardsIn(ZoneType.Library).size() <= LIBRARY_TO_KEEP) {
+            return Advice.HOLD;
+        }
+        final boolean left = isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) && mana(ai) - price(ai, sa) >= reserve(ai);
+        return left || usesCombatMana(ai, sa) ? Advice.PLAY : Advice.HOLD; // rules 7 and 8
+    }
+
+    /** Rule 7: only after blocks, for attackers that get through; with mana we could keep only to knock a player out. */
+    private static Advice judgePump(final Player ai, final SpellAbility sa, final boolean dragons) {
+        final Combat combat = ai.getGame().getCombat();
+        if (!ai.getGame().getPhaseHandler().isPlayerTurn(ai)) {
+            return spendsReserve(ai, sa) || dragons ? Advice.HOLD : Advice.NONE;
+        }
+        if (combat == null || !ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS) || !ai.getGame().getStack().isEmpty()) {
+            return Advice.HOLD;
+        }
+        final List<Card> through = CardLists.filter(combat.getAttackers(), c -> c.getController().equals(ai) && combat.getDefenderByAttacker(c) instanceof Player
+                && combat.isUnblocked(c) && (dragons ? c.getType().hasCreatureType("Dragon") : sa.canTarget(c)));
+        final Card best = hardestHitter(through);
+        if (best == null) {
+            return Advice.HOLD;
+        }
+        final Player hit = combat.getDefenderPlayerByAttacker(best);
+        final int damage = ComputerUtilCombat.sumDamageIfUnblocked(CardLists.filter(combat.getAttackersOf(hit), combat::isUnblocked), hit);
+        final int bonus = dragons ? 2 * CardLists.count(through, c -> hit.equals(combat.getDefenderPlayerByAttacker(c))) : 3;
+        final int times = mana(ai) / Math.max(1, price(ai, sa));
+        final boolean kills = damage < hit.getLife() && damage + times * bonus >= hit.getLife();
+        if (!kills && !usesCombatMana(ai, sa) && (dragons || mana(ai) - price(ai, sa) < FLIGHT)) {
+            return Advice.HOLD;
+        }
+        return dragons ? Advice.PLAY : playOn(sa, best);
+    }
+
+    // Rule 12
+
+    private static boolean sparesOzai(final Player ai, final SpellAbility sa) {
+        return !ozais(ai).isEmpty() && mana(ai) - price(ai, sa) >= FLIGHT;
+    }
+
+    private static boolean isGoodWipe(final Player ai, final SpellAbility sa) {
+        final List<Card> lost = sa.getHostCard().getName().equals(RISE) ? CardBehavior.lostToRise(ai) : TableSpellBehavior.lostTo(ai, sa);
+        final List<Card> really = sparesOzai(ai, sa) ? CardLists.filter(lost, c -> !ozais(ai).contains(c)) : lost;
+        final boolean worthIt = really.stream().noneMatch(ozais(ai)::contains)
+                || worth(CardLists.filter(really, c -> c.getController().isOpponentOf(ai))) >= WORTH_OZAI * worth(CardLists.filter(really, c -> c.getController().equals(ai)));
+        return isOwnMain(ai) && mana(ai) >= price(ai, sa) && (worthIt && TableSpellBehavior.isGoodTrade(ai, really) || TableSpellBehavior.savesUs(ai, really));
+    }
+
+    private static Advice judgeWipe(final Player ai, final SpellAbility sa) {
+        return !isGoodWipe(ai, sa) || sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT ? Advice.HOLD : Advice.PLAY;
+    }
+
+    private static boolean tapsForWipe(final Player ai) {
+        return ai.getCardsIn(ZoneType.Hand).stream().filter(c -> c.getName().equals(BLASPHEMOUS) || c.getName().equals(RISE)).map(Card::getFirstSpellAbility)
+                .anyMatch(sa -> {
+                    sa.setActivatingPlayer(ai);
+                    return sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT && isGoodWipe(ai, sa);
+                });
+    }
+
+    // The order of play
+
+    @Override
+    protected int priority(final Player ai, final SpellAbility sa) {
+        final String name = sa.getHostCard().getName();
+        if (sa.isManaAbility()) { // what black spells don't need goes first
+            return 200 + (sa.canProduce("R") ? 1 : 0) + (sa.getHostCard().getManaAbilities().stream().anyMatch(m -> m.canProduce("B")) ? 0 : 2);
+        }
+        if (!isOwnMain(ai) && !ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai)) {
+            return 0;
+        }
+        if (sa.isForetelling()) {
+            return name.equals(COMET) ? -4 : 0;
+        }
+        if (sa.isActivatedAbility()) {
+            return name.equals(HALL) ? 75 : name.equals(DRAGONS) || name.equals(ROKU) ? -5 : SINKS.contains(name) ? -5 - SINKS.indexOf(name) : 0;
+        }
+        if (!sa.isSpell()) {
+            return 0;
+        }
+        if (rockDelaysCommander(ai, sa)) {
+            return 85;
+        }
+        return switch (name) {
+        case OZAI -> costOfCommander(ai) >= EXPENSIVE_OZAI ? -1 : 90;
+        case RISE, BLASPHEMOUS -> isGoodWipe(ai, sa) ? 92 : 0;
+        case SUMMONING -> 95;
+        case COMET, FIREPOWER -> -2;
+        default -> DRAWS.contains(name) && drawsForLand(ai) ? 70 : 0;
+        };
+    }
+
+    // Attacking
+
+    private static boolean willFly(final Player ai, final Card ozai) {
+        return ozai.hasKeyword(Keyword.FLYING) || mana(ai) + manaFromAttack(ai, ozai) >= FLIGHT;
+    }
+
+    /** Who could block him. */
+    private static List<Card> blockers(final Player ai, final Card ozai, final Player defender) {
+        return !willFly(ai, ozai) ? TableAttackBehavior.blockersAgainst(ozai, defender) : CardLists.filter(defender.getCreaturesInPlay(),
+                b -> CombatUtil.canBlock(b) && (b.hasKeyword(Keyword.FLYING) || b.hasKeyword(Keyword.REACH)));
+    }
+
+    private static boolean knocksOut(final Player ai, final Card ozai, final Player defender) {
+        final int damage = ComputerUtilCombat.damageIfUnblocked(ozai, defender, null, false)
+                - blockers(ai, ozai, defender).stream().mapToInt(b -> ComputerUtilCombat.getDamageToKill(b, false)).sum();
+        return damage > 0 && (damage >= defender.getLife() && !defender.cantLoseForZeroOrLessLife()
+                || ozai.isCommander() && defender.getCommanderDamage(ozai) + damage >= COMMANDER_DAMAGE);
+    }
+
+    /** Rule 2. */
+    private static boolean wantsToAttack(final Player ai, final Card ozai, final Player defender, final Combat combat) {
+        if (!CombatUtil.canAttack(ozai, defender) || !willFly(ai, ozai) && !blockers(ai, ozai, defender).isEmpty()) {
+            return false;
+        }
+        if (knocksOut(ai, ozai, defender)) {
+            final List<Player> others = ai.getOpponents().stream().filter(o -> !o.equals(defender)).collect(Collectors.toList());
+            return others.isEmpty() || TableAttackBehavior.isWorthTheRisk(ai, others, List.of(ozai));
+        }
+        return !TableAttackBehavior.isNeededAtHome(ai, ozai, combat, SHARE_AT_RISK);
+    }
+
+    private static boolean isInsurrection(final Player ai) {
+        return ai.getGame().getPhaseHandler().isPlayerTurn(ai) && castThisTurn(ai, Set.of(INSURRECTION));
+    }
+
+    @Override
+    protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        if (!attacker.getController().equals(ai)) {
+            return null;
+        }
+        if (!(defender instanceof Player player)) { // rule 3
+            return attacker.getName().equals(OZAI) ? Boolean.FALSE : null;
+        }
+        if (isInsurrection(ai)) { // rule 16
+            return Boolean.TRUE;
+        }
+        return attacker.getName().equals(OZAI) && wantsToAttack(ai, attacker, player, combat) ? Boolean.TRUE : null;
+    }
+
+    @Override
+    protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
+        return attacker.getController().equals(ai) && (isInsurrection(ai) || attacker.getName().equals(OZAI)
+                && ai.getOpponents().stream().anyMatch(o -> wantsToAttack(ai, attacker, o, combat)));
+    }
+
+    /** Rules 3 and 16. */
+    @Override
+    protected Player defender(final Player ai) {
+        if (isInsurrection(ai)) {
+            return ai.getOpponents().stream().min(Comparator.comparingInt(Player::getLife)).orElse(null);
+        }
+        final Card ozai = ozais(ai).stream().filter(CombatUtil::canAttack).max(Comparator.comparing(Card::isCommander)).orElse(null);
+        return ozai == null ? null : ai.getOpponents().stream().filter(o -> wantsToAttack(ai, ozai, o, null) && blockers(ai, ozai, o).isEmpty())
+                .max(Comparator.<Player>comparingInt(o -> knocksOut(ai, ozai, o) ? 1 : 0).thenComparingInt(o -> o.getCommanderDamage(ozai))
+                        .thenComparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+    }
+
+    // Triggers
+
+    @Override
+    protected Advice aimTrigger(final Player ai, final SpellAbility sa) {
+        if (!sa.getHostCard().getName().equals("Smellerbee, Rebel Fighter") || sa.getApi() != ApiType.Draw) {
+            return Advice.NONE;
+        }
+        final Combat combat = ai.getGame().getCombat(); // rule 15
+        final int hand = ai.getCardsIn(ZoneType.Hand).size();
+        return combat != null && combat.getAttackers().size() > hand ? Advice.NONE : Advice.HOLD;
+    }
+}

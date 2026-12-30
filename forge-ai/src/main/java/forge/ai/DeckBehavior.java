@@ -38,7 +38,7 @@ public abstract class DeckBehavior {
 
     /** All decks that have a behavior. */
     private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new,
-            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "ozai", OzaiBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;

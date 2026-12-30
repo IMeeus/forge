@@ -674,4 +674,121 @@ public class CardBehaviorTest extends AITest {
         creature("Colossal Dreadmaw", first);
         Assert.assertFalse(effect.willPayUnlessCost(ai, sa, cost, false, payers), "nobody attacks");
     }
+
+    @Test
+    public void insurrection() {
+        creature("Craw Wurm", ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(judge("Insurrection"), Advice.HOLD, "18 power");
+        second.setLife(18, null);
+        Assert.assertEquals(judge("Insurrection"), Advice.PLAY);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Insurrection"), Advice.HOLD, "combat is over");
+    }
+
+    @Test
+    public void theRiseOfSozin() {
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(judge("The Rise of Sozin"), Advice.HOLD);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(judge("The Rise of Sozin"), Advice.PLAY);
+        creature("Craw Wurm", ai);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(judge("The Rise of Sozin"), Advice.HOLD);
+    }
+
+    @Test
+    public void erebossIntervention() {
+        final SpellAbility sa = spell("Erebos's Intervention");
+        inGraveyard(first, "Craw Wurm");
+        addCards("Swamp", 5, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "not for graveyards");
+        final Card dragon = creature("Shivan Dragon", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "too large for X=4");
+        addCards("Swamp", 1, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(5));
+        Assert.assertEquals(sa.getChosenList().get(0).getTargetCard(), dragon);
+    }
+
+    @Test
+    public void headlinerScarlett() {
+        Assert.assertEquals(judge("Headliner Scarlett"), Advice.PLAY);
+        final Card scarlett = creature("Headliner Scarlett", ai);
+        final SpellAbility sa = scarlett.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == ApiType.Effect).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargets().getFirstTargetedPlayer(), first);
+        second.setLife(3, null);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargets().getFirstTargetedPlayer(), second);
+    }
+
+    @Test
+    public void hasteBeforeCombat() {
+        final SpellAbility sa = spell("Smellerbee, Rebel Fighter");
+        addCards("Mountain", 5, ai);
+        addCardToZone("Fire Sages", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "no mana for both");
+        addCards("Mountain", 1, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE);
+        ai.getLandsInPlay().get(0).setTapped(true);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE);
+    }
+
+    @Test
+    public void expedite() {
+        final SpellAbility sa = spell("Expedite");
+        final Card wurm = creature("Craw Wurm", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "it can attack already");
+        final Card late = addCard("Craw Wurm", ai);
+        late.setSickness(true);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), late);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertNotEquals(wurm, late);
+    }
+
+    @Test
+    public void theLastAgniKai() {
+        final SpellAbility sa = spell("The Last Agni Kai");
+        final Card wurm = creature("Craw Wurm", ai);
+        final Card giant = creature("Shivan Dragon", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "both would die");
+        final Card strong = creature("Colossal Dreadmaw", ai);
+        strong.setDamage(0);
+        strong.addCounterInternal(forge.game.card.CounterEnumType.P1P1, 1, ai, false, null, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), strong);
+        Assert.assertEquals(sa.getSubAbility().getTargetCard(), giant);
+        Assert.assertNotEquals(wurm, strong);
+    }
+
+    /** The deck goes first with these too. */
+    @Test
+    public void theDeckGoesFirstWithNewCards() {
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        second.setLife(5, null);
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player player, final SpellAbility sa) {
+                return Advice.HOLD;
+            }
+
+            @Override
+            protected Advice aimTrigger(final Player player, final SpellAbility sa) {
+                return Advice.HOLD;
+            }
+        });
+        for (final String card : new String[] {"Insurrection", "The Rise of Sozin", "Erebos's Intervention", "Headliner Scarlett", "Urabrask the Hidden", "The Last Agni Kai", "Expedite"}) {
+            Assert.assertEquals(judge(card), Advice.HOLD, card);
+        }
+    }
 }

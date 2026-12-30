@@ -1,0 +1,411 @@
+package forge.ai;
+
+import org.testng.Assert;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import forge.ai.DeckBehavior.Advice;
+import forge.card.mana.ManaAtom;
+import forge.game.Game;
+import forge.game.GameType;
+import forge.game.ability.ApiType;
+import forge.game.card.Card;
+import forge.game.combat.Combat;
+import forge.game.mana.Mana;
+import forge.game.phase.PhaseType;
+import forge.game.player.Player;
+import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
+
+/** The rules at the top of {@link OzaiBehavior}, by number. */
+public class OzaiBehaviorTest extends AITest {
+    private static final String OZAI = "Ozai, the Phoenix King";
+    private Game game;
+    private Player ai;
+    private Player first;
+    private Player second;
+    private OzaiBehavior behavior;
+
+    @BeforeMethod
+    public void table() {
+        game = initAndCreateThreePlayerGame();
+        first = game.getPlayers().get(0);
+        ai = game.getPlayers().get(1);
+        second = game.getPlayers().get(2);
+        behavior = new OzaiBehavior();
+        final LobbyPlayerAi lobby = (LobbyPlayerAi) ai.getLobbyPlayer();
+        lobby.setDeckBehavior(behavior);
+        lobby.setCardBehavior(new CardBehavior());
+        lobby.setTableBehavior(TableBehavior.ALL);
+        game.getRules().addAppliedVariant(GameType.Commander);
+        game.getPlayers().forEach(p -> fillLibrary(p, 40));
+        game.getPlayers().forEach(p -> p.setLife(40, null));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+    }
+
+    private Card creature(final String name, final Player p) {
+        final Card c = addCard(name, p);
+        c.setSickness(false);
+        return c;
+    }
+
+    private Card ozai() {
+        final Card c = creature(OZAI, ai);
+        c.setCommander(true);
+        ai.addCommander(c);
+        return c;
+    }
+
+    private Card ozaiWaiting() {
+        final Card c = addCardToZone(OZAI, ai, ZoneType.Command);
+        c.setCommander(true);
+        ai.addCommander(c);
+        return c;
+    }
+
+    private void lands(final int swamps, final int mountains) {
+        addCards("Swamp", swamps, ai);
+        addCards("Mountain", mountains, ai);
+    }
+
+    private void floating(final int amount) {
+        final Card source = addCard("Commander's Sphere", ai);
+        source.setTapped(true);
+        for (int i = 0; i < amount; i++) {
+            ai.getManaPool().addMana(new Mana((byte) ManaAtom.RED, source, null, ai));
+        }
+        game.getAction().checkStateEffects(true);
+    }
+
+    private SpellAbility of(final Card c) {
+        final SpellAbility sa = c.getFirstSpellAbility();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private SpellAbility spell(final String name) {
+        return of(addCardToZone(name, ai, ZoneType.Hand));
+    }
+
+    private SpellAbility mana(final String land) {
+        final SpellAbility sa = ai.getLandsInPlay().stream().filter(c -> c.getName().equals(land)).findFirst().orElseThrow().getManaAbilities().get(0);
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private SpellAbility ability(final Card c, final ApiType api) {
+        final SpellAbility sa = c.getSpellAbilities().stream().filter(s -> s.isActivatedAbility() && s.getApi() == api).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private Combat attack(final PhaseType step, final Player defender, final Card... attackers) {
+        game.getPhaseHandler().devModeSet(step, ai);
+        final Combat combat = new Combat(ai);
+        for (final Card c : attackers) {
+            combat.addAttacker(c, defender);
+        }
+        game.getPhaseHandler().setCombat(combat);
+        return combat;
+    }
+
+    private void main2() {
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+    }
+
+    private SpellAbility chosen() {
+        game.getAction().checkStateEffects(true);
+        final java.util.List<SpellAbility> all = ((PlayerControllerAi) ai.getController()).getAi().chooseSpellAbilityToPlay();
+        return all == null || all.isEmpty() ? null : all.get(0);
+    }
+
+    @Test
+    public void rule1OzaiFirst() {
+        final SpellAbility ozai = of(ozaiWaiting());
+        lands(3, 3);
+        Assert.assertEquals(behavior.judge(ai, ozai), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, ozai) > behavior.priority(ai, spell("Zuko, Exiled Prince")));
+        Assert.assertTrue(behavior.priority(ai, spell("Cursed Mirror")) < behavior.priority(ai, ozai), "that would delay him");
+        Assert.assertEquals(chosen().getHostCard().getName(), OZAI);
+        lands(1, 1);
+        Assert.assertEquals(behavior.priority(ai, spell("Arcane Signet")), 0, "mana for both: the table behavior puts it first");
+        for (int i = 0; i < 3; i++) {
+            ai.incCommanderCast(ozai.getHostCard());
+        }
+        Assert.assertTrue(behavior.priority(ai, ozai) < 0, "he costs 12");
+    }
+
+    @Test
+    public void rule2AttacksWhenHeWillFly() {
+        final Card ozai = ozai();
+        for (int i = 0; i < 3; i++) {
+            creature("Craw Wurm", first);
+        }
+        final Combat combat = new Combat(ai);
+        Assert.assertNull(behavior.attacks(ai, ozai, first, combat), "only four mana");
+        lands(0, 2);
+        Assert.assertEquals(behavior.attacks(ai, ozai, first, combat), Boolean.TRUE);
+        Assert.assertTrue(behavior.leavesHome(ai, ozai, combat));
+        ai.setLife(14, null);
+        Assert.assertNull(behavior.attacks(ai, ozai, first, combat), "needed at home");
+        Assert.assertFalse(behavior.leavesHome(ai, ozai, combat));
+    }
+
+    @Test
+    public void rule2TapsAfterAttacking() {
+        final Card ozai = ozai();
+        lands(1, 4);
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.NONE);
+        attack(PhaseType.COMBAT_DECLARE_ATTACKERS, first, ozai);
+        floating(4);
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, mana("Mountain")) > behavior.priority(ai, mana("Swamp")));
+        final SpellAbility sa = chosen();
+        Assert.assertNotNull(sa);
+        Assert.assertEquals(sa.getHostCard().getName(), "Mountain");
+        floating(2);
+        Assert.assertTrue(ozai.hasKeyword(forge.game.keyword.Keyword.INDESTRUCTIBLE));
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.NONE, "six is enough");
+    }
+
+    @Test
+    public void rule3CommanderDamageFirst() {
+        final Card ozai = ozai();
+        lands(0, 2);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        second.addCommanderDamage(ozai, 7);
+        Assert.assertEquals(behavior.defender(ai), second);
+        first.setLife(7, null);
+        Assert.assertEquals(behavior.defender(ai), first, "he knocks this one out");
+        creature("Wind Drake", first);
+        creature("Wind Drake", first);
+        Assert.assertEquals(behavior.defender(ai), second, "flying blockers");
+    }
+
+    @Test
+    public void rule3NoPlaneswalkers() {
+        final Card ozai = ozai();
+        lands(0, 2);
+        final Card jace = addCard("Jace, Multiverse Architect", first);
+        Assert.assertEquals(behavior.attacks(ai, ozai, jace, new Combat(ai)), Boolean.FALSE);
+        Assert.assertNull(behavior.attacks(ai, creature("Fire Sages", ai), jace, new Combat(ai)));
+    }
+
+    @Test
+    public void rule4BanksAtTheEndOfTheTurn() {
+        lands(1, 1);
+        creature("Electro, Assaulting Battery", ai);
+        game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, ai);
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.NONE);
+        game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, first);
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.PLAY);
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.NONE);
+        ozai();
+        game.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, ai);
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.PLAY);
+        Assert.assertTrue(chosen().isManaAbility());
+    }
+
+    @Test
+    public void rule5KeepsWhatOzaiNeeds() {
+        ozai();
+        lands(2, 2);
+        final SpellAbility conquest = spell("Fire Nation's Conquest");
+        Assert.assertEquals(behavior.judge(ai, conquest), Advice.HOLD, "one left, and he makes four");
+        main2();
+        Assert.assertEquals(behavior.judge(ai, conquest), Advice.NONE);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        lands(0, 1);
+        Assert.assertEquals(behavior.judge(ai, conquest), Advice.NONE);
+    }
+
+    @Test
+    public void rule6WaitsForCombat() {
+        ozai();
+        lands(4, 6);
+        final SpellAbility opportunist = spell("Morbid Opportunist");
+        Assert.assertEquals(behavior.judge(ai, opportunist), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, spell("Fire Nation's Conquest")), Advice.NONE);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, opportunist), Advice.NONE);
+    }
+
+    @Test
+    public void rule7SpendsCombatMana() {
+        final Card zuko = creature("Zuko, Exiled Prince", ai);
+        final SpellAbility dig = ability(zuko, ApiType.Dig);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD);
+        attack(PhaseType.COMBAT_DECLARE_BLOCKERS, first, zuko);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD, "no mana");
+        floating(3);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.PLAY);
+        Assert.assertEquals(behavior.judge(ai, spell("Solstice Revelations")), Advice.PLAY);
+        ozai();
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD, "the mana stays");
+    }
+
+    @Test
+    public void rule7PumpsWhatGetsThrough() {
+        final Card roku = creature("Avatar Roku, Firebender", ai);
+        final SpellAbility pump = ability(roku, ApiType.Pump);
+        final Combat combat = attack(PhaseType.COMBAT_DECLARE_BLOCKERS, first, roku);
+        floating(6);
+        combat.setBlocked(roku, true);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.HOLD);
+        combat.setBlocked(roku, false);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.PLAY);
+        Assert.assertEquals(pump.getTargetCard(), roku);
+    }
+
+    @Test
+    public void rule8LeftoverMana() {
+        final SpellAbility dig = ability(creature("Zuko, Exiled Prince", ai), ApiType.Dig);
+        lands(0, 3);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, dig) < 0);
+        final SpellAbility warden = ability(creature("Vindictive Warden", ai), ApiType.DealDamage);
+        Assert.assertTrue(behavior.priority(ai, dig) > behavior.priority(ai, warden));
+        ozai();
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD, "rather six floating");
+        lands(0, 3);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD, "exactly six");
+        lands(0, 3);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.PLAY);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, first);
+        lands(0, 6);
+        Assert.assertEquals(behavior.judge(ai, dig), Advice.HOLD, "not our turn");
+    }
+
+    @Test
+    public void rule9HallOfEchoes() {
+        final Card ozai = ozai();
+        final SpellAbility hall = ability(addCard("Hall of Echoes", ai), ApiType.Clone);
+        lands(0, 6);
+        Assert.assertEquals(behavior.judge(ai, hall), Advice.HOLD, "it could tap itself");
+        floating(5);
+        Assert.assertEquals(behavior.judge(ai, hall), Advice.PLAY);
+        Assert.assertEquals(hall.getTargetCard(), ozai);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, hall), Advice.HOLD);
+    }
+
+    @Test
+    public void rule10SozinsComet() {
+        final SpellAbility comet = spell("Sozin's Comet");
+        lands(0, 7);
+        creature("Fire Sages", ai);
+        creature("Rough Rhino Cavalry", ai);
+        Assert.assertEquals(behavior.judge(ai, comet), Advice.HOLD, "the mana would be lost");
+        ozai();
+        Assert.assertEquals(behavior.judge(ai, comet), Advice.PLAY);
+    }
+
+    @Test
+    public void rule10NotWhenOzaiStaysHome() {
+        final SpellAbility comet = spell("Sozin's Comet");
+        lands(0, 7);
+        creature("Rough Rhino Cavalry", ai);
+        ozai();
+        Assert.assertEquals(behavior.judge(ai, comet), Advice.PLAY);
+        for (int i = 0; i < 3; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(14, null);
+        Assert.assertEquals(behavior.judge(ai, comet), Advice.HOLD, "Ozai stays home");
+    }
+
+    @Test
+    public void rule11FatedFirepower() {
+        final SpellAbility sa = spell("Fated Firepower");
+        lands(0, 6);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.HOLD);
+        creature("Fire Sages", ai);
+        creature("Rough Rhino Cavalry", ai);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(3));
+    }
+
+    @Test
+    public void rule12WipesSpareOzai() {
+        ozai();
+        final SpellAbility act = spell("Blasphemous Act");
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", first);
+        }
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        lands(4, 5); // it costs 4
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.NONE);
+        lands(1, 0);
+        Assert.assertEquals(behavior.judge(ai, act), Advice.HOLD, "tap first");
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.PLAY);
+        floating(10);
+        Assert.assertEquals(behavior.judge(ai, act), Advice.PLAY);
+    }
+
+    @Test
+    public void rule12WipesThatTakeOzai() {
+        ozai();
+        final SpellAbility act = spell("Blasphemous Act");
+        lands(3, 3);
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", first);
+        }
+        Assert.assertEquals(behavior.judge(ai, act), Advice.HOLD);
+        for (int i = 0; i < 8; i++) {
+            creature("Craw Wurm", second);
+        }
+        ai.getLandsInPlay().stream().limit(4).forEach(l -> l.setTapped(true));
+        Assert.assertEquals(behavior.judge(ai, act), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, act) > 90);
+    }
+
+    @Test
+    public void rule16EverythingAttacksAfterInsurrection() {
+        final Card sages = creature("Fire Sages", ai);
+        creature("Craw Wurm", first);
+        final Combat combat = new Combat(ai);
+        second.setLife(10, null);
+        Assert.assertNull(behavior.attacks(ai, sages, first, combat));
+        final SpellAbility sa = spell("Insurrection");
+        game.getStack().add(sa);
+        game.getStack().resolveStack();
+        Assert.assertEquals(behavior.attacks(ai, sages, first, combat), Boolean.TRUE);
+        Assert.assertTrue(behavior.leavesHome(ai, sages, combat));
+        Assert.assertEquals(behavior.defender(ai), second);
+    }
+
+    @Test
+    public void rule13HeartlessSummoning() {
+        ozaiWaiting();
+        final SpellAbility sa = spell("Heartless Summoning");
+        lands(1, 1);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.HOLD);
+        addCardToZone("Fire Sages", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
+        lands(2, 2);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.HOLD, "late");
+    }
+
+    @Test
+    public void rule14DrawsForLand() {
+        final SpellAbility sa = spell("Night's Whisper");
+        lands(2, 2);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, sa) > 0);
+        addCardToZone("Swamp", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.NONE);
+    }
+
+    @Test
+    public void rule15Smellerbee() {
+        final Card bee = creature("Smellerbee, Rebel Fighter", ai);
+        final SpellAbility draw = bee.getTriggers().get(0).ensureAbility();
+        draw.setActivatingPlayer(ai);
+        attack(PhaseType.COMBAT_DECLARE_ATTACKERS, first, bee);
+        Assert.assertEquals(behavior.aimTrigger(ai, draw), Advice.NONE);
+        addCardToZone("Swamp", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.aimTrigger(ai, draw), Advice.HOLD);
+    }
+}

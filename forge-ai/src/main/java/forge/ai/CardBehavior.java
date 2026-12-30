@@ -87,6 +87,16 @@ import forge.util.AITimeoutTracker;
  * Stensian Sanguinist: deathtouch goes to the attacker that is hardest to block, because it has to hit a player.
  * Deadly Brew: with no creature of our own, or one that is worth little.
  * The Legend of Kyoshi: with a creature with 3 or more power.
+ * Insurrection: before combat, when all creatures together have enough power to knock an opponent out, and at least two of
+ *     them are not ours.
+ * The Rise of Sozin: it destroys all creatures at once, so as the table behavior board-wipes.
+ * Erebos's Intervention: on a creature that matters (as the table behavior save-removal), with X no larger than it takes. Never on graveyards.
+ * Headliner Scarlett: before combat; the opponent who can't block is one that we can then knock out, or the biggest threat
+ *     with creatures.
+ * Smellerbee, Urabrask the Hidden: they give haste, so before combat when there is mana for another creature after them.
+ *     Otherwise after combat.
+ * Expedite: before combat on a creature with 3 or more power that can't attack yet, otherwise after combat for the card.
+ * The Last Agni Kai: only when our creature survives and kills one that matters.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -118,6 +128,7 @@ public final class CardBehavior {
     private static final int ENOUGH_LANDS = 6;
     private static final int SOON = 2;
 
+    private static final String SCARLETT = "Headliner Scarlett";
     private static final String VOYAGE = "Haunting Voyage";
     private static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll);
     private static final String ENDURANCE = "Endurance";
@@ -134,6 +145,7 @@ public final class CardBehavior {
     private static final int LANDS_FOR_BELEDROS = 5;
     private static final int POWER_FOR_KYOSHI = 3;
     private static final int SMALL_POWER = 2;
+    private static final int POWER_FOR_HASTE = 3;
     /** What a life less counts for when choosing X for Toxic Deluge. */
     private static final int LIFE_VALUE = 15;
     private static final int LIFE_AT_START = 40;
@@ -253,10 +265,118 @@ public final class CardBehavior {
         case "Deadly Brew" -> DeckBehavior.isOwnMain(ai) && ai.getCreaturesInPlay().stream().mapToInt(ComputerUtilCard::evaluateCreature).min()
                 .orElse(0) < DECENT_CREATURE / 2 + ARRIVAL_BONUS ? Advice.NONE : Advice.HOLD;
         case "The Legend of Kyoshi" -> ai.getCreaturesInPlay().anyMatch(c -> c.getNetPower() >= POWER_FOR_KYOSHI) ? Advice.NONE : Advice.HOLD;
+        case "Insurrection" -> judgeInsurrection(ai);
+        case "The Rise of Sozin" -> DeckBehavior.isOwnMain(ai) && (TableSpellBehavior.isGoodTrade(ai, lostToRise(ai))
+                || TableSpellBehavior.savesUs(ai, lostToRise(ai))) ? Advice.PLAY : Advice.HOLD;
+        case "Erebos's Intervention" -> judgeIntervention(ai, sa);
+        case SCARLETT -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
+        case "Smellerbee, Rebel Fighter", "Urabrask the Hidden" -> !isMain(ai, PhaseType.MAIN1) || hastensAnother(ai, sa) ? Advice.NONE : Advice.HOLD;
+        case "Expedite" -> judgeExpedite(ai, sa);
+        case "The Last Agni Kai" -> judgeAgniKai(ai, sa);
         case "Stitch Together" -> DeckBehavior.isOwnMain(ai) && ai.getCardsIn(ZoneType.Graveyard).size() >= THRESHOLD
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeInsurrection(final Player ai) {
+        final List<Card> theirs = DeckBehavior.opposingCreatures(ai);
+        final int power = theirs.stream().mapToInt(Card::getNetCombatDamage).sum() + ai.getCreaturesInPlay().stream().mapToInt(Card::getNetCombatDamage).sum();
+        return isMain(ai, PhaseType.MAIN1) && theirs.size() >= 2 && ai.getOpponents().stream().anyMatch(o -> o.getLife() <= power) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    static List<Card> lostToRise(final Player ai) {
+        return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && !c.hasKeyword(Keyword.INDESTRUCTIBLE));
+    }
+
+    private static Advice judgeIntervention(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai) && (ai.getGame().getCombat() == null || !ai.getGame().getStack().isEmpty())) {
+            return Advice.HOLD;
+        }
+        final int most = ComputerUtilMana.determineLeftoverMana(sa, ai, false);
+        for (final AbilitySub mode : CharmEffect.makePossibleOptions(sa)) {
+            if (mode.getApi() != ApiType.Pump) {
+                continue;
+            }
+            mode.setActivatingPlayer(ai);
+            final Card target = DeckBehavior.opposingCreatures(ai).stream().filter(c -> mode.canTarget(c) && c.getNetToughness() <= most && TableSpellBehavior.matters(ai, c))
+                    .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+            if (target == null) {
+                return Advice.HOLD;
+            }
+            sa.setXManaCostPaid(Math.max(1, target.getNetToughness()));
+            mode.resetTargets();
+            mode.getTargets().add(target);
+            sa.setSubAbility(null);
+            final List<AbilitySub> chosen = new ArrayList<>(List.of(mode));
+            sa.setChosenList(chosen);
+            CharmEffect.chainAbilities(sa, chosen);
+            return Advice.PLAY;
+        }
+        return Advice.HOLD;
+    }
+
+    private static boolean hastensAnother(final Player ai, final SpellAbility sa) {
+        final int left = ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa);
+        return ai.getCreaturesInPlay().anyMatch(c -> c.isSick() && !c.hasKeyword(Keyword.HASTE))
+                || ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature() && !c.equals(sa.getHostCard()) && c.getCMC() <= left);
+    }
+
+    private static Advice judgeExpedite(final Player ai, final SpellAbility sa) {
+        final List<Card> ours = CardLists.filter(ai.getCreaturesInPlay(), sa::canTarget);
+        if (isMain(ai, PhaseType.MAIN1)) {
+            return DeckBehavior.playOn(sa, DeckBehavior.hardestHitter(CardLists.filter(ours, c -> c.isSick() && !c.isTapped() && c.getNetPower() >= POWER_FOR_HASTE)));
+        }
+        return isMain(ai, PhaseType.MAIN2) ? DeckBehavior.playOn(sa, DeckBehavior.hardestHitter(ours)) : Advice.HOLD;
+    }
+
+    private static Advice judgeAgniKai(final Player ai, final SpellAbility sa) {
+        final SpellAbility fight = sa.getSubAbility();
+        if (!DeckBehavior.isOwnMain(ai) || fight == null) {
+            return Advice.HOLD;
+        }
+        Card fighter = null;
+        Card victim = null;
+        for (final Card theirs : DeckBehavior.opposingCreatures(ai)) {
+            if (!fight.canTarget(theirs) || !TableSpellBehavior.matters(ai, theirs)
+                    || victim != null && ComputerUtilCard.evaluateCreature(theirs) <= ComputerUtilCard.evaluateCreature(victim)) {
+                continue;
+            }
+            // the one that has most power to spare: that is mana
+            final Card ours = ai.getCreaturesInPlay().stream().filter(c -> sa.canTarget(c) && kills(c, theirs) && !kills(theirs, c))
+                    .max(Comparator.<Card>comparingInt(Card::getNetPower).thenComparingInt(c -> -c.getId())).orElse(null);
+            if (ours != null) {
+                fighter = ours;
+                victim = theirs;
+            }
+        }
+        if (victim == null) {
+            return Advice.HOLD;
+        }
+        fight.resetTargets();
+        fight.getTargets().add(victim);
+        return DeckBehavior.playOn(sa, fighter);
+    }
+
+    /** With damage equal to its power. */
+    private static boolean kills(final Card source, final Card target) {
+        final int damage = ComputerUtilCombat.predictDamageTo(target, source.getNetPower(), source, false);
+        return damage > 0 && !target.hasKeyword(Keyword.INDESTRUCTIBLE)
+                && (source.hasKeyword(Keyword.DEATHTOUCH) || damage >= ComputerUtilCombat.getDamageToKill(target, false));
+    }
+
+    /** The opponent whose creatures can't block this turn. */
+    private static Advice aimScarlett(final Player ai, final SpellAbility sa) {
+        final int power = ai.getCreaturesInPlay().stream().filter(CombatUtil::canAttack).mapToInt(Card::getNetCombatDamage).sum();
+        final Player best = ai.getOpponents().stream().filter(sa::canTarget)
+                .max(Comparator.<Player>comparingInt(o -> o.getLife() <= power ? 1 : 0).thenComparingInt(o -> o.getCreaturesInPlay().isEmpty() ? 0 : 1)
+                        .thenComparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+        if (best == null) {
+            return Advice.NONE;
+        }
+        sa.resetTargets();
+        sa.getTargets().add(best);
+        return Advice.PLAY;
     }
 
     private static boolean isMain(final Player ai, final PhaseType phase) {
@@ -522,6 +642,9 @@ public final class CardBehavior {
                     && combat.getDefenderPlayerByAttacker(c) != null && combat.getDefenderByAttacker(c) instanceof Player)
                     .min(Comparator.<Card>comparingInt(c -> TableAttackBehavior.blockersAgainst(c, combat.getDefenderPlayerByAttacker(c)).size())
                             .thenComparingInt(c -> -c.getNetPower()).thenComparingInt(Card::getId)).orElse(null));
+        }
+        if (name.equals(SCARLETT) && sa.getApi() == ApiType.Effect && sa.usesTargeting()) {
+            return aimScarlett(ai, sa);
         }
         if (name.equals("Impulsivity") && sa.getApi() == ApiType.Play) {
             final List<Card> good = CardLists.filter(graveyards(ai), c -> sa.canTarget(c) && isGoodForFree(ai, c));
