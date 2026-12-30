@@ -3661,6 +3661,11 @@ public class AiController {
                         if (ruling == ComboPlan.Ruling.SKIP) {
                             continue;
                         }
+                        // one Living Death doesn't make every deck a Living End deck: the behaviors go first
+                        if (ruling == ComboPlan.Ruling.PLAY && (CardBehavior.judge(player, sa) != DeckBehavior.Advice.NONE
+                                || TableSpellBehavior.waitsForMain(player, sa))) {
+                            ruling = ComboPlan.Ruling.NO_OPINION;
+                        }
                     }
                     if (darkDepths && ruling == ComboPlan.Ruling.NO_OPINION) {
                         ruling = combos.darkDepthsRuling(player, sa);

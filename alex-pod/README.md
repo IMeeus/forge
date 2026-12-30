@@ -97,4 +97,5 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
 - `RingTemptsYouAi`: the Ring-bearer is the creature that is most likely to attack and hits hardest. Forge took the first one.
 - `TapAllAi`: a trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round.
+- `AiController`: in a deck with a card like Living Death Forge cycled whatever it could, also in its own upkeep. The card and table behavior now go first.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

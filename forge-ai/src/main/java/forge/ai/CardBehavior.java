@@ -111,6 +111,7 @@ import forge.util.AITimeoutTracker;
  * Monstrosity of the Lake: before combat when there are {5} more for its ability, creatures to tap and creatures of ours to attack.
  *     Otherwise Forge decides. Cycle it only with fewer than six lands and none in hand.
  * The Balrog of Moria: cycle it only while it costs at least three mana more than we have.
+ * Diluvian Primordial, Sepulchral Primordial: after combat also when the graveyards have nothing for them.
  * Dream Harvest: before combat when there is mana, so that what it finds can still attack or help.
  * Chainer, Nightmare Adept: use his ability before combat, for the best creature that we can cast from our graveyard.
  */
@@ -285,6 +286,7 @@ public final class CardBehavior {
         case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
         case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Diluvian Primordial", "Sepulchral Primordial" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.NONE;
         case "Dream Harvest" -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         case MONSTROSITY -> isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) >= MONSTROSITY_ABILITY
                 ? Advice.PLAY : Advice.NONE;

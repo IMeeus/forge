@@ -928,6 +928,32 @@ public class CardBehaviorTest extends AITest {
         Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(kraken)), Advice.HOLD);
     }
 
+    /** Forge cycles whatever it can in a deck with a card like Living End. */
+    @Test
+    public void cyclingInADeckWithLivingEnd() {
+        addCardToZone("Living End", ai, ZoneType.Library);
+        for (int i = 0; i < 12; i++) {
+            addCardToZone("Island", ai, ZoneType.Library);
+        }
+        addCardToZone("Monstrosity of the Lake", ai, ZoneType.Hand);
+        addCards("Swamp", 6, ai);
+        final AiController brains = ((PlayerControllerAi) ai.getController()).getAi();
+        final java.util.function.BooleanSupplier cycles = () -> {
+            final java.util.List<SpellAbility> chosen = brains.chooseSpellAbilityToPlay();
+            return chosen != null && chosen.get(0).isCycling();
+        };
+        Assert.assertFalse(cycles.getAsBoolean());
+        lobby().setCardBehavior(null);
+        Assert.assertTrue(cycles.getAsBoolean(), "Forge");
+    }
+
+    @Test
+    public void primordialsAfterCombat() {
+        Assert.assertEquals(judge("Diluvian Primordial"), Advice.NONE);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Sepulchral Primordial"), Advice.PLAY);
+    }
+
     @Test
     public void dreamHarvestBeforeCombat() {
         Assert.assertEquals(judge("Dream Harvest"), Advice.PLAY);
