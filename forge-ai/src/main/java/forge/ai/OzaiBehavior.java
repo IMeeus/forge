@@ -95,6 +95,14 @@ import forge.game.zone.ZoneType;
  * Firebender Ascension and the choices of Zuko, Conflicted: Forge plays those.
  * Foggy Swamp Visions is never cast: Forge only knows X=0, which does nothing.
  * Canyon Slough: Forge may cycle our last land while Ozai is still too expensive, because it doesn't count what he costs.
+ *
+ * SEEN, NOT FIXED (round 3 of tuning/ozai-2026-12-30)
+ *
+ * 5: the X of Erebos's Intervention is not counted, so it can take the six mana that Ozai needs before blocks.
+ * 3: with Ozai in play, blockers are not counted for the whole team; and he can attack a player who can't lose the game.
+ * 6: Fists of Flame can be cast on a creature that stays home; Fire Nation's Conquest goes before Koh when we defend.
+ * 11: Fated Firepower leaves no mana for Vindictive Warden when that would knock a player out.
+ * Warstorm Surge doesn't add up its damage to knock a player out.
  */
 
 /** Ozai, the Phoenix King. The numbers are those of the rules above. */

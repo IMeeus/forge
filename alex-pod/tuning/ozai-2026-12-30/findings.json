@@ -1,7 +1,7 @@
 {
   "deck": "ozai",
   "started": "2026-12-30T20:29:28",
-  "updated": "2026-12-30T21:30:53",
+  "updated": "2026-12-30T21:50:16",
   "rounds": [
     {
       "round": 1,
@@ -46,6 +46,32 @@
           "seconds": 21,
           "cutOff": false,
           "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome"
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "code": "55e673bb17",
+      "games": 10,
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 0,
+          "turn": 28,
+          "player": "ozai",
+          "seconds": 14,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome < OzaiBehavior.isNeededAtHome"
+        },
+        {
+          "game": 5,
+          "turn": 32,
+          "player": "jace",
+          "seconds": 47,
+          "cutOff": false,
+          "where": "ComputerUtilCombat.diesWhenAttacking < ComputerUtilCombat.canDestroyAttackerBeforeFirstStrike < ComputerUtilCombat.damageDestroysBlocker < ComputerUtilCombat.canDestroyBlocker"
         }
       ]
     }
@@ -912,6 +938,340 @@
         "jace"
       ],
       "status": "waiting-for-alex"
+    },
+    {
+      "id": "r3-1",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 0,
+      "turn": 28,
+      "group": "big",
+      "topic": "removal",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Erebos's Intervention was cast for X=12 with all mana, right after Ozai attacked and before blocks. Ozai lost flying and indestructible, was blocked by Defiling Daemogoth and a Saproling, and died.",
+      "better": "Choose X so that six mana stays, or cast it after blocks.",
+      "player": "ozai",
+      "seed": 2021,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "sauron-dark-lord"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: rule 5 counts what a spell costs without its X; let Erebos's Intervention leave six mana before blocks.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-2",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 1,
+      "turn": 51,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Fated Firepower was cast for X=8 with all 11 mana, while Vindictive Warden was in play and jace had 6 life.",
+      "better": "X=5 and three mana for Vindictive Warden: 6 damage to each opponent, which knocks jace out this turn.",
+      "player": "ozai",
+      "seed": 2022,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: rule 11 leaves three mana for Vindictive Warden when that knocks a player out.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-3",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 2,
+      "turn": 29,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "dina had 7 life and one flying blocker. Ozai, Ran and Shaw and Lion Vulture attacked SAU (31 to 14 life). Ashling and Longshot attacked dina and died.",
+      "better": "All on dina: she can't stop enough of it. The rules look at what Ozai does alone or at attackers nobody can block, not at how many blockers there are.",
+      "player": "ozai",
+      "seed": 2023,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: rule 3 also asks breaksThrough (it counts the blockers) for all attackers together when Ozai is in play.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-4",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 3,
+      "turn": 31,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "jace had Darksteel Angel (he can't lose the game). Ozai attacked him on turn 31 (5 to -10 life) and again on turn 34, while SAU, at 29 life, had no creature on turn 31.",
+      "better": "Attack SAU: 15 on turn 31, and most likely out on turn 34 instead of 37. Someone who can't lose comes last, also when commander damage would knock him out.",
+      "player": "ozai",
+      "seed": 2024,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: rule 3 skips a player who can't lose the game while another one can, also for commander damage.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-5",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 4,
+      "turn": 30,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "With 7 lands, Fists of Flame was cast before combat on Avatar Roku, who did not attack. After that only Cursed Mirror could be cast, with three five-drops in hand. We died two turns later without blockers.",
+      "better": "Cursed Mirror and then a creature for five mana. Fists of Flame only on a creature that attacks, otherwise last.",
+      "player": "ozai",
+      "seed": 2025,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "dina"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: Fists of Flame goes before combat only when its target attacks.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-6",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 5,
+      "turn": 22,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "At 21 life against a big new board of jace, with 7 mana (land drop included), we cast Fire Nation's Conquest (+1/+0) and Read the Bones. Koh, the Face Stealer stayed in hand. jace attacked on turn 25 and took us to -1.",
+      "better": "Koh: he exiles one of jace's creatures and is a 6/6 blocker. Cards that help an attack should not go first when we mostly stay home.",
+      "player": "ozai",
+      "seed": 2026,
+      "seats": [
+        "jace",
+        "ozai",
+        "thanos",
+        "dina"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: cards that only help an attack count for rule 6 only when Ozai attacks; Koh goes first when we stay home.",
+      "reproduced": "yes"
+    },
+    {
+      "id": "r3-7",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 9,
+      "turn": 36,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "At 5 life, with Warstorm Surge and Fated Firepower (X=5), Koth and Iroh came in. Their 8 and 7 damage went to two creatures of dina, who had 13 life. Then everything attacked thanos for 74 at 40 life, and dina killed us a turn later.",
+      "better": "Both at dina: 15 damage knocks her out, and the attack knocks out thanos. That wins the game this turn.",
+      "player": "ozai",
+      "seed": 2030,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: a card entry for Warstorm Surge that adds up the creatures still to cast, and aims at a player whom they knock out.",
+      "reproduced": "no"
+    },
+    {
+      "id": "r3-8",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 1,
+      "turn": 34,
+      "group": "debatable",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Ozai (6/6 through Heartless Summoning) was cast with five mana floating after an attack, so without flying, and stayed home. thanos had one possible blocker, Human Torch (3/2). The Coming of Galactus destroyed Ozai the next turn, before he had attacked.",
+      "better": "Attack thanos: no block kills Ozai.",
+      "again": "r1-14",
+      "options": [
+        "As now (rule 2): without six mana he attacks only where nobody can block him.",
+        "Also attack where he survives every block, when he isn't needed at home."
+      ],
+      "recommendation": "Option 2, as in r1-14.",
+      "player": "ozai",
+      "seed": 2022,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "waiting-for-alex"
+    },
+    {
+      "id": "r3-9",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 0,
+      "turn": 16,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Thriving Bluff was played tapped and Fire Sages cast; an untapped Swamp also allowed Longshot, Rebel Bowman.",
+      "better": "Play the untapped land in a turn where it lets us cast more.",
+      "player": "ozai",
+      "seed": 2021,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "sauron-dark-lord"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: choose the land by what it lets us cast this turn; possibly for the table."
+    },
+    {
+      "id": "r3-10",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 2,
+      "turn": 13,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "forge",
+      "happened": "A Swamp was discarded at the end of the turn with 4 lands in play and Ozai still two mana away.",
+      "better": "Keep the lands that Ozai needs and discard the worst spell.",
+      "player": "ozai",
+      "seed": 2023,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: Forge's choice of what to discard should count the cost of the commander, as with r2-12."
+    },
+    {
+      "id": "r3-11",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 3,
+      "turn": 28,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Combustion Man (4/6) stayed home while jace's only possible blocker was a 0/1 Kobold and the biggest creatures of SAU were tapped. With Fated Firepower (X=8), his attack costs jace 12 life or a permanent.",
+      "better": "Attack along with Ozai.",
+      "player": "ozai",
+      "seed": 2024,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: let creatures attack along where they survive every block, as proposed in r1-14."
+    },
+    {
+      "id": "r3-12",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 4,
+      "turn": 20,
+      "group": "small",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "With 5 lands, Iroh's Demonstration (3 mana) was cast on Dina instead of a creature for five mana.",
+      "better": "Use all mana for the creature.",
+      "player": "ozai",
+      "seed": 2025,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "dina"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: with mana for a five-drop, removal of a small creature waits."
+    },
+    {
+      "id": "r3-13",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 5,
+      "turn": 14,
+      "group": "small",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Expedite was cast on Firebending Student after combat.",
+      "better": "Cast it before damage: prowess then adds 1 damage, and 1 mana when it is before the attack.",
+      "player": "ozai",
+      "seed": 2026,
+      "seats": [
+        "jace",
+        "ozai",
+        "thanos",
+        "dina"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: Expedite before the attack, on a creature with prowess or on one that just came in."
+    },
+    {
+      "id": "r3-14",
+      "round": 3,
+      "run": "ozai-t2-r3",
+      "game": 9,
+      "turn": 22,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Thriving Moor was played tapped after combat, while a Mountain in hand left mana for one more spell.",
+      "better": "Play the Mountain.",
+      "player": "ozai",
+      "seed": 2030,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "not-fixed",
+      "fix": "Found in round 3, which only looks; not tried. Idea: as r3-9."
     }
   ]
 }
