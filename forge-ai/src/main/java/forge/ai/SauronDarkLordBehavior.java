@@ -60,7 +60,7 @@ import forge.game.zone.ZoneType;
  * 10. What to discard first: Anger; a land, with seven or more in play; a big creature, when a card in our hand brings it back.
  * 11. Gandalf comes at the end of the turn before ours, unless Forge needs him earlier.
  * 12. With Chainer, Nightmare Adept, what his ability needs goes before other spells. With mana for its ability, Monstrosity
- *     of the Lake goes right after Sauron.
+ *     of the Lake goes right after Sauron, and so does Dream Harvest.
  */
 
 /** Sauron, the Dark Lord. The numbers are those of the rules above. */
@@ -162,6 +162,9 @@ final class SauronDarkLordBehavior extends DeckBehavior {
         }
         if (sa.getHostCard().isInZone(ZoneType.Graveyard) && sa.getHostCard().isCreature()) { // rule 12
             return 86;
+        }
+        if (name.equals("Dream Harvest") && isMain(ai, PhaseType.MAIN1)) { // rule 12
+            return 88;
         }
         if (name.equals("Monstrosity of the Lake") && CardBehavior.judgeCard(ai, sa) == Advice.PLAY) { // rule 12
             return 87;

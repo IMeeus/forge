@@ -107,9 +107,9 @@ public class TapAllAi extends SpellAbilityAi {
         }
 
         if (validTappables.size() > 0) {
-            final int human = CardLists.count(validTappables, CardPredicates.isControlledByAnyOf(ai.getYourTeam()));
-            final int compy = CardLists.count(validTappables, CardPredicates.isControlledByAnyOf(ai.getOpponents()));
-            if (human > compy) {
+            final int ours = CardLists.count(validTappables, CardPredicates.isControlledByAnyOf(ai.getYourTeam()));
+            final int theirs = CardLists.count(validTappables, CardPredicates.isControlledByAnyOf(ai.getOpponents()));
+            if (theirs > ours) {
                 return new AiAbilityDecision(100, AiPlayDecision.WillPlay);
             }
         }

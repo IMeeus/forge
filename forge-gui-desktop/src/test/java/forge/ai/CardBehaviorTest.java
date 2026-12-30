@@ -898,8 +898,54 @@ public class CardBehaviorTest extends AITest {
         final SpellAbility tap = kraken.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == ApiType.TapAll).findFirst().orElseThrow();
         tap.setActivatingPlayer(ai);
         Assert.assertEquals(CardBehavior.aimTrigger(ai, tap), Advice.PLAY);
+        game.getTriggerHandler().runWaitingTriggers();
+        game.getStack().addAllTriggeredAbilitiesToStack();
+        while (!game.getStack().isEmpty()) {
+            game.getStack().resolveStack();
+        }
+        Assert.assertTrue(theirs.isTapped(), "really paid");
+        theirs.setTapped(false);
         game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
         Assert.assertEquals(CardBehavior.aimTrigger(ai, tap), Advice.NONE);
+    }
+
+    @Test
+    public void cyclingWhatIsTooExpensive() {
+        final Card kraken = addCardToZone("Monstrosity of the Lake", ai, ZoneType.Hand);
+        final Card balrog = addCardToZone("The Balrog of Moria", ai, ZoneType.Hand);
+        final java.util.function.Function<Card, SpellAbility> cycling = c -> {
+            final SpellAbility sa = c.getSpellAbilities().stream().filter(SpellAbility::isCycling).findFirst().orElseThrow();
+            sa.setActivatingPlayer(ai);
+            return sa;
+        };
+        addCards("Swamp", 4, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(kraken)), Advice.NONE);
+        Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(balrog)), Advice.NONE);
+        addCard("Swamp", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(balrog)), Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(kraken)), Advice.NONE);
+        addCard("Swamp", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycling.apply(kraken)), Advice.HOLD);
+    }
+
+    @Test
+    public void dreamHarvestBeforeCombat() {
+        Assert.assertEquals(judge("Dream Harvest"), Advice.PLAY);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Dream Harvest"), Advice.NONE);
+    }
+
+    @Test
+    public void tappingEverythingOfTheOpponents() {
+        final Card trigger = creature("Monstrosity of the Lake", ai);
+        final SpellAbility tap = trigger.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == ApiType.TapAll).findFirst().orElseThrow();
+        tap.setActivatingPlayer(ai);
+        addCards("Island", 5, ai);
+        lobby().setCardBehavior(null);
+        final AiController brains = ((PlayerControllerAi) ai.getController()).getAi();
+        Assert.assertFalse(brains.doTrigger(tap, false), "nothing to tap");
+        creature("Craw Wurm", first);
+        Assert.assertTrue(brains.doTrigger(tap, false));
     }
 
     @Test

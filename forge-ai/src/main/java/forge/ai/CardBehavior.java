@@ -109,7 +109,9 @@ import forge.util.AITimeoutTracker;
  * Borne Upon a Wind: for the card, at the end of the turn before ours or after combat, with mana that nothing else needs.
  * Grishnákh, Brash Instigator: before combat when there is a creature to take, otherwise after it.
  * Monstrosity of the Lake: before combat when there are {5} more for its ability, creatures to tap and creatures of ours to attack.
- *     Otherwise Forge decides.
+ *     Otherwise Forge decides. Cycle it only with fewer than six lands and none in hand.
+ * The Balrog of Moria: cycle it only while it costs at least three mana more than we have.
+ * Dream Harvest: before combat when there is mana, so that what it finds can still attack or help.
  * Chainer, Nightmare Adept: use his ability before combat, for the best creature that we can cast from our graveyard.
  */
 
@@ -283,6 +285,7 @@ public final class CardBehavior {
         case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
         case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Dream Harvest" -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         case MONSTROSITY -> isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) >= MONSTROSITY_ABILITY
                 ? Advice.PLAY : Advice.NONE;
         case CHAINER -> DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
@@ -597,6 +600,9 @@ public final class CardBehavior {
         }
         case "Phoenix Down" -> judgePhoenixDown(ai, sa);
         case DECREE -> sa.isCycling() ? cycleDecree(ai) : Advice.NONE;
+        case MONSTROSITY -> !sa.isCycling() || ai.getLandsInPlay().size() < ENOUGH_LANDS && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)
+                ? Advice.NONE : Advice.HOLD;
+        case "The Balrog of Moria" -> !sa.isCycling() || host.getCMC() > manaSources(ai) + SOON ? Advice.NONE : Advice.HOLD;
         case CHAINER -> judgeChainer(ai);
         case "Hermit Druid" -> sa.getApi() != ApiType.DigUntil ? Advice.NONE : ai.getCardsIn(ZoneType.Library).size() > LIBRARY_FOR_DRUID
                 && (isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN1) && ai.getLandsPlayedThisTurn() == 0
@@ -803,7 +809,7 @@ public final class CardBehavior {
             return best == null ? Advice.NONE : DeckBehavior.playOn(sa, best);
         }
         if (name.equals(MONSTROSITY) && sa.getApi() == ApiType.TapAll) {
-            return isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) ? Advice.PLAY : Advice.NONE;
+            return ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) && monstrosityHelps(ai) ? Advice.PLAY : Advice.NONE;
         }
         if (name.equals(SCARLETT) && sa.getApi() == ApiType.Effect && sa.usesTargeting()) {
             return aimScarlett(ai, sa);
