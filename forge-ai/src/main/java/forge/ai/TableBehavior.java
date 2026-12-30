@@ -35,7 +35,9 @@ public record TableBehavior(Set<Rule> on) {
          */
         KEEP_DEFENCE,
         /** Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine. */
-        OWN_UPKEEP;
+        OWN_UPKEEP,
+        /** What we may play from exile only until the end of this turn goes before what stays in our hand. */
+        EXPIRING_FIRST;
 
         @Override
         public String toString() {

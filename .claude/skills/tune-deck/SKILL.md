@@ -23,7 +23,7 @@ Give every rule its **layer**, by the first question that gets a yes:
 
 | Question | Layer | Where |
 |---|---|---|
-| Is Forge plainly wrong, whoever plays it (a spell cast for X=0)? | `forge` | Forge's own class; always on, and listed in the README |
+| Is Forge plainly wrong, whoever plays it (a spell cast for X=0)? | `forge` | Forge's own class; always on, and in the README's list "Could go to Forge" as `not offered` |
 | Would it still hold in a deck without this card? | `table` | `TableBehavior`: a switch, and a line in the README's table |
 | Would it still hold if another deck played this card? | `card` | `CardBehavior`: the card's own entry |
 | Does it follow from this deck's plan? | `deck` | `<Deck>Behavior`: a numbered rule in the comment at the top |

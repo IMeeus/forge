@@ -105,7 +105,7 @@ public class AiAttackController {
 
     public AiAttackController(final Player ai, boolean nextTurn) {
         this.ai = ai;
-        final Player wanted = nextTurn ? null : DeckBehavior.ask(ai, behavior -> behavior.defender(ai), null);
+        final Player wanted = nextTurn ? null : CardBehavior.defender(ai);
         defendingOpponent = wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true);
         myList = ai.getCreaturesInPlay();
         this.nextTurn = nextTurn;
@@ -1227,18 +1227,19 @@ public class AiAttackController {
             }
         }
 
+        final int lifeToTake = CardBehavior.lifeToTake(ai, defendingOpponent);
         if (defendingOpponent.getLife() > 0 && !defendingOpponent.cantLoseForZeroOrLessLife()) {
             int totalCombatDamage = tramplers.stream().map(c -> trampleDmg.getOrDefault(c, 0)).reduce(0, Integer::sum);
             // TODO include lifelink negating
-            if (totalCombatDamage >= defendingOpponent.getLife()) {
+            if (totalCombatDamage >= lifeToTake) {
                 return true;
             }
             totalCombatDamage += ComputerUtilCombat.sumDamageIfUnblocked(unblockedAttackers, defendingOpponent);
-            if (totalCombatDamage >= defendingOpponent.getLife()) {
+            if (totalCombatDamage >= lifeToTake) {
                 return true;
             }
             totalCombatDamage += ComputerUtil.possibleNonCombatDamage(ai, defendingOpponent);
-            if (totalCombatDamage >= defendingOpponent.getLife()) {
+            if (totalCombatDamage >= lifeToTake) {
                 return true;
             }
         }
@@ -2155,8 +2156,8 @@ public class AiAttackController {
         if (defender instanceof Player p && attacker.getController().equals(ai) && TableAttackBehavior.keepsCommanderHome(ai, attacker, p)) {
             return false;
         }
-        if (defender instanceof Player p && attacker.getController().equals(ai) && TableBehavior.has(ai, TableBehavior.Rule.KEEP_DEFENCE)
-                && !TableAttackBehavior.finishes(attacker, p) && TableAttackBehavior.isNeededAtHome(ai, attacker, combat)) {
+        if (attacker.getController().equals(ai) && TableBehavior.has(ai, TableBehavior.Rule.KEEP_DEFENCE)
+                && !(defender instanceof Player p && TableAttackBehavior.finishes(attacker, p)) && TableAttackBehavior.isNeededAtHome(ai, attacker, combat)) {
             return false;
         }
         // Is it a creature that has a more valuable ability with a tap cost than what it can do by attacking?

@@ -1010,4 +1010,92 @@ public class CardBehaviorTest extends PodAITest {
             Assert.assertEquals(judge(card), Advice.HOLD, card);
         }
     }
+
+    private SpellAbility chosen() {
+        game.getAction().checkStateEffects(true);
+        final java.util.List<SpellAbility> all = ((PlayerControllerAi) ai.getController()).getAi().chooseSpellAbilityToPlay();
+        return all == null || all.isEmpty() ? null : all.get(0);
+    }
+
+    @Test
+    public void carnariumComesAfterSpells() {
+        addCards("Swamp", 4, ai);
+        addCards("Mountain", 2, ai);
+        final Card carnarium = addCardToZone("Rakdos Carnarium", ai, ZoneType.Hand);
+        Assert.assertNull(chosen(), "after combat");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(chosen().getHostCard(), carnarium);
+        addCardToZone("Warstorm Surge", ai, ZoneType.Hand);
+        Assert.assertEquals(chosen().getHostCard().getName(), "Warstorm Surge");
+    }
+
+    @Test
+    public void carnariumReturnsATappedLand() {
+        final Card carnarium = addCard("Rakdos Carnarium", ai);
+        carnarium.setTapped(true);
+        addCards("Swamp", 2, ai);
+        final Card tapped = addCard("Mountain", ai);
+        tapped.setTapped(true);
+        final SpellAbility back = carnarium.getTriggers().get(0).ensureAbility();
+        back.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.choose(ai, back, ai.getLandsInPlay()), tapped);
+    }
+
+    @Test
+    public void archfiendDoublesWhatAnAttackCosts() {
+        creature("Archfiend of Despair", first);
+        final Combat combat = new Combat(first);
+        combat.addAttacker(creature("Craw Wurm", first), ai);
+        Assert.assertEquals(ComputerUtilCombat.lifeThatWouldRemain(ai, combat), 28);
+        lobby().setCardBehavior(null);
+        Assert.assertEquals(ComputerUtilCombat.lifeThatWouldRemain(ai, combat), 34);
+    }
+
+    @Test
+    public void archfiendAttacksWhoItKnocksOut() {
+        final Card archfiend = creature("Archfiend of Despair", ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        second.setLife(12, null);
+        second.setLifeLostThisTurn(0);
+        Assert.assertEquals(CardBehavior.lifeToTake(ai, second), 6);
+        Assert.assertEquals(CardBehavior.defender(ai), second);
+        final Combat combat = new Combat(ai);
+        new AiAttackController(ai).declareAttackers(combat);
+        Assert.assertEquals(combat.getDefenderByAttacker(archfiend), second);
+    }
+
+    @Test
+    public void lightUpTheStageAtFullCostComesLast() {
+        final SpellAbility stage = spell("Light Up the Stage");
+        Assert.assertEquals(CardBehavior.judge(ai, stage), Advice.HOLD);
+        Assert.assertTrue(CardBehavior.comesLast(ai, stage));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, stage), Advice.NONE);
+    }
+
+    @Test
+    public void demonstrationKillsWhatMatters() {
+        creature("Grizzly Bears", second);
+        Assert.assertEquals(judge("Iroh's Demonstration"), Advice.HOLD);
+        final Card commander = creature("Hill Giant", first);
+        commander.setCommander(true);
+        final SpellAbility sa = spell("Iroh's Demonstration");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getTargetCard(), commander);
+        commander.setCommander(false);
+        creature("Llanowar Elves", second);
+        creature("Llanowar Elves", first);
+        Assert.assertEquals(judge("Iroh's Demonstration"), Advice.PLAY);
+    }
+
+    @Test
+    public void riseOfSozinSearchesAnOpponent() {
+        creature("Craw Wurm", second);
+        final Card rise = addCard("The Rise of Sozin", ai);
+        final SpellAbility name = rise.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == forge.game.ability.ApiType.NameCard).findFirst().orElseThrow();
+        name.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, name), Advice.PLAY);
+        Assert.assertEquals(name.getSubAbility().getTargets().getFirstTargetedPlayer(), second);
+    }
 }

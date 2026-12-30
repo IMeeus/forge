@@ -63,8 +63,9 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
-| `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out |
+| `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out. This also holds for attacks on planeswalkers |
 | `own-upkeep` | Spend no mana in our own upkeep and draw step: see the new card first. Counterspells and saving something of ours are fine |
+| `expiring-first` | What we may play from exile only until the end of this turn goes before what stays in our hand, lands too |
 
 `logs=yes` keeps the log of every game.
 
@@ -106,27 +107,43 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 
 ## Changes to Forge's own code
 
+Every change to a file of Forge is in one of these two lists, with its reason.
+
+### Only for us
+
+Hooks that ask our own behavior, and what the simulator needs.
+
 - Table behavior: `TableBehavior`, `TableAttackBehavior` and `TableSpellBehavior` are ours, set per player on `LobbyPlayerAi`, with hooks in `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
 - Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
 - Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior.
 - Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
-- `PlayerControllerAi`: deck and card behavior can decline a trigger that says "you may pay". Forge always pays. This also holds for paying life.
+- `PlayerControllerAi`: deck and card behavior can decline a trigger that says "you may pay". Forge always pays. This also holds for paying life and for paying {X}, where a card can also say how much.
 - `AiCostDecision`, `PlayerControllerAi`: deck and card behavior can say what is sacrificed as a cost, and card behavior how many permanents when it may be any number.
 - `AiController`: Forge never plays the cards that it marks as too hard for the AI (`AI:RemoveDeck:All`), such as Toxic Deluge and Faithless Looting. Now it does when deck or card behavior says so.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
-- `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
-- `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
-- `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
-- `EffectAi`: the opponents of Jace, Multiverse Architect pay {2} at the beginning of combat only when they are going to attack a Jace. Forge always paid.
-- `AmassAi`: no amass for X=0, and X is as large as can be paid.
 - `AiController`: the deck can say what to discard, which land to play, and whether to do something optional, and a card how many to discard when it may be any number.
 - `AiController`, `PlayerControllerAi`: a card can say which color it gets, and whether it picks odd or even. Forge took the most common color of the deck, also when we could already make it, and odd or even at random.
 - `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker, and choose which opponent is attacked first.
-- `AiAttackController`: planeswalkers that nothing can attack are passed over. Forge chose one, such as Jace, Multiverse Architect without {2} paid, and then attacked nobody at all.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableSetup`). At 5 it sometimes did nothing on a big board.
-- `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
-- `RingTemptsYouAi`: the Ring-bearer is the creature that is most likely to attack and hits hardest. Forge took the first one.
-- `TapAllAi`: a trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round.
+- `AiController`: a card can say that it is a land to play after all spells, such as Rakdos Carnarium, and the table behavior which lands go first because they can't be played later.
+- `ComputerUtilCombat`, `AiAttackController`: Archfiend of Despair doubles what a player loses in a turn. Card behavior says so where Forge predicts what an attack costs or whether it knocks out.
 - `AiController`: in a deck with a card like Living Death Forge cycled whatever it could, also in its own upkeep. The card and table behavior now go first.
-- `ControlWinLose`: the buttons on the end screen also work for a game that was only watched. They did nothing.
-- `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.
+
+### Could go to Forge
+
+Useful to everyone who plays Forge, and always on here. The `/contribute` skill offers them, one at a time. The status is `not offered`, `offered` with the link, `merged` or `declined` with the reason. A merged change leaves the list once we have updated to a Forge that has it.
+
+| Where | What | Status |
+|---|---|---|
+| `TapAllAi` | A trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round. | not offered |
+| `AmassAi` | No amass for X=0, and X is as large as can be paid. | not offered |
+| `AiAttackController` | Planeswalkers that nothing can attack are passed over. Forge chose one, such as Jace, Multiverse Architect without {2} paid, and then attacked nobody at all. | not offered |
+| `ControlWinLose` | The buttons on the end screen also work for a game that was only watched. They did nothing. | not offered |
+| `AiController` | A land isn't kept for after combat when the commander is waiting for it, also after it has died. | not offered |
+| `RingTemptsYouAi`, `SpellApiToAi` | The Ring-bearer is the creature that is most likely to attack and hits hardest. Forge took the first one. | not offered |
+| `EffectAi` | The opponents of Jace, Multiverse Architect pay {2} at the beginning of combat only when they are going to attack a Jace. Forge always paid. | not offered |
+| `ComputerUtilMana`, `ComputerUtilManaFilterTest` | Filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs. | not offered |
+| `PumpAiBase` | With more than 12 creatures to choose from, only the best 8 different ones are considered for a pump. Each one costs a whole predicted attack, which took many minutes with dozens of tokens. | not offered |
+| `GameActionUtil`, `GameAction` | No recalculation of the whole board for every spell because of Inspiring Statuary. | not offered |
+| `ComboPlan`, `AiController` | Predicts whether life is in danger only when a play depends on it. | not offered |
+| `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger` | Hash codes that are the same in every process. Without this games do not repeat. | not offered |

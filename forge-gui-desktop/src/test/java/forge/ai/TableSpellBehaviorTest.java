@@ -392,4 +392,43 @@ public class TableSpellBehaviorTest extends PodAITest {
         });
         Assert.assertTrue(attacks(giant, second));
     }
+
+    @Test
+    public void expiringCardsGoFirst() {
+        final Card swamp = addCardToZone("Swamp", ai, ZoneType.Library);
+        final Card giant = addCardToZone("Hill Giant", ai, ZoneType.Library);
+        game.getAction().moveToLibrary(swamp, 0, null);
+        game.getAction().moveToLibrary(giant, 0, null);
+        forge.game.ability.AbilityUtils.resolve(spell("Light Up the Stage"));
+        game.getAction().checkStateEffects(true);
+        final Card exiled = ai.getCardsIn(ZoneType.Exile).stream().filter(c -> c.getName().equals("Hill Giant")).findFirst().orElseThrow();
+        Assert.assertFalse(TableSpellBehavior.expiresNow(ai, exiled), "also playable next turn");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai, game.getPhaseHandler().getTurn() + 3);
+        Assert.assertTrue(TableSpellBehavior.expiresNow(ai, exiled));
+        final Card inHand = addCardToZone("Mountain", ai, ZoneType.Hand);
+        final forge.game.card.CardCollection lands = TableSpellBehavior.expiringFirst(ai, ComputerUtilAbility.getAvailableLandsToPlay(game, ai));
+        Assert.assertEquals(lands.size(), 1);
+        Assert.assertFalse(lands.contains(inHand));
+        final SpellAbility late = exiled.getFirstSpellAbility();
+        late.setActivatingPlayer(ai);
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(spell("Hill Giant"), late));
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), late);
+        rules("none");
+        Assert.assertFalse(TableSpellBehavior.expiresNow(ai, exiled));
+    }
+
+    @Test
+    public void deckGoesBeforeExpiringCards() {
+        final SpellAbility other = spell("Hill Giant");
+        behavior(new DeckBehavior() {
+            @Override
+            protected int priority(final Player p, final SpellAbility sa) {
+                return sa == other ? 90 : 0;
+            }
+        });
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(spell("Grizzly Bears"), other));
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(0), other);
+    }
 }

@@ -95,7 +95,15 @@ import forge.util.AITimeoutTracker;
  * The Legend of Kyoshi: with a creature with 3 or more power.
  * Insurrection: before combat, when all creatures together have enough power to knock an opponent out, and at least two of
  *     them are not ours.
- * The Rise of Sozin: it destroys all creatures at once, so as the table behavior board-wipes.
+ * The Rise of Sozin: it destroys all creatures at once, so as the table behavior board-wipes. The second chapter searches the
+ *     opponent whose card Forge names.
+ * Rakdos Carnarium: after combat and after all spells, and it returns a tapped land: it gives no mana this turn itself.
+ * Archfiend of Despair: what its controller's opponents lose in a turn counts double, in our attacks and in what we expect
+ *     from theirs. With it we attack the player that this knocks out.
+ * Electro, Assaulting Battery: when he leaves play we pay all we can.
+ * Light Up the Stage: for its full cost only after combat and after all other spells.
+ * Iroh's Demonstration: 4 damage when that kills a creature that matters (as the table behavior save-removal), otherwise 1 damage
+ *     to each when that kills at least two.
  * Erebos's Intervention: on a creature that matters (as the table behavior save-removal), with X no larger than it takes. Never on graveyards.
  * Headliner Scarlett: before combat; the opponent who can't block is one that we can then knock out, or the biggest threat
  *     with creatures.
@@ -198,6 +206,10 @@ public final class CardBehavior {
     private static final int LIBRARY_TO_KEEP = 15;
     private static final String ANGER = "Anger";
     private static final String COIN = "Coin of Fate";
+    private static final String CARNARIUM = "Rakdos Carnarium";
+    private static final String ARCHFIEND = "Archfiend of Despair";
+    private static final String STAGE = "Light Up the Stage";
+    private static final String RISE = "The Rise of Sozin";
     private static final String TRIAD = "The Warring Triad";
     /** From what Forge gives a 3/3 with an ability. */
     private static final int DECENT_CREATURE = 200;
@@ -242,6 +254,7 @@ public final class CardBehavior {
     static final String THANOS = "Thanos, the Mad Titan";
     static final String AUSTERE = "Austere Command";
     private static final int SAVES_US = 100000;
+    private static final int DEMONSTRATION = 4;
     private static final int MANY_PERMANENTS = 4;
     private static final int HEROES_TO_REVIVE = 3;
     private static final double NEED_OF_COMMANDER = 3;
@@ -306,6 +319,33 @@ public final class CardBehavior {
         return guarded(ai, () -> sa.getHostCard().getName().equals("Celes, Rune Knight") ? discardToCeles(ai, options, sa) : null, null);
     }
 
+    /** Whether to play this land only when there is no spell left to cast; before combat it then waits for the second main phase. */
+    static boolean comesAfterSpells(final Player ai, final Card land) {
+        return guarded(ai, () -> land.getName().equals(CARNARIUM), false);
+    }
+
+    /** Which opponent to attack first; null: no opinion. */
+    static Player defender(final Player ai) {
+        final Player deck = DeckBehavior.ask(ai, d -> d.defender(ai), null);
+        return deck != null ? deck : guarded(ai, () -> !hasArchfiend(ai) ? null : ai.getOpponents().stream().filter(o -> DeckBehavior.breaksThrough(ai, o))
+                .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null), null);
+    }
+
+    private static boolean hasArchfiend(final Player p) {
+        return p.getCreaturesInPlay().anyMatch(c -> c.getName().equals(ARCHFIEND));
+    }
+
+    /** How much damage of ours it takes this turn to knock this player out. */
+    static int lifeToTake(final Player ai, final Player defender) {
+        return guarded(ai, () -> hasArchfiend(ai) && defender.canLoseLife() ? Math.max(1, (defender.getLife() - defender.getLifeLostThisTurn() + 1) / 2)
+                : defender.getLife(), defender.getLife());
+    }
+
+    /** What this much damage costs us by the end of the turn. */
+    static int lifeLostTo(final Player ai, final int damage) {
+        return guarded(ai, () -> ai.getOpponents().anyMatch(CardBehavior::hasArchfiend) ? 2 * damage : damage, damage);
+    }
+
     private static <T> T guarded(final Player ai, final Supplier<T> question, final T fallback) {
         final CardBehavior cards = ai.getLobbyPlayer() instanceof LobbyPlayerAi p ? p.getCardBehavior() : null;
         if (cards == null) {
@@ -332,7 +372,8 @@ public final class CardBehavior {
     /** What only gets the mana that nothing else has a use for. */
     static boolean comesLast(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
-        return sa.isSpell() && guarded(ai, () -> name.equals("Everflowing Chalice") && !isMain(ai, PhaseType.MAIN1) || name.equals("Borne Upon a Wind"), false);
+        return sa.isSpell() && guarded(ai, () -> name.equals("Everflowing Chalice") && !isMain(ai, PhaseType.MAIN1) || name.equals("Borne Upon a Wind")
+                || name.equals(STAGE) && !sa.isSpectacle(), false);
     }
 
     // The cards
@@ -370,6 +411,8 @@ public final class CardBehavior {
         case "Everflowing Chalice" -> judgeChalice(ai);
         case DECREE -> DeckBehavior.isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? Advice.PLAY : Advice.HOLD;
         case "Rakdos Charm" -> judgeCharm(ai, sa);
+        case STAGE -> !sa.isSpectacle() && isMain(ai, PhaseType.MAIN1) ? Advice.HOLD : Advice.NONE;
+        case "Iroh's Demonstration" -> judgeDemonstration(ai, sa);
         case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
         case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
@@ -413,7 +456,7 @@ public final class CardBehavior {
                 .orElse(0) < DECENT_CREATURE / 2 + ARRIVAL_BONUS ? Advice.NONE : Advice.HOLD;
         case "The Legend of Kyoshi" -> ai.getCreaturesInPlay().anyMatch(c -> c.getNetPower() >= POWER_FOR_KYOSHI) ? Advice.NONE : Advice.HOLD;
         case "Insurrection" -> judgeInsurrection(ai);
-        case "The Rise of Sozin" -> DeckBehavior.isOwnMain(ai) && (TableSpellBehavior.isGoodTrade(ai, lostToRise(ai))
+        case RISE -> DeckBehavior.isOwnMain(ai) && (TableSpellBehavior.isGoodTrade(ai, lostToRise(ai))
                 || TableSpellBehavior.savesUs(ai, lostToRise(ai))) ? Advice.PLAY : Advice.HOLD;
         case "Erebos's Intervention" -> judgeIntervention(ai, sa);
         case SCARLETT -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
@@ -566,6 +609,40 @@ public final class CardBehavior {
             return Advice.PLAY;
         }
         return Advice.HOLD;
+    }
+
+    private static Advice judgeDemonstration(final Player ai, final SpellAbility sa) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        final Map<ApiType, AbilitySub> modes = new LinkedHashMap<>();
+        CharmEffect.makePossibleOptions(sa).forEach(m -> modes.put(m.getApi(), m));
+        final AbilitySub one = modes.get(ApiType.DealDamage);
+        final AbilitySub all = modes.get(ApiType.DamageAll);
+        if (one != null) {
+            one.setActivatingPlayer(ai);
+            final Card target = DeckBehavior.opposingCreatures(ai).stream().filter(c -> one.canTarget(c) && !c.hasKeyword(Keyword.INDESTRUCTIBLE)
+                    && TableSpellBehavior.matters(ai, c) && ComputerUtilCombat.predictDamageTo(c, DEMONSTRATION, sa.getHostCard(), false) >= ComputerUtilCombat.getDamageToKill(c, false))
+                    .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+            if (target != null) {
+                one.resetTargets();
+                one.getTargets().add(target);
+                return chooseMode(sa, one);
+            }
+        }
+        if (all == null) {
+            return Advice.HOLD;
+        }
+        all.setActivatingPlayer(ai);
+        return TableSpellBehavior.lostTo(ai, all).size() >= 2 ? chooseMode(sa, all) : Advice.HOLD;
+    }
+
+    private static Advice chooseMode(final SpellAbility sa, final AbilitySub mode) {
+        sa.setSubAbility(null);
+        final List<AbilitySub> chosen = new ArrayList<>(List.of(mode));
+        sa.setChosenList(chosen);
+        CharmEffect.chainAbilities(sa, chosen);
+        return Advice.PLAY;
     }
 
     private static boolean hastensAnother(final Player ai, final SpellAbility sa) {
@@ -1098,6 +1175,22 @@ public final class CardBehavior {
         if (name.equals(SCARLETT) && sa.getApi() == ApiType.Effect && sa.usesTargeting()) {
             return aimScarlett(ai, sa);
         }
+        if (name.equals(RISE) && sa.getApi() == ApiType.NameCard && sa.getSubAbility() != null) {
+            final SpellAbility search = sa.getSubAbility();
+            // Forge names the best card of all opponents
+            final Card named = ComputerUtilCard.getBestAI(CardLists.filter(CardLists.filterControlledBy(ai.getGame().getCardsInGame(), ai.getOpponents()), c -> !c.isLand()));
+            if (named == null || !search.canTarget(named.getOwner())) {
+                return Advice.NONE;
+            }
+            search.resetTargets();
+            search.getTargets().add(named.getOwner());
+            return Advice.PLAY;
+        }
+        if (name.equals("Electro, Assaulting Battery") && sa.costHasManaX()) {
+            final int most = ComputerUtilCost.setMaxXValue(sa, ai, true);
+            sa.setXManaCostPaid(most);
+            return most > 0 ? Advice.PLAY : Advice.HOLD;
+        }
         if (name.equals("Impulsivity") && sa.getApi() == ApiType.Play) {
             final List<Card> good = CardLists.filter(graveyards(ai), c -> sa.canTarget(c) && isGoodForFree(ai, c));
             return !good.isEmpty() && ComputerUtil.targetPlayableSpellCard(ai, good, sa, true, true) ? Advice.PLAY : Advice.HOLD;
@@ -1136,6 +1229,10 @@ public final class CardBehavior {
         }
         if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
             return options.stream().findFirst().orElse(null);
+        }
+        if (sa.getApi() == ApiType.ChangeZone && sa.getHostCard().getName().equals(CARNARIUM)) {
+            return options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(c -> c.isTapped() && !c.equals(sa.getHostCard()))
+                    .max(Comparator.<Card>comparingInt(c -> c.isBasicLand() ? 1 : 0).thenComparingInt(c -> -c.getId())).orElse(null);
         }
         return !sa.getHostCard().getName().equals(EXTRACT) ? null : options.stream().filter(Card.class::isInstance).map(Card.class::cast)
                 .max(BEST).orElse(null);

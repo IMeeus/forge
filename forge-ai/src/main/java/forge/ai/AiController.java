@@ -2217,7 +2217,7 @@ public class AiController {
             }
         }
 
-        CardCollection landsWannaPlay = ComputerUtilAbility.getAvailableLandsToPlay(game, player);
+        CardCollection landsWannaPlay = TableSpellBehavior.expiringFirst(player, ComputerUtilAbility.getAvailableLandsToPlay(game, player));
         if (landsWannaPlay != null && !landsWannaPlay.isEmpty() && flatMonteCarloActive()) {
             // landfall: a landfall permanent the lands in play already pay for is cast first, so the land triggers it.
             // Only a payoff the AI wants to cast goes first: the land is never held for a spell it is needed to cast
@@ -2243,6 +2243,12 @@ public class AiController {
             if (landsWannaPlay != null && !landsWannaPlay.isEmpty()) {
                 // TODO search for other land it might want to play?
                 Card land = chooseBestLandToPlay(landsWannaPlay);
+                if (land != null && CardBehavior.comesAfterSpells(player, land)) {
+                    final SpellAbility first = getSpellAbilityToPlay();
+                    if (first != null || game.getPhaseHandler().is(PhaseType.MAIN1)) {
+                        return singleSpellAbilityList(first);
+                    }
+                }
                 if (land != null && (!game.getPhaseHandler().is(PhaseType.MAIN1) || !isSafeToHoldLandDropForMain2(land))) {
                     final List<SpellAbility> abilities = land.getAllPossibleAbilities(player, true);
                     // skip non Land Abilities

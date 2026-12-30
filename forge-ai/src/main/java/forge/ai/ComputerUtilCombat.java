@@ -367,7 +367,7 @@ public class ComputerUtilCombat {
             damage += sumDamageIfUnblocked(unblocked, ai);
         }
 
-        return ai.getLife() - damage;
+        return ai.getLife() - CardBehavior.lifeLostTo(ai, damage);
     }
 
     // calculates the amount of poison counters after the attack

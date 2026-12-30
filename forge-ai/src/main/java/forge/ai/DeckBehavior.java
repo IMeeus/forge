@@ -61,6 +61,8 @@ public abstract class DeckBehavior {
     private static final int MANA_ROCK_PRIORITY = 100;
     /** Before our own creatures, which it would take along. */
     private static final int WIPE_PRIORITY = 80;
+    /** What we can't play after this turn. */
+    private static final int EXPIRING_PRIORITY = 60;
     private static final int LAST_PRIORITY = -10;
 
     private int failures;
@@ -262,7 +264,10 @@ public abstract class DeckBehavior {
         if (CardBehavior.comesLast(ai, sa)) {
             return LAST_PRIORITY;
         }
-        return sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? WIPE_PRIORITY : 0;
+        if (sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa))) {
+            return WIPE_PRIORITY;
+        }
+        return sa.isSpell() && TableSpellBehavior.expiresNow(ai, sa.getHostCard()) ? EXPIRING_PRIORITY : 0;
     }
 
     protected static Advice playOn(final SpellAbility sa, final Card target) {
@@ -292,7 +297,7 @@ public abstract class DeckBehavior {
     protected static boolean breaksThrough(final Player ai, final Player defender) {
         final long blockers = defender.getCreaturesInPlay().stream().filter(CombatUtil::canBlock).count();
         return ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, defender)).map(DeckBehavior::damage)
-                .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= defender.getLife();
+                .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= CardBehavior.lifeToTake(ai, defender);
     }
 
     protected static boolean canAttackAnotherThan(final Player ai, final Card c) {

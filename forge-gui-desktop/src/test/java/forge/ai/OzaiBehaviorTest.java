@@ -577,4 +577,101 @@ public class OzaiBehaviorTest extends PodAITest {
         addCardToZone("Swamp", ai, ZoneType.Hand);
         Assert.assertEquals(behavior.aimTrigger(ai, draw), Advice.HOLD);
     }
+
+    @Test
+    public void rule3WithoutOzaiWhereAttackersSurvive() {
+        creature("Fire Sages", ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        second.getCreaturesInPlay().get(0).setTapped(true);
+        Assert.assertEquals(behavior.defender(ai), second, "nobody there can block");
+        second.getCreaturesInPlay().get(0).setTapped(false);
+        Assert.assertNull(behavior.defender(ai), "no attacker survives: Forge chooses");
+    }
+
+    @Test
+    public void rule7FistsOfFlameWaitsForCombatMana() {
+        final Card zuko = creature("Zuko, Exiled Prince", ai);
+        lands(0, 2);
+        final SpellAbility fists = spell("Fists of Flame");
+        Assert.assertEquals(behavior.judge(ai, fists), Advice.HOLD);
+        attack(PhaseType.COMBAT_DECLARE_BLOCKERS, first, zuko);
+        floating(3);
+        Assert.assertEquals(behavior.judge(ai, fists), Advice.PLAY);
+        Assert.assertEquals(fists.getSubAbility().getTargetCard(), zuko);
+        zuko.setTapped(true);
+        game.getPhaseHandler().setCombat(null);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, fists), Advice.NONE);
+    }
+
+    @Test
+    public void rule8SolsticeComesAfterOtherSpells() {
+        main2();
+        final int solstice = behavior.priority(ai, spell("Solstice Revelations"));
+        Assert.assertTrue(solstice < behavior.priority(ai, spell("Harvester of Souls")));
+        Assert.assertTrue(solstice > behavior.priority(ai, ability(creature("Zuko, Exiled Prince", ai), ApiType.Dig)));
+    }
+
+    @Test
+    public void rule12OzaiGoesFirstWhenHeKnocksOut() {
+        final SpellAbility ozai = of(ozaiWaiting());
+        lands(2, 4);
+        final SpellAbility act = spell("Blasphemous Act");
+        for (int i = 0; i < 6; i++) {
+            creature("Craw Wurm", first).setTapped(true);
+        }
+        Assert.assertEquals(behavior.judge(ai, act), Advice.PLAY);
+        first.addCommanderDamage(ozai.getHostCard(), 14);
+        Assert.assertEquals(behavior.judge(ai, act), Advice.HOLD);
+        Assert.assertTrue(behavior.priority(ai, act) < behavior.priority(ai, ozai));
+        lands(2, 2);
+        Assert.assertEquals(behavior.judge(ai, act), Advice.PLAY, "mana for both");
+    }
+
+    @Test
+    public void rule12AttacksBeforeAWipeThatWouldTakeHim() {
+        final Card ozai = ozai();
+        lands(4, 4);
+        final SpellAbility rise = spell("The Rise of Sozin"); // it costs 6
+        for (int i = 0; i < 8; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(30, null);
+        Assert.assertEquals(behavior.judge(ai, rise), Advice.HOLD);
+        Assert.assertEquals(behavior.attacks(ai, ozai, first, new Combat(ai)), Boolean.TRUE, "after the wipe there is no swing back");
+        main2();
+        floating(4);
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.PLAY, "tap first");
+        floating(8);
+        Assert.assertEquals(behavior.judge(ai, rise), Advice.PLAY);
+    }
+
+    @Test
+    public void rule12PayingTakesAwayHisProtection() {
+        ozai();
+        floating(6);
+        for (int i = 0; i < 3; i++) {
+            creature("Craw Wurm", first);
+        }
+        main2();
+        Assert.assertEquals(behavior.judge(ai, spell("Blasphemous Act")), Advice.HOLD, "he is only indestructible until we pay");
+    }
+
+    @Test
+    public void rule14DrawsLastWithALandInHand() {
+        lands(2, 0);
+        addCardToZone("Swamp", ai, ZoneType.Hand);
+        for (int i = 0; i < 6; i++) {
+            addCardToZone("Harvester of Souls", ai, ZoneType.Hand);
+        }
+        final SpellAbility whisper = spell("Night's Whisper");
+        Assert.assertEquals(behavior.judge(ai, whisper), Advice.NONE);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, whisper), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, whisper) < 0);
+        ai.setLife(10, null);
+        Assert.assertEquals(behavior.judge(ai, whisper), Advice.NONE);
+    }
 }

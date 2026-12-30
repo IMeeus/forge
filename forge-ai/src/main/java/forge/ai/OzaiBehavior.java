@@ -42,7 +42,8 @@ import forge.game.zone.ZoneType;
  *    much life as his attack takes, or we would have less than 10 left. When he knocks a player out, only if that would let
  *    another one kill us. Right after the attack we tap up to six.
  * 3. He attacks players, never planeswalkers, because of commander damage: one he knocks out, then one who can't block him,
- *    then the one with the most commander damage from him, then the biggest threat.
+ *    then the one with the most commander damage from him, then the biggest threat. Without him the others go for a player they
+ *    knock out, then one where most of them survive whatever blocks, then the biggest threat.
  *
  * MANA
  *
@@ -58,11 +59,11 @@ import forge.game.zone.ZoneType;
  * WHAT TO DO WITH FIREBENDING MANA
  *
  * 7. Without Ozai, Electro or Ashling it is gone after combat. So we use it after blocks: Solstice Revelations, Zuko, Exiled
- *    Prince, +3/+0 from Avatar Roku and +2/+0 for Dragons on attackers that get through, Vindictive Warden, Fire Sages, and
+ *    Prince, Fists of Flame, +3/+0 from Avatar Roku and +2/+0 for Dragons on attackers that get through, Vindictive Warden, Fire Sages, and
  *    then Fire Nation Turret.
  * 8. The same abilities take what is left in our second main phase, after all spells; with Ozai only what is left above six
  *    mana. Never in the turn of an opponent, where we could not play what Zuko exiles. Zuko stops with 10 cards in the
- *    library. The Dragons that Avatar Roku makes come first.
+ *    library. The Dragons that Avatar Roku makes come first. Solstice Revelations also comes after the other spells.
  * 9. Hall of Echoes becomes a second Ozai before combat, when five mana is floating: it makes four back.
  * 10. Sozin's Comet is cast before combat, with something that keeps the mana and two creatures that can attack. If that is
  *     Ozai, he must be going to attack. Otherwise it is foretold with spare mana.
@@ -71,12 +72,14 @@ import forge.game.zone.ZoneType;
  *
  * OTHER CARDS
  *
- * 12. Blasphemous Act and The Rise of Sozin go before Ozai. They don't hurt him when six mana is left: tap first, and don't
+ * 12. Blasphemous Act and The Rise of Sozin go before Ozai, unless he can then not be cast and would knock a player out this
+ *     turn. When only the mana of his attack leaves six, he attacks first and they wait until after combat. They don't hurt him when six mana is left: tap first, and don't
  *     count him. Otherwise they may only take him when the opponents lose four times what we do, or to stay alive. The Last
  *     Agni Kai also leaves six mana when Ozai is indestructible, because he may be the one that fights.
  * 13. Heartless Summoning: with at most five lands and two creatures to cast, Ozai included. Not later.
  * 14. With at most five lands and none in hand, cards that draw go first, whatever is in our hand, as long as we keep 10 life.
- *     Phyrexian Arena also needs more than 10 life.
+ *     Phyrexian Arena also needs more than 10 life. With a land in hand they come after the other spells, also with a full hand:
+ *     better to discard the worst card than to lose the mana.
  * 15. Smellerbee discards our hand only when that draws more cards.
  * 16. After Insurrection everything attacks, the player with the least life first.
  * 17. What we take with Jet's Brainwashing attacks too: it goes back anyway.
@@ -115,6 +118,7 @@ final class OzaiBehavior extends DeckBehavior {
             "Smellerbee, Rebel Fighter", "Urabrask the Hidden", SUMMONING);
     /** What makes Ozai fly and indestructible. */
     private static final int FLIGHT = 6;
+    private static final int OZAIS_FIRE = 4;
     private static final int ROKU_MANA = 6;
     private static final int COMET_MANA = 5;
     private static final int HALL_COSTS = 5;
@@ -282,12 +286,12 @@ final class OzaiBehavior extends DeckBehavior {
                 || !rock && !HELPS_COMBAT.contains(name) && attackingSoon(ai) != null) { // rules 5 and 6
             return Advice.HOLD;
         }
-        if (DRAWS.contains(name) && drawsForLand(ai)) { // rule 14
+        if (DRAWS.contains(name) && (drawsForLand(ai) || drawsWithSpareMana(ai))) { // rule 14
             return Advice.PLAY;
         }
         return switch (name) {
         case COMET -> isBeforeCombat(ai) && keepsMana(ai) && (ozais(ai).isEmpty() || attackingSoon(ai) != null) && ableToAttack(ai) >= 2 ? Advice.PLAY : Advice.HOLD;
-        case FISTS -> ai.getGame().getPhaseHandler().isPlayerTurn(ai) ? Advice.NONE : Advice.HOLD;
+        case FISTS -> judgeFists(ai, sa);
         case ARENA -> ai.getLife() > LIFE_TO_KEEP ? Advice.NONE : Advice.HOLD; // rule 14
         case FIREPOWER -> judgeFirepower(ai, sa);
         case SOLSTICE -> isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) || usesCombatMana(ai, sa) ? Advice.PLAY : Advice.HOLD;
@@ -309,6 +313,11 @@ final class OzaiBehavior extends DeckBehavior {
     private static boolean drawsForLand(final Player ai) {
         return isOwnMain(ai) && ai.getLandsInPlay().size() <= FEW_LANDS && ai.getLife() > LIFE_TO_KEEP
                 && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand);
+    }
+
+    /** Rule 14. */
+    private static boolean drawsWithSpareMana(final Player ai) {
+        return isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) && ai.getLandsInPlay().size() <= FEW_LANDS && ai.getLife() > LIFE_TO_KEEP;
     }
 
     /** Rule 11. */
@@ -334,6 +343,26 @@ final class OzaiBehavior extends DeckBehavior {
     private static boolean usesCombatMana(final Player ai, final SpellAbility sa) {
         return ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai) && ai.getGame().getStack().isEmpty()
                 && !keepsMana(ai) && pool(ai) > 0 && pool(ai) >= price(ai, sa);
+    }
+
+    /** Rules 5 and 7. */
+    private static Advice judgeFists(final Player ai, final SpellAbility sa) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        if (!ph.isPlayerTurn(ai) || isBeforeAttack(ai) && !keepsMana(ai)
+                && ai.getCreaturesInPlay().stream().anyMatch(c -> CombatUtil.canAttack(c) && firebending(c) > 0)) {
+            return Advice.HOLD;
+        }
+        final SpellAbility pump = sa.getSubAbility();
+        if (!usesCombatMana(ai, sa) || pump == null) {
+            return Advice.NONE;
+        }
+        final Card best = hardestHitter(CardLists.filter(ai.getGame().getCombat().getAttackers(), c -> c.getController().equals(ai) && pump.canTarget(c)));
+        if (best == null) {
+            return Advice.NONE;
+        }
+        pump.resetTargets();
+        pump.getTargets().add(best);
+        return Advice.PLAY;
     }
 
     private static Advice judgeAbility(final Player ai, final SpellAbility sa, final String name) {
@@ -396,24 +425,65 @@ final class OzaiBehavior extends DeckBehavior {
     }
 
     private static boolean isGoodWipe(final Player ai, final SpellAbility sa) {
+        return isOwnMain(ai) && mana(ai) >= price(ai, sa) && isGoodWipe(ai, sa, sparesOzai(ai, sa));
+    }
+
+    private static boolean isGoodWipe(final Player ai, final SpellAbility sa, final boolean sparesOzai) {
         final List<Card> lost = sa.getHostCard().getName().equals(RISE) ? CardBehavior.lostToRise(ai) : TableSpellBehavior.lostTo(ai, sa);
-        final List<Card> really = sparesOzai(ai, sa) ? CardLists.filter(lost, c -> !ozais(ai).contains(c)) : lost;
+        if (!sparesOzai) { // he may be indestructible now, but not after paying
+            ozais(ai).stream().filter(c -> !lost.contains(c)).forEach(lost::add);
+        }
+        final List<Card> really = sparesOzai ? CardLists.filter(lost, c -> !ozais(ai).contains(c)) : lost;
         final boolean worthIt = really.stream().noneMatch(ozais(ai)::contains)
                 || worth(CardLists.filter(really, c -> c.getController().isOpponentOf(ai))) >= WORTH_OZAI * worth(CardLists.filter(really, c -> c.getController().equals(ai)));
-        return isOwnMain(ai) && mana(ai) >= price(ai, sa) && (worthIt && TableSpellBehavior.isGoodTrade(ai, really) || TableSpellBehavior.savesUs(ai, really));
+        return worthIt && TableSpellBehavior.isGoodTrade(ai, really) || TableSpellBehavior.savesUs(ai, really);
+    }
+
+    /** The mana of his attack makes the difference between losing Ozai and keeping him. */
+    private static boolean isBetterAfterAttack(final Player ai, final Card ozai, final SpellAbility sa) {
+        final int after = mana(ai) + manaFromAttack(ai, ozai) - price(ai, sa);
+        return isBeforeAttack(ai) && !sparesOzai(ai, sa) && after >= FLIGHT && isGoodWipe(ai, sa, true);
+    }
+
+    private static List<SpellAbility> wipes(final Player ai) {
+        return ai.getCardsIn(List.of(ZoneType.Hand, ZoneType.Exile)).stream().filter(c -> Set.of(BLASPHEMOUS, RISE).contains(c.getName())
+                && (c.isInZone(ZoneType.Hand) || !c.mayPlay(ai).isEmpty())).map(c -> {
+                    final SpellAbility sa = c.getFirstSpellAbility();
+                    sa.setActivatingPlayer(ai);
+                    return sa;
+                }).collect(Collectors.toList());
+    }
+
+    /** We can cast Ozai or this wipe but not both, and he knocks a player out this turn. */
+    private static boolean ozaiWinsMore(final Player ai, final SpellAbility wipe) {
+        final Card ozai = !ozais(ai).isEmpty() || !isBeforeCombat(ai) ? null : ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand)).stream()
+                .filter(c -> c.getName().equals(OZAI)).findFirst().orElse(null);
+        final int mana = mana(ai);
+        if (ozai == null || mana < costOfCommander(ai) || mana - price(ai, wipe) >= costOfCommander(ai)) {
+            return false;
+        }
+        final boolean flies = mana - costOfCommander(ai) + OZAIS_FIRE >= FLIGHT;
+        return ai.getOpponents().stream().anyMatch(o -> {
+            final List<Card> blockers = CardLists.filter(o.getCreaturesInPlay(), b -> CombatUtil.canBlock(b)
+                    && (!flies || b.hasKeyword(Keyword.FLYING) || b.hasKeyword(Keyword.REACH)));
+            final int damage = ozai.getNetPower() + fire(ai) - blockers.stream().mapToInt(b -> ComputerUtilCombat.getDamageToKill(b, false)).sum();
+            return damage > 0 && (damage >= o.getLife() && !o.cantLoseForZeroOrLessLife() || o.getCommanderDamage(ozai) + damage >= COMMANDER_DAMAGE);
+        });
     }
 
     private static Advice judgeWipe(final Player ai, final SpellAbility sa) {
-        return !isGoodWipe(ai, sa) || sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT ? Advice.HOLD : Advice.PLAY;
+        final Card ozai = attackingSoon(ai);
+        return !isGoodWipe(ai, sa) || sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT || ozaiWinsMore(ai, sa)
+                || ozai != null && isBetterAfterAttack(ai, ozai, sa) ? Advice.HOLD : Advice.PLAY;
     }
 
     private static boolean tapsForWipe(final Player ai) {
-        return ai.getCardsIn(ZoneType.Hand).stream().filter(c -> Set.of(BLASPHEMOUS, RISE, AGNI_KAI).contains(c.getName())).map(Card::getFirstSpellAbility)
+        final boolean forAgniKai = pool(ai) >= FLIGHT && ai.getCardsIn(ZoneType.Hand).stream().filter(c -> c.getName().equals(AGNI_KAI)).map(Card::getFirstSpellAbility)
                 .anyMatch(sa -> {
                     sa.setActivatingPlayer(ai);
-                    return sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT
-                            && (sa.getHostCard().getName().equals(AGNI_KAI) ? pool(ai) >= FLIGHT : isGoodWipe(ai, sa));
+                    return sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT;
                 });
+        return forAgniKai || wipes(ai).stream().anyMatch(sa -> sparesOzai(ai, sa) && pool(ai) - price(ai, sa) < FLIGHT && isGoodWipe(ai, sa));
     }
 
     // The order of play
@@ -441,10 +511,11 @@ final class OzaiBehavior extends DeckBehavior {
         }
         return switch (name) {
         case OZAI -> costOfCommander(ai) >= EXPENSIVE_OZAI ? -1 : 90;
-        case RISE, BLASPHEMOUS -> isGoodWipe(ai, sa) ? 92 : 0;
+        case RISE, BLASPHEMOUS -> isGoodWipe(ai, sa) && !ozaiWinsMore(ai, sa) ? 92 : 0;
         case SUMMONING -> 95;
         case COMET, FIREPOWER -> -2;
-        default -> DRAWS.contains(name) && drawsForLand(ai) ? 70 : 0;
+        case SOLSTICE -> -3;
+        default -> !DRAWS.contains(name) ? 0 : drawsForLand(ai) ? 70 : drawsWithSpareMana(ai) ? -1 : 0;
         };
     }
 
@@ -494,7 +565,8 @@ final class OzaiBehavior extends DeckBehavior {
 
     /** Rule 2. */
     private static boolean isNeededAtHome(final Player ai, final Card ozai, final Combat combat) {
-        if (!TableAttackBehavior.isNeededAtHome(ai, ozai, combat, SHARE_AT_RISK)) {
+        if (!TableAttackBehavior.isNeededAtHome(ai, ozai, combat, SHARE_AT_RISK)
+                || wipes(ai).stream().anyMatch(sa -> isBetterAfterAttack(ai, ozai, sa))) { // rule 12: then there is no swing back
             return false;
         }
         final CardCollection away = new CardCollection();
@@ -542,10 +614,25 @@ final class OzaiBehavior extends DeckBehavior {
             return ai.getOpponents().stream().min(Comparator.comparingInt(Player::getLife)).orElse(null);
         }
         final Card ozai = ozais(ai).stream().filter(CombatUtil::canAttack).max(Comparator.comparing(Card::isCommander)).orElse(null);
-        return ozai == null ? null : ai.getOpponents().stream().filter(o -> wantsToAttack(ai, ozai, o, null))
+        if (ozai == null) {
+            return defenderWithoutHim(ai);
+        }
+        return ai.getOpponents().stream().filter(o -> wantsToAttack(ai, ozai, o, null))
                 .max(Comparator.<Player>comparingInt(o -> knocksOut(ai, ozai, o) ? 1 : 0)
                         .thenComparingInt(o -> blockers(ai, ozai, o).isEmpty() ? 1 : 0).thenComparingInt(o -> o.getCommanderDamage(ozai))
                         .thenComparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+    }
+
+    /** Rule 3; null when no attacker survives anywhere. */
+    private static Player defenderWithoutHim(final Player ai) {
+        final List<Card> attackers = CardLists.filter(ai.getCreaturesInPlay(), c -> CombatUtil.canAttack(c));
+        return ai.getOpponents().stream().filter(o -> breaksThrough(ai, o) || survivors(ai, attackers, o) > 0)
+                .max(Comparator.<Player>comparingInt(o -> breaksThrough(ai, o) ? 1 : 0).thenComparingInt(o -> survivors(ai, attackers, o))
+                        .thenComparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+    }
+
+    private static int survivors(final Player ai, final List<Card> attackers, final Player defender) {
+        return CardLists.count(attackers, c -> CombatUtil.canAttack(c, defender) && TableAttackBehavior.survives(ai, c, defender));
     }
 
     // Triggers

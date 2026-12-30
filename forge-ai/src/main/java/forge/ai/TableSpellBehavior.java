@@ -8,7 +8,9 @@ import java.util.stream.Collectors;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
+import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
+import forge.game.card.CardPlayOption;
 import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
 import forge.game.cost.CostSacrifice;
@@ -101,6 +103,31 @@ public final class TableSpellBehavior {
                 && (ai.getGame().getStack().isEmpty() || sa.getApi() != ApiType.Counter && ComputerUtil.predictThreatenedObjects(ai, sa).isEmpty())
                 && (sa.isSpell() || sa.isActivatedAbility()) && !sa.isManaAbility()
                 && !sa.hasParam("ActivationPhases") && DeckBehavior.cost(sa) > 0;
+    }
+
+    /**
+     * The rule expiring-first: an effect such as that of Light Up the Stage lets us play this card from exile, but not after
+     * this turn.
+     */
+    static boolean expiresNow(final Player ai, final Card c) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.EXPIRING_FIRST) || !c.isInZone(ZoneType.Exile) || !ai.getGame().getPhaseHandler().isPlayerTurn(ai)) {
+            return false;
+        }
+        final List<CardPlayOption> options = c.mayPlay(ai);
+        return !options.isEmpty() && options.stream().map(CardPlayOption::getHost).allMatch(effect -> {
+            final SpellAbility source = effect.getEffectSourceAbility();
+            return source != null && switch (source.getParamOrDefault("Duration", "")) {
+            case "" -> true;
+            case "UntilTheEndOfYourNextTurn" -> c.getTurnInZone() < ai.getGame().getPhaseHandler().getTurn();
+            default -> false;
+            };
+        });
+    }
+
+    /** Of the lands we can play now, only those that we can't play later, if there are any. */
+    static CardCollection expiringFirst(final Player ai, final CardCollection lands) {
+        final CardCollection expiring = lands == null ? new CardCollection() : CardLists.filter(lands, c -> expiresNow(ai, c));
+        return expiring.isEmpty() ? lands : expiring;
     }
 
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {
