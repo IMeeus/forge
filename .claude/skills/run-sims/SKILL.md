@@ -85,7 +85,7 @@ What was worth seeing, for a showcase: a story of two or three sentences for eac
 
 Read for one deck, only that deck gets highlights, and there are no stories.
 
-Write them right after the batch, from the games you just read: `node highlights.mjs add <run> 0-9 <who> <file>`. Check numbers and card names in the view of that turn. They tell what the table saw, so without hands or libraries.
+Write them right after the batch, from the games you just read: `node highlights.mjs add <run> 0-9 <who> <file>`. Check numbers and card names in the view of that turn. Name cards in a hand where they explain the play. Judge a player by what that player could know: its own hand, not the hands of others or the libraries.
 
 ## 4. Finish
 
