@@ -310,6 +310,21 @@ public class SauronDarkLordBehaviorTest extends AITest {
     }
 
     @Test
+    public void rule12BeforeOtherSpells() {
+        final SpellAbility kraken = spell("Monstrosity of the Lake");
+        Assert.assertEquals(behavior.priority(ai, kraken), 0, "no mana for its ability");
+        lands(10);
+        creature("Treasure Nabber", ai);
+        creature("Treasure Nabber", ai.getOpponents().getFirst());
+        Assert.assertTrue(behavior.priority(ai, kraken) > 0);
+        final SpellAbility harvest = spell("Dream Harvest");
+        Assert.assertTrue(behavior.priority(ai, harvest) > 0);
+        Assert.assertTrue(behavior.priority(ai, spell("Sauron, the Dark Lord")) > behavior.priority(ai, harvest));
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(behavior.priority(ai, harvest), 0);
+    }
+
+    @Test
     public void rule12ChainerGoesFirst() {
         final Card chainer = creature("Chainer, Nightmare Adept", ai);
         Assert.assertTrue(behavior.priority(ai, ability(chainer, ApiType.Effect)) > behavior.priority(ai, spell("Treasure Nabber")));
