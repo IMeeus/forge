@@ -11,11 +11,11 @@ Work from `alex-pod`. `README.md` there explains the simulator; the top of `find
 
 ## 1. Settle what to play
 
-| | Asked for by Alex | Asked for by tune-deck |
-|---|---|---|
-| Games | the number Alex named, otherwise 10 | 10 |
-| Decks | the whole pool, or only games with a deck Alex named (`with=`) | only games with the tuned deck (`with=`) |
-| **Who is read** | `everyone` at the table | the tuned deck; an obvious mistake by another player is added too, with `player` |
+| | Asked for by Alex | By tune-deck, for a deck | By tune-deck, for a pool |
+|---|---|---|---|
+| Games | the number Alex named, otherwise 10 | 10 | 10 |
+| Decks | the whole pool, or only games with a deck Alex named (`with=`) | only games with the tuned deck (`with=`) | the whole pool |
+| **Who is read** | `everyone` at the table | the tuned deck; an obvious mistake by another player is added too, with `player` | `everyone` |
 
 Ask only for a pool that neither the message nor the deck gives away.
 

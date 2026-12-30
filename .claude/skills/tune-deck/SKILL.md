@@ -1,6 +1,6 @@
 ---
 name: tune-deck
-description: Teach Forge's AI to play one deck of the table simulator (alex-pod) sensibly. Use when Alex wants to tune or finetune a deck, write or change deck, card or table behavior, or fix a play seen in its game logs.
+description: Teach Forge's AI to play a deck of the table simulator (alex-pod) sensibly, or all decks of a pool. Use when Alex wants to tune or finetune a deck or a pool, write or change deck, card or table behavior, or fix a play seen in its game logs.
 ---
 
 The goal is **sensible play**: the deck plays the way a good player of that deck would. Win rates are not measured and prove nothing, because a deck can genuinely be terrible.
@@ -10,6 +10,8 @@ The goal is **sensible play**: the deck plays the way a good player of that deck
 **Forge is the only source for Magic** cards, rules and rulings. A card's text is the `Oracle:` line of its script in `forge-gui/res/cardsfolder/<first letter>/` (find it by its `Name:` line); the lines above it are what Forge does with the card. For a rules question or ruling, read those lines and the engine code in `forge-game`: the simulator plays by them.
 
 The findings of a deck are one lasting list, `tuning/<deck>/`; `findings.mjs` keeps it, and its top has the commands and values. A tuning is one or more **rounds**. A round is a **fix** of what is open in the list, and then a **look**: 10 new games that are only read, by the `run-sims` skill. So each round starts from what the look before it found, whether that was a tuning or a simulation.
+
+**When Alex names a pool** (a file in `alex-pod/pools/`) instead of a deck, read [`POOL.md`](POOL.md) after this file: it says how these steps go for all its decks.
 
 To fix a single play that Alex points out, use only the parts of steps 3 to 5 that it needs.
 
@@ -64,7 +66,7 @@ Everything that was agreed, in one go: first the rules in the class comments, th
 
 `./build.sh quick`, then `./test.sh changed`. While tests fail, repeat only those: `./build.sh quick`, `./test.sh failed`. Once they pass, `./test.sh changed` again. When a rule test fails for a reason you can't name, print the values it depends on before you change anything.
 
-After a change that should not alter play, such as a rename, replay two old games with the same seed and compare the logs line by line.
+After a change that should not alter play, such as a rename, replay two old games with the same seed and compare the logs line by line. Leave out `Match Duration`, which is the time it took.
 
 Done when the tests pass and every rule in the comments has a test, or is noted for the report as not built.
 

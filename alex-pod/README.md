@@ -52,7 +52,7 @@ Each layer only speaks up where it has something to say, and the first one that 
 3. **Table behavior**: how we play in general.
 4. **Forge**, with the deck's style.
 
-The `/run-sims` skill plays games and adds every odd play to the findings of its deck, in `tuning/<deck>/`. The `/tune-deck` skill teaches a deck to play: it fixes what is open there, and then looks again.
+The `/run-sims` skill plays games and adds every odd play to the findings of its deck, in `tuning/<deck>/`. The `/tune-deck` skill teaches a deck to play: it fixes what is open there, and then looks again. It also takes a whole pool: `/tune-deck custom`.
 
 ## Table behavior
 

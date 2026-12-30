@@ -67,4 +67,5 @@ Later, if starting still takes a noticeable share: a Forge on standby that has l
    - A **look** plays and reads games in batches of 10 and changes no code: the `run-sims` skill. On its own it reads everyone at the table; for a tuning only the tuned deck.
    - A **round** of tune-deck is a fix of all that is open, and then a look of 10 games. One round unless Alex asks for more. A deck of which no game was read starts with a look.
    - Plays that wait for Alex are asked at the start of the next tuning, with a warning about how much is open.
-9. [ ] Try both skills: a round on Ozai (12 open and 4 waiting), and a simulation of a pool. Measure how long they take.
+9. [x] Tune a whole pool, `POOL.md` of the tune-deck skill. Agreed with Alex on 30 December 2026: all decisions up front, then the shared mistakes (table, card, Forge) in one batch, then deck by deck with a commit each, then one look at the pool. It starts with such a look when a deck was never read or nothing is open.
+10. [ ] Try it all: a round on Ozai (12 open and 4 waiting), and a simulation of a pool. Measure how long they take.
