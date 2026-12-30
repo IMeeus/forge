@@ -1330,9 +1330,9 @@ public class AiAttackController {
             return prefDefender;
         }
 
-        // 2. attack the chosen opponent's planeswalkers (unless Sanctum Lurker keeps them alive)
+        // 2. attack the chosen opponent's planeswalkers (unless Sanctum Lurker keeps them alive, or nothing can attack them)
         List<Card> pwDefending = c.getDefendingPlaneswalkers().filter(pw -> defendingOpponent.sharesTeamWith(pw.getController())
-                && pw.getCounters(CounterEnumType.LOYALTY) > 0);
+                && pw.getCounters(CounterEnumType.LOYALTY) > 0 && attackers.stream().anyMatch(a -> canAttackWrapper(a, pw)));
         if (!pwDefending.isEmpty()) {
             final Card pwNearUlti = ComputerUtilCard.getBestPlaneswalkerToDamage(pwDefending);
             return pwNearUlti != null ? pwNearUlti : ComputerUtilCard.getBestPlaneswalkerAI(pwDefending);

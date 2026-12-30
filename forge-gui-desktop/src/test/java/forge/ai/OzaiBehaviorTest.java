@@ -151,6 +151,70 @@ public class OzaiBehaviorTest extends AITest {
         Assert.assertFalse(behavior.leavesHome(ai, ozai, combat));
     }
 
+    private Combat declared() {
+        game.getAction().checkStateEffects(true);
+        game.getPhaseHandler().devModeSet(PhaseType.COMBAT_DECLARE_ATTACKERS, ai);
+        final Combat combat = new Combat(ai);
+        game.getPhaseHandler().setCombat(combat);
+        new AiAttackController(ai).declareAttackers(combat);
+        return combat;
+    }
+
+    @Test
+    public void rule2WhenAttackersAreChosen() {
+        final Card ozai = ozai();
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        creature("Craw Wurm", second);
+        Assert.assertTrue(declared().getAttackers().isEmpty(), "only four mana");
+        lands(0, 2);
+        Assert.assertTrue(declared().isAttacking(ozai), "the mana of this attack counts");
+    }
+
+    @Test
+    public void rule3PlayerBehindPlaneswalkers() {
+        final Card ozai = ozai();
+        creature("Craw Wurm", second);
+        addCard("Ajani Unrelenting", first).setCounters(forge.game.card.CounterEnumType.LOYALTY, 4);
+        Assert.assertEquals(declared().getDefenderByAttacker(ozai), first);
+        final Card jace = addCard("Jace, Multiverse Architect", first);
+        jace.setCounters(forge.game.card.CounterEnumType.LOYALTY, 9);
+        final SpellAbility closed = jace.getTriggers().get(0).ensureAbility();
+        closed.setActivatingPlayer(first);
+        closed.setTriggeringObject(forge.game.ability.AbilityKey.Player, ai);
+        forge.game.ability.AbilityUtils.resolve(closed);
+        game.getAction().checkStateEffects(true);
+        Assert.assertFalse(forge.game.combat.CombatUtil.canAttack(ozai, jace));
+        Assert.assertEquals(declared().getDefenderByAttacker(ozai), first);
+    }
+
+    @Test
+    public void rule3WhenEveryoneCanBlockHim() {
+        final Card ozai = ozai();
+        lands(0, 6);
+        creature("Wind Drake", first);
+        creature("Wind Drake", second);
+        second.addCommanderDamage(ozai, 7);
+        Assert.assertEquals(behavior.defender(ai), second);
+    }
+
+    @Test
+    public void rule2StaysHomeOnlyWhenThatHelps() {
+        final Card ozai = ozai();
+        lands(0, 2);
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(40, null);
+        final Combat combat = new Combat(ai);
+        Assert.assertEquals(behavior.attacks(ai, ozai, first, combat), Boolean.TRUE);
+        ai.setLife(36, null);
+        Assert.assertEquals(behavior.attacks(ai, ozai, first, combat), Boolean.TRUE, "24 or 18 makes little difference");
+        ai.setLife(24, null);
+        Assert.assertNull(behavior.attacks(ai, ozai, first, combat), "that would kill us");
+    }
+
     @Test
     public void rule2TapsAfterAttacking() {
         final Card ozai = ozai();
@@ -374,6 +438,37 @@ public class OzaiBehaviorTest extends AITest {
         Assert.assertEquals(behavior.attacks(ai, sages, first, combat), Boolean.TRUE);
         Assert.assertTrue(behavior.leavesHome(ai, sages, combat));
         Assert.assertEquals(behavior.defender(ai), second);
+    }
+
+    @Test
+    public void rule12TheLastAgniKaiKeepsOzaiIndestructible() {
+        ozai();
+        final SpellAbility fight = spell("The Last Agni Kai");
+        creature("Craw Wurm", first);
+        floating(6);
+        Assert.assertEquals(behavior.judge(ai, fight), Advice.HOLD);
+        lands(0, 2);
+        Assert.assertEquals(behavior.judge(ai, fight), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, mana("Mountain")), Advice.PLAY, "tap first");
+        floating(2);
+        Assert.assertEquals(behavior.judge(ai, fight), Advice.NONE);
+    }
+
+    @Test
+    public void rule17BorrowedCreaturesAttack() {
+        final Card goblin = creature("Raging Goblin", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        final SpellAbility sa = spell("Jet's Brainwashing");
+        sa.getTargets().add(goblin);
+        game.getStack().add(sa);
+        goblin.addTempController(ai, game.getNextTimestamp());
+        game.getAction().controllerChangeZoneCorrection(goblin);
+        final Card ours = ai.getCreaturesInPlay().get(0);
+        final Combat combat = new Combat(ai);
+        Assert.assertEquals(behavior.attacks(ai, ours, first, combat), Boolean.TRUE);
+        Assert.assertTrue(behavior.leavesHome(ai, ours, combat));
+        Assert.assertNull(behavior.attacks(ai, creature("Craw Wurm", ai), first, combat));
     }
 
     @Test
