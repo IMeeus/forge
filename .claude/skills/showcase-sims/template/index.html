@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TITLE</title>
+<meta name="claude:search" content="SEARCH TEXT">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#15110f;--panel:#211a17;--line:#3d322c;--ink:#f4ece2;--soft:#c5b7a8;--a:#e9dcc6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums}
+h1,h2,h3{font-family:Grenze,Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,38px);font-weight:600;margin-bottom:20px}
+h3{font-size:24px;font-weight:600}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+img{display:block;max-width:100%}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+section{padding-block:clamp(32px,4.5vw,60px)}
+.soft{color:var(--soft)}
+
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+
+/* overview */
+.intro{display:grid;gap:16px;padding-block:clamp(28px,4vw,48px) 28px}
+.five{display:grid;grid-template-columns:repeat(var(--decks),minmax(0,1fr));gap:3px}
+.five figure{margin:0;position:relative;height:clamp(340px,44vw,500px);color:var(--ink);text-decoration:none;overflow:hidden;background:var(--panel)}
+.five img{width:100%;height:100%;object-fit:cover}
+.five div{position:absolute;inset:auto 0 0;padding:90px 16px 16px;background:linear-gradient(transparent,#15110fd9 45%,#15110f)}
+.five b{font:700 clamp(44px,5.6vw,72px)/.9 Grenze,serif;color:var(--a);display:block}
+.five span{display:block}.five .pips{display:flex}.five .n{font:600 24px/1.2 Grenze,serif;margin-top:6px}
+.pips{display:flex;gap:4px;margin-top:10px}
+.pips i{flex:1;max-width:16px;height:8px;background:#ffffff2e;border-radius:2px}.pips i.w{background:var(--a)}
+.note{margin-top:20px;padding:16px 20px;background:var(--panel);border-radius:6px;font-size:18px;max-width:none}
+
+.big{display:grid;grid-template-columns:3fr 2fr;background:var(--panel);border-radius:8px;overflow:hidden}
+.big img{width:100%;height:100%;min-height:300px;object-fit:cover}
+.big>div{padding:clamp(20px,3vw,40px);align-self:center;display:grid;gap:12px}
+.num{font:700 clamp(48px,6vw,76px)/.9 Grenze,serif;color:var(--a);font-variant-numeric:lining-nums}
+.trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.trio article{background:var(--panel);border-radius:8px;overflow:hidden}
+.trio img{width:100%;aspect-ratio:2/1;object-fit:cover;object-position:50% 28%}
+.trio div{padding:20px;display:grid;gap:8px}
+.trio .num{font-size:44px}
+
+.games{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.games li{display:grid;grid-template-columns:76px 208px 130px minmax(0,1fr) 88px;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.seats{display:flex;gap:6px}
+.seats img{width:46px;height:46px;border-radius:50%;object-fit:cover;opacity:.6;filter:grayscale(.5)}
+.seats img.w{opacity:1;filter:none;outline:3px solid var(--a);outline-offset:1px}
+.games b{font:600 22px/1 Grenze,serif;color:var(--a)}
+.games .r{text-align:right;color:var(--soft)}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.next h3{margin-bottom:8px}
+
+button.c{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--soft);text-decoration-thickness:1px;text-underline-offset:3px}
+button.c:focus-visible{outline:3px solid var(--a)}
+#pop{position:fixed;z-index:9;width:250px;pointer-events:none;border-radius:12px;box-shadow:0 12px 40px #000c}
+#pop[hidden]{display:none}
+footer{color:var(--soft);font-size:14px;border-top:1px solid var(--line);padding-block:24px 40px}
+footer p{max-width:95ch}
+@media(max-width:900px){.games li{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px}.games .g{grid-row:1}.games b{grid-row:1;grid-column:2}.games .r{grid-row:1;grid-column:3}.seats{grid-row:2;grid-column:1/-1}.games .t{grid-column:1/-1}}
+@media(max-width:760px){
+.five{grid-template-columns:1fr}.five figure{margin:0;height:150px}.five img{object-position:50% 25%}
+.five div{inset:0;padding:14px 16px;background:linear-gradient(90deg,#15110ff0,#15110f99 55%,transparent);display:grid;align-content:end}
+.five b{font-size:44px}.pips{max-width:200px}
+.big,.hero,.two,.next,.trio,.moments{grid-template-columns:minmax(0,1fr)}
+.hero>img{grid-column:1;height:300px}.hero>div{grid-row:2;padding:24px 16px}
+.moments article{grid-template-columns:88px minmax(0,1fr)}.moments img{width:88px}
+.big img{min-height:0;height:230px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.short{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 28px}
+.short h3{color:var(--a);margin-bottom:8px}.short p+p{margin-top:8px}
+@media(max-width:900px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.short{grid-template-columns:minmax(0,1fr)}}
+.alt{background:var(--panel)}
+.top{display:flex;justify-content:space-between;gap:12px;padding-block:14px}.top a{color:var(--ink);min-height:44px;display:flex;align-items:center}
+.lead{font-size:21px;line-height:1.4;max-width:46ch}
+.four{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3px}
+.four figure{margin:0;position:relative;height:clamp(300px,34vw,430px);overflow:hidden;background:var(--panel)}
+.four img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.four figure:not(:first-child) img{filter:grayscale(.55) brightness(.75)}
+.four div{position:absolute;inset:auto 0 0;padding:80px 16px 16px;background:linear-gradient(transparent,#15110fd9 45%,#15110f)}
+.four b{display:block;font:700 30px/1 Grenze,serif;color:var(--a);margin-bottom:6px}.four figure:first-child b{font-size:clamp(40px,5vw,60px)}
+.four .rank{position:absolute;top:0;left:0;min-width:1.25em;padding:.12em .22em .16em;text-align:center;font:700 58px/1 Grenze,serif;background:#15110f;color:var(--ink);border-bottom-right-radius:10px}.four figure:first-child .rank{font-size:96px;background:var(--a);color:#15110f}
+.follow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;margin-top:20px}
+.board{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:center;background:var(--panel);z-index:2}
+.rail{position:relative;height:38px}
+.rail button{position:absolute;top:0;width:24px;height:30px;margin-left:-12px;padding:0;border:0;border-radius:5px;background:#43372f;color:var(--ink);font:600 17px/1 Grenze,serif;cursor:pointer;transition:background .25s}
+.rail button::after{content:"";position:absolute;inset:-7px -1px}
+.rail button.past{background:#6b5b50}.rail button.on{background:var(--a);color:#15110f}
+.strips{display:grid;gap:4px}
+.strip{display:grid;grid-template-columns:148px minmax(0,1fr);gap:8px;align-items:center;transition:opacity .3s}
+.strip .who{display:flex;gap:10px;align-items:center}.strip .who img{width:48px;height:48px;border-radius:50%;object-fit:cover;outline:2px solid var(--a)}
+.strip .who span{display:block;font-size:15px;line-height:1.2;white-space:nowrap}.strip .who b{font:700 34px/1 Grenze,serif;white-space:nowrap}.strip .who small{font:500 16px "Alegreya Sans",sans-serif;color:var(--soft);margin-left:6px}
+.strip.gone .who{opacity:.5}.strip.gone img{filter:grayscale(1)}
+.strips svg{width:100%;height:clamp(76px,calc((100vh - 230px)/4),138px);display:block;overflow:visible}.strips text{font:14px "Alegreya Sans",sans-serif;fill:var(--soft)}
+.seen{transition:width .5s}.head{transition:transform .5s}
+.key{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:12px;color:var(--soft);font-size:15px}.key span{display:flex;gap:8px;align-items:center}
+#tip{position:fixed;z-index:8;pointer-events:none;background:#30261f;border:1px solid #57483e;border-radius:6px;padding:10px 14px;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums lining-nums}#tip[hidden]{display:none}#tip div{display:flex;justify-content:space-between;gap:20px}
+.story{list-style:none;margin:0;padding:22vh 0 30vh}
+.story li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:26px;align-items:start;min-height:62vh;opacity:.38;transition:opacity .3s}.story li.on,.story li:focus-within{opacity:1}.story li:last-child{min-height:0}
+.story button.pic{all:unset;cursor:pointer}.story img{border-radius:10px;width:200px}.story button.pic:focus-visible{outline:3px solid var(--a)}
+.story .rd{color:var(--a);font-weight:700;display:flex;gap:10px;align-items:center}.story .rd i{font:600 17px/30px Grenze,serif;width:24px;text-align:center;background:var(--a);color:#15110f;border-radius:5px}.story h3{font-size:28px;margin:4px 0 8px}
+.nums{display:grid;grid-template-columns:1fr 1.6fr;gap:40px;align-items:start}
+.sp{display:grid;gap:10px}.sp div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;align-items:center}.sp i{display:block;height:20px;background:var(--a);border-radius:0 4px 4px 0}.sp span.b{display:flex;align-items:center;gap:10px}.sp small{font-size:15px;color:var(--soft)}
+@media(max-width:760px){.four{grid-template-columns:repeat(3,minmax(0,1fr))}.four figure{height:200px}.four figure:first-child{grid-column:1/-1;height:260px}.four div{padding:50px 10px 10px;font-size:15px;line-height:1.3}.four b{font-size:23px}.four .rank{font-size:38px}.four figure:first-child .rank{font-size:68px}
+.story li{grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}.story img{width:96px}.story h3{font-size:24px}.nums{grid-template-columns:minmax(0,1fr)}.sp div{grid-template-columns:96px minmax(0,1fr)}}
+@media(max-width:1000px){.follow{grid-template-columns:minmax(0,1fr);gap:0}
+.board{height:auto;display:block;padding:10px 0 8px;box-shadow:0 14px 14px -8px var(--panel)}
+.rail{height:42px}.rail button{width:34px;height:34px;margin-left:-17px}.rail button::after{inset:-5px -2px}
+.strips{gap:0}.strips .strip{grid-template-columns:104px minmax(0,1fr);gap:6px;align-items:start}.strips svg{height:35px}.strips .strip:last-child svg{height:51px}
+.strip .who{gap:7px;height:35px}.strip .who img{width:26px;height:26px}.strip .who span{display:none}.strip .who b{font-size:23px}.strip .who small{font-size:13px;margin-left:4px}
+.board .key{margin-top:4px;gap:2px 14px;font-size:13px}.board .key span{gap:5px}
+.story{padding:28px 0 20vh}.story li{min-height:46vh}}
+@media(max-width:760px){.story li{grid-template-columns:104px minmax(0,1fr);gap:16px}.story img{width:104px}}
+.why div{columns:2;column-gap:56px;font-size:20px;line-height:1.6;margin-top:18px}.why p{margin:0 0 1em;break-inside:avoid;max-width:none}@media(max-width:1000px){.why div{columns:1;max-width:65ch;font-size:19px}}
+.pl{color:var(--a);font-weight:700;white-space:nowrap}h3 .pl{font-weight:inherit}
+.more{display:inline-block;padding:10px 0;color:var(--a);font-weight:700}.hint{margin:-8px 0 22px;font-size:19px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:6px;background:var(--a);color:#15110f;font-weight:700;text-decoration:none}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cards li{position:relative;display:flex;flex-direction:column;background:var(--panel);border-radius:8px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.cards li:hover,.cards li:focus-within{transform:translateY(-4px);box-shadow:0 0 0 2px var(--a)}
+.cards .pic{position:relative}.cards .pic img{width:100%;aspect-ratio:2.1/1;object-fit:cover;object-position:50% 25%}.cards .pic span{position:absolute;left:0;top:0;padding:8px 14px;background:#15110f;border-bottom-right-radius:8px;font:600 20px/1 Grenze,serif}
+.cards .in{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}.cards h3{font-size:30px;color:var(--a)}
+.cards .foot{margin-top:auto;padding-top:6px;display:flex;justify-content:space-between;align-items:center}
+.seats{display:flex;gap:6px}.seats img{width:40px;height:40px;border-radius:50%;object-fit:cover;opacity:.6;filter:grayscale(.5)}.seats img.w{opacity:1;filter:none;outline:3px solid var(--a);outline-offset:1px}
+.cards .btn{margin-top:4px}.cards a.btn::after{content:"";position:absolute;inset:0}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}}
+/* deck pages */
+.dhero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:var(--panel);min-height:420px}
+.dhero img{width:100%;height:100%;max-height:560px;object-fit:cover;object-position:50% 22%}
+.dhero>div{padding:clamp(24px,4vw,56px);align-self:center;display:grid;gap:18px}.dhero h1{color:var(--a)}
+.dhero .pips{max-width:220px}
+.plan{font-size:20px;line-height:1.6}.plan p+p{margin-top:1em}
+.plays{list-style:none;margin:0;padding:0;display:grid;gap:44px}
+.plays li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;align-items:start}
+.plays button.pic{all:unset;cursor:pointer}.plays button.pic:focus-visible{outline:3px solid var(--a)}.plays img{width:200px;border-radius:10px}
+.plays h3{font-size:30px;margin-bottom:10px}.plays p+p{margin-top:10px}
+.kind+.kind{margin-top:64px;padding-top:44px;border-top:1px solid var(--line)}.kind>h3{font-size:32px;color:var(--a);margin-bottom:6px}.kind>p{margin-bottom:28px}
+.five a{position:absolute;inset:0}.five a:focus-visible{outline-offset:-3px}.five .go{margin-top:10px;color:var(--a);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.five figure:has(a){height:190px}}
+.five img{transition:transform .3s}.five figure:has(a):hover img{transform:scale(1.04)}
+.plays .where{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px}.where a,.dgames a{color:var(--a);font-weight:700}.where a{padding:10px 0}
+.dgames{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.dgames li{position:relative;display:grid;grid-template-columns:90px 60px minmax(0,1fr) auto;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.dgames a::after{content:"";position:absolute;inset:0}.dgames .pos{font:600 24px/1 Grenze,serif}
+@media(max-width:760px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero img{height:300px}.plays li{grid-template-columns:104px minmax(0,1fr);gap:16px}.plays img{width:104px}.plays h3{font-size:25px}
+.dgames li{grid-template-columns:auto auto minmax(0,1fr);gap:4px 14px}.dgames .what{grid-column:1/-1}.dgames .soft{text-align:right}}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<footer><div class="wrap"><p>Games played by an AI in Forge, a free Magic simulator. Card images from Scryfall. This is unofficial fan content, not approved by Wizards of the Coast. Magic: The Gathering and its card images are © Wizards of the Coast.<span id="artists"></span></p></div></footer>
+<img id="pop" alt="" hidden>
+<div id="tip" hidden></div>
+<script src="games.js"></script>
+<script src="showcase.js"></script>
+<script src="artists.js"></script>
+<script src="stories.js"></script>
+<script src="decks.js"></script>
+<script>
+{
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// [[Card name]] or [[Card name|shown text]] becomes a card link
+const md=s=>s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,n,t)=>`<button class="c" data-card="${slug(n)}" aria-label="Show card: ${n}">${t||n}</button>`);
+const art=n=>`art/${slug(n)}.jpg`;
+// {teval} is the player: the name in the player's color. A card is always [[...]].
+const txt=s=>md(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\{(\w+)\}/g,(_,k)=>'<span class="pl" data-deck="'+k+'">'+nm(k)+'</span>');
+
+const {decks,order}=SHOW;
+document.head.insertAdjacentHTML('beforeend','<style>:root{--decks:'+order.length+'}'+order.map(k=>'[data-deck='+k+']{--a:'+decks[k].color+'}'+(decks[k].focus?'.five [data-deck='+k+'] img{object-position:'+decks[k].focus+' 50%}.four [data-deck='+k+'] img{object-position:'+decks[k].focus+' 30%}':'')).join('')+'</style>');
+document.getElementById('artists').textContent=' Card art shown large: '+Object.entries(ARTISTS).map(([c,a])=>c+' by '+a).join('; ')+'.';
+// every finished game counts for the results; only the games in SHOW.games have a page. [seats, winner, rounds, knockouts "by>who", how it ended, turn someone went out when their life stayed above 0]
+const all=Object.values(DATA),games=Object.fromEntries(Object.entries(SHOW.games).map(([i,g])=>[i,[DATA[i].seats.join(' '),DATA[i].winner,DATA[i].turns.at(-1)[1],g.ko,g.end,g.out]])),ids=Object.keys(games).map(Number);
+for(const k of order){decks[k].won=all.filter(g=>g.winner===k).length;decks[k].played=all.filter(g=>g.seats.includes(k)).length}
+const word=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||n;
+
+const nm=k=>decks[k].short||decks[k].name;
+const pips=d=>'<span class="pips" aria-hidden="true">'+(d.played>12?'<i class="w" style="max-width:none;flex:'+d.won+'"></i><i style="max-width:none;flex:'+(d.played-d.won)+'"></i>':Array.from({length:d.played},(_,i)=>'<i class="'+(i<d.won?'w':'')+'"></i>').join(''))+'</span>';
+
+const front=()=>`
+<div class="wrap intro"><h1>${SHOW.h1}</h1>
+<p>${txt(SHOW.intro)}</p><p><a class="btn" href="#games">See ${ids.length<all.length?'':'all '}${ids.length} games ↓</a></p></div>
+<div class="five">${order.map(k=>{const d=decks[k];return`<figure data-deck="${k}"><img src="${art(d.card)}" alt="${d.card}"><div><b>${d.won}</b><span>won of ${d.played} games</span><span class="n">${d.name}</span>${pips(d)}${DECKS[k]?`<span class="go" aria-hidden="true">How ${nm(k)} plays →</span>`:''}</div>${DECKS[k]?`<a href="#deck-${k}" aria-label="How ${nm(k)} plays"></a>`:''}</figure>`}).join('')}</div>
+<div class="wrap"><p class="note">${txt(SHOW.note)}</p></div>
+<section class="wrap"><h2>The ${word(order.length)} decks in short</h2><div class="short">${order.map(k=>`<article data-deck="${k}"><h3>${decks[k].name}</h3><p><b>Plan:</b> ${txt(decks[k].plan)}</p><p><b>How it went:</b> ${txt(decks[k].went)}</p>${DECKS[k]?`<p><a class="more" href="#deck-${k}">How ${nm(k)} plays →</a></p>`:''}</article>`).join('')}</div></section>
+<section class="wrap"><h2>${SHOW.momentsTitle}</h2>
+${SHOW.moments.map((m,i)=>`${i===1?'<div class="trio">':''}<article${i?'':' class="big"'} data-deck="${m.p}"><img src="${art(m.c)}" alt="${m.c}"><div><span class="num">${m.num}</span><h3>${txt(m.h)}</h3><p>${txt(m.x)}</p>${m.w?`<p><a class="more" href="#game-${m.w}">See game ${m.w.split('-')[0]} →</a></p>`:''}</div></article>`).join('\n')}
+</div></section>
+<section class="wrap" id="games"><h2>${ids.length<all.length?ids.length+' of the '+all.length:'All '+all.length} games</h2><p class="hint">${ids.length<all.length?'Each of these games':'Every game'} has its own page, with the key moments and everyone’s life from start to finish.</p><ol class="cards">${Object.entries(games).map(([i,[s,w,r,,t]])=>`<li data-deck="${w}"><div class="pic"><img src="${art(decks[w].card)}" alt=""><span>Game ${i}</span></div><div class="in"><h3>${nm(w)} wins</h3><p>${txt(t.replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g,'$1'))}</p><div class="foot"><span class="seats">${s.split(' ').map(k=>`<img class="${k===w?'w':''}" src="${art(decks[k].card)}" alt="${decks[k].name}" title="${decks[k].name}">`).join('')}</span><span class="soft">${r} rounds</span></div><a class="btn" href="#game-${i}">See how it went →</a></div></li>`).join('')}</ol></section>`;
+
+
+// one page per game
+const full=k=>decks[k].name;
+const num=n=>String(n).replace('-','−');
+const facts=i=>{const D=DATA[i],g=games[i],by={};for(const x of g[3].split(' ')){const[a,b]=x.split('>');by[b]=a}
+ // the turn in which each player went out; commander damage leaves life above 0, so g[5] can name the turn
+ const out={};D.seats.forEach((s,j)=>{if(s===D.winner)return;const n=(g[5]||{})[s]||D.turns.findIndex(t=>t[2+j]<=0)+1;out[s]=n});
+ const rank=[D.winner,...g[3].split(' ').map(x=>x.split('>')[1]).reverse()];
+ return{D,g,by,out,rank,round:t=>D.turns[t-1][1]}};
+const gamePage=i=>{const F=facts(i),{D,g,by,out,rank,round}=F,st=STORIES[i],prev=ids[ids.indexOf(i)-1],next=ids[ids.indexOf(i)+1];
+ const nav='<div class="wrap top">'+(prev?'<a href="#game-'+prev+'">← Game '+prev+'</a>':'<span></span>')+'<a href="#games">All games</a>'+(next?'<a href="#game-'+next+'">Game '+next+' →</a>':'<span></span>')+'</div>';
+ const max=Math.max(...Object.values(D.spells));
+ const life=(t,s)=>D.turns[t-1][2+D.seats.indexOf(s)];
+ return nav+'<div class="wrap intro" style="padding-top:8px"><h1>Game '+i+': '+full(D.winner)+' wins</h1><p class="lead">'+txt(st.lead)+'</p></div>'
+ +'<div class="four">'+rank.map((k,n)=>'<figure data-deck="'+k+'"><img src="'+art(decks[k].card)+'" alt="'+decks[k].card+'"><span class="rank" aria-label="Place '+(n+1)+'">'+(n+1)+'</span><div><b>'+full(k)+'</b>'+(n?'Out in round '+round(out[k])+', by '+(by[k]===k?'its own hand':full(by[k])):'Winner after '+g[2]+' rounds, with '+life(D.turns.length,k)+' life')+'</div></figure>').join('')+'</div>'
+ +(st.a?'<section class="wrap why"><h2>The game in short</h2><div>'+st.a.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></section>':'')
+ +'<section class="alt"><div class="wrap"><h2>How it went</h2><p class="soft">Scroll through the story, and the life totals follow. Or pick a number to jump there.</p><div class="follow"><div class="board"><div class="rail"></div>'
+ +'<div class="strips">'+rank.map(k=>'<div class="strip" data-deck="'+k+'"><div class="who"><img src="'+art(decks[k].card)+'" alt=""><div><span>'+full(k)+'</span><b data-life="'+k+'">40</b></div></div><svg data-k="'+k+'" role="img" aria-label="Life of '+full(k)+' during the game"></svg></div>').join('')
+ +'</div><div class="key"><span><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="none" stroke="#f4ece2" stroke-width="2"/></svg>commander cast</span><span><svg width="16" height="16"><path d="M3 3L13 13M13 3L3 13" stroke="#f4ece2" stroke-width="2.5"/></svg>knocked out</span><span>−8 since last moment</span></div></div>'
+ +'<ol class="story">'+st.s.map((e,n)=>'<li data-deck="'+(e.p||D.turns[e.t-1][0])+'"><button class="pic" data-card="'+slug(e.c)+'" aria-label="Show card: '+e.c+'"><img src="cards/'+slug(e.c)+'.jpg" alt="'+e.c+'"></button><div><span class="rd"><i>'+(n+1)+'</i>Round '+round(e.t)+'</span><h3>'+txt(e.h)+'</h3><p>'+txt(e.x)+'</p></div></li>').join('')+'</ol></div></div></section>'
+ +'<section class="wrap"><h2>In numbers</h2><div class="nums"><div><span class="num" style="color:var(--ink)">'+D.hit[0]+' life</span><p>The most that anyone lost at once: '+full(D.hit[1])+', in round '+round(D.hit[2])+'.</p></div><div><h3 style="margin-bottom:14px">Spells cast</h3><div class="sp">'+rank.map(k=>'<div data-deck="'+k+'"><span>'+full(k)+'</span><span class="b"><i style="width:'+D.spells[k]/max*55+'%"></i>'+D.spells[k]+'<small>'+(D.cmd[k].length?'commander '+D.cmd[k].length+'×':'never the commander')+'</small></span></div>').join('')+'</div></div></div></section>'+nav};
+
+// one page per deck; a link "12-7" is moment 7 of game 12, "12" the whole game
+const ordinal=['','1st','2nd','3rd','4th'];
+const link=w=>{const[g,m]=w.split('-');return '<a href="#game-'+w+'">Game '+g+(m?', round '+facts(+g).round(STORIES[g].s[m-1].t):'')+' →</a>'};
+const plays=l=>'<ol class="plays">'+l.map(e=>'<li><button class="pic" data-card="'+slug(e.c)+'" aria-label="Show card: '+e.c+'"><img src="cards/'+slug(e.c)+'.jpg" alt="'+e.c+'"></button><div><h3>'+txt(e.h)+'</h3>'+e.x.map(p=>'<p>'+txt(p)+'</p>').join('')+(e.w?'<div class="where">'+[...new Map(e.w.map(link).reverse().map(a=>[a.replace(/<[^>]*>/g,""),a])).values()].reverse().join('')+'</div>':'')+'</div></li>').join('')+'</ol>';
+const kinds=[['clear','Clearly bad','There was a better play, and the game shows it.'],['debatable','Debatable','These look odd, but there is something to say for them.'],['small','Small','Not the best play, but it hardly matters.']];
+const deckPage=k=>{const d=decks[k],P=DECKS[k],mine=Object.entries(games).map(([i,g])=>[g,+i]).filter(([g])=>g[0].split(' ').includes(k));
+ return '<div class="wrap top"><a href="#">← All decks</a><a href="#games">All games</a></div>'
+ +'<div data-deck="'+k+'"><div class="dhero"><img src="'+art(d.card)+'" alt="'+d.card+'"><div><h1>'+d.name+'</h1>'+pips(d)+'<p><b>'+P.score+'</b></p><p class="lead">'+txt(P.lead)+'</p></div></div>'
+ +'<section class="wrap"><h2>The plan</h2><div class="plan">'+P.plan.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></section>'
+ +'<section class="alt"><div class="wrap"><h2>What the AI does well</h2>'+(P.good.length?plays(P.good):'<p>Nothing stood out in these games.</p>')+'</div></section>'
+ +'<section class="wrap"><h2>What it still does badly</h2>'+kinds.map(([id,name,what])=>{const l=P.bad.filter(e=>e.k===id);return l.length?'<div class="kind"><h3>'+name+'</h3><p class="soft">'+what+'</p>'+plays(l)+'</div>':''}).join('')+(P.bad.length?'':'<p>Nothing stood out in these games.</p>')+'</section>'
+ +(P.luck?'<section class="alt"><div class="wrap"><h2>'+P.luck.h+'</h2><div class="plan">'+P.luck.x.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></div></section>':'')
+ +'<section class="wrap"><h2>'+(mine.length<d.played?mine.length+' of '+d.played:'All '+word(d.played))+' games</h2><ol class="dgames">'+mine.map(([g,i])=>{const F=facts(i),pl=F.rank.indexOf(k)+1,by=F.by[k];
+  return '<li><a href="#game-'+i+'">Game '+i+'</a><span class="pos">'+ordinal[pl]+'</span><span class="what">'+txt(pl===1?'Won with '+F.D.turns.at(-1)[2+F.D.seats.indexOf(k)]+' life':by===k?'Knocked itself out':'Knocked out by {'+by+'}')+'</span><span class="soft">'+(pl===1?'':'round ')+(pl===1?g[2]+' rounds':F.round(F.out[k]))+'</span></li>'}).join('')+'</ol></section></div>'};
+
+let redraw=null,follow=null,jump=false;
+const draw=i=>{const F=facts(i),{D,out,rank}=F,st=STORIES[i].s,N=D.turns.length,top=Math.max(40,...D.turns.flatMap(t=>t.slice(2)).filter(x=>x<200));
+ const $=(q,e=document)=>e.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+ const tip=$('#tip'),board=$('.board'),rail=$('.rail'),steps=$$('.story li');let now=-1;
+ const val=(k,t)=>t?D.turns[t-1][2+D.seats.indexOf(k)]:40;
+ const R=14;let W=0,L=26;const x=t=>L+(W-L-R)*t/N;
+ // one player's line with its marks; y maps life to height
+ const line=(k,y)=>{const e=out[k]||N;let d='M'+x(0)+' '+y(40);for(let t=1;t<=e;t++)d+='H'+x(t)+'V'+y(out[k]===t?0:val(k,t));return d};
+ const marks=(k,y,r)=>D.cmd[k].map(t=>'<circle cx="'+x(t-.5)+'" cy="'+y(val(k,t-1))+'" r="'+r+'" fill="#211a17" stroke="var(--a)" stroke-width="2.5"/>').join('')+(out[k]?'<path d="M'+(x(out[k])-r-1)+' '+(y(0)-r-1)+'l'+(2*r+2)+' '+(2*r+2)+'m0-'+(2*r+2)+'l-'+(2*r+2)+' '+(2*r+2)+'" stroke="#f4ece2" stroke-width="3"/>':'');
+ const paint=()=>{const small=innerWidth<=1000;L=small?8:26;
+  for(const s of $$('.strips svg')){if(!s.clientWidth)continue;const ks=[s.dataset.k],H=s.clientHeight,last=s.dataset.k===rank.at(-1),T=small?6:10,B=last?(small?22:24):small?6:8;W=s.clientWidth;
+   const y=v=>T+(H-T-B)*(1-Math.max(0,Math.min(top,v))/top);let g='';
+   for(const v of small?[0]:[0,20,40])g+='<path d="M'+L+' '+y(v)+'H'+(W-R)+'" stroke="#43372f"/>'+(small?'':'<text x="'+(L-7)+'" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>');
+   if(last){const seen=new Set();let end=-99;D.turns.forEach((t,j)=>{if(seen.has(t[1]))return;seen.add(t[1]);const l=t[1]===1?'Round 1':''+t[1];if(x(j)>end+8){g+='<text x="'+x(j)+'" y="'+(H-3)+'">'+l+'</text>';end=x(j)+(l.length>2?48:14)}})}
+   const id='c'+s.dataset.k,ink=ks.map(k=>'<g data-deck="'+k+'"><path d="'+line(k,y)+'" fill="none" stroke="var(--a)" stroke-width="'+(small?2.5:3)+'" stroke-linejoin="round"/>'+marks(k,y,small?4:5)+'</g>').join('');
+   s.innerHTML='<defs><clipPath id="'+id+'"><rect class="seen" x="0" y="-10" height="'+(H+20)+'"/></clipPath></defs>'+g+'<g opacity=".22">'+ink+'</g><g clip-path="url(#'+id+')">'+ink+'</g><path class="head" d="M0 0V'+(H-B+(last?0:8))+'" stroke="#f4ece2" stroke-width="1.5"/>'}
+  // numbers sit above their turn; crowded ones move aside
+  const g=26,r=rail.getBoundingClientRect(),ref=$('.strip svg').getBoundingClientRect(),off=ref.left-r.left;W=ref.width;
+  const want=st.map(e=>off+x(e.t)),pos=[...want];for(let j=1;j<pos.length;j++)pos[j]=Math.max(pos[j],pos[j-1]+g);
+  pos[pos.length-1]=Math.min(pos.at(-1),r.width-g/2);for(let j=pos.length-2;j>=0;j--)pos[j]=Math.min(pos[j],pos[j+1]-g);
+  // a phone is too narrow for that: there the numbers are an even row
+  if(small)pos.forEach((p,j)=>pos[j]=17+(r.width-34)*j/(pos.length-1));
+  rail.innerHTML=st.map((e,j)=>'<button data-go="'+j+'" data-deck="'+(e.p||D.turns[e.t-1][0])+'" style="left:'+pos[j]+'px" aria-label="Go to moment '+(j+1)+': '+e.h.replace(/\{(\w+)\}/g,(_,k)=>nm(k)).replace(/"/g,'')+'">'+(j+1)+'</button>').join('');
+  const n=now;now=-1;go(Math.max(0,n))};
+ const go=n=>{if(n===now)return;now=n;const t=st[n].t,before=n?st[n-1].t:0;
+  steps.forEach((s,j)=>s.classList.toggle('on',j===n));[...rail.querySelectorAll('button')].forEach((b,j)=>{b.classList.toggle('on',j===n);b.classList.toggle('past',j<n)});
+  for(const s of $$('.strips svg')){if(!s.clientWidth)continue;W=s.clientWidth;s.querySelector('.seen').style.width=x(t)+8+'px';s.querySelector('.head').style.transform='translateX('+x(t)+'px)'}
+  for(const k of rank){const gone=out[k]<=t,b=$('[data-life="'+k+'"]'),v=val(k,t),d=v-val(k,before);b.closest('.strip').classList.toggle('gone',!!gone);
+   b.innerHTML=(gone?'out':v)+(d&&!(out[k]<=before)?'<small>'+(d>0?'+':'−')+Math.abs(d)+'</small>':'')}};
+ // the moment being read is the last one whose top has passed the reading line
+ follow=()=>{const wide=innerWidth>1000,mark=wide?innerHeight*.5:board.getBoundingClientRect().bottom+innerHeight*.25;let n=0;steps.forEach((s,j)=>{if(s.getBoundingClientRect().top<mark)n=j});go(n)};
+ rail.onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const s=steps[b.dataset.go],q=s.getBoundingClientRect(),wide=innerWidth>1000,at=wide?innerHeight*.28:board.offsetHeight+24;
+  scrollTo({top:scrollY+q.top-at,behavior:jump||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
+ paint();redraw=paint;follow();
+ const box=$('.strips');
+ box.onpointermove=e=>{if(e.pointerType!=='mouse')return;const s=e.target.closest('svg');if(!s){tip.hidden=true;return}const b=s.getBoundingClientRect(),t=Math.max(1,Math.min(N,Math.ceil((e.clientX-b.left-L)/(b.width-L-R)*N))),w=D.turns[t-1];
+  tip.innerHTML='<strong>Round '+w[1]+', after '+nm(w[0])+'’s turn</strong>'+rank.map(k=>'<div><span>'+nm(k)+'</span><span>'+(out[k]<=t?'out':val(k,t))+'</span></div>').join('');tip.hidden=false;
+  tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+16)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,e.clientY-40))+'px'};
+ box.onpointerleave=()=>tip.hidden=true};
+addEventListener('scroll',()=>follow&&follow(),{passive:true});
+addEventListener('resize',()=>redraw&&redraw());
+
+const pop=document.getElementById('pop');let was=0;
+// going back to a deck page returns to where the reader was; a new visit starts at the top
+const spot={};addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a)return;spot[location.hash]=scrollY;delete spot[a.getAttribute('href')]});
+const show=()=>{const m=location.hash.match(/^#game-(\d+)(?:-(\d+))?$/),i=m&&STORIES[m[1]]?+m[1]:0,dk=(location.hash.match(/^#deck-(\w+)$/)||[])[1],main=document.getElementById('main');pop.hidden=true;document.getElementById('tip').hidden=true;redraw=follow=null;
+ if(DECKS[dk]){main.innerHTML=deckPage(dk);scrollTo(0,spot[location.hash]||0);was=0;return}
+ main.innerHTML=i?gamePage(i):front();if(i){draw(i);scrollTo(0,0);const b=m[2]&&document.querySelector('.rail [data-go="'+(m[2]-1)+'"]');if(b){jump=true;b.click();jump=false;follow()}}else{const li=location.hash==='#games'&&document.querySelectorAll('.cards li')[Math.max(0,ids.indexOf(was))];li?li.scrollIntoView({block:'center'}):scrollTo(0,0)}was=i};
+addEventListener('hashchange',show);show();
+const open=e=>{const r=e.getBoundingClientRect(),w=250,h=349;pop.src=`cards/${e.dataset.card}.jpg`;
+ pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+ pop.style.top=Math.max(8,r.bottom+h+10<innerHeight?r.bottom+10:r.top-h-10>0?r.top-h-10:(innerHeight-h)/2)+'px';pop.hidden=false};
+const at=e=>e.target.closest?.('[data-card]');
+addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){const c=at(e);c?open(c):pop.hidden=true}});
+addEventListener('click',e=>{const c=at(e);c?open(c):pop.hidden=true});
+addEventListener('focusin',e=>{const c=at(e);if(c&&c.matches(':focus-visible'))open(c)});
+addEventListener('focusout',()=>pop.hidden=true);
+addEventListener('scroll',()=>pop.hidden=true,{passive:true});
+addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});
+}
+</script>
+</body>
+</html>

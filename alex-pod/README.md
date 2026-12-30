@@ -80,6 +80,10 @@ Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `clou
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
+## Showcases
+
+The `/showcase-sims` skill makes a web page about a run, for friends. Each one has a folder in `showcases/`, which git ignores.
+
 ## New decks
 
     ./import.sh https://archidekt.com/decks/123/name my-deck
