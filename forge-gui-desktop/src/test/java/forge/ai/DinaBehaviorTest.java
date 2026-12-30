@@ -570,4 +570,39 @@ public class DinaBehaviorTest extends AITest {
         Assert.assertEquals(behavior.judge(ai, spell("Poison-Tip Archer")), Advice.HOLD);
         Assert.assertEquals(behavior.judge(ai, roaster), Advice.PLAY);
     }
+
+    /** The spell of a creature that is prepared: a copy in exile. */
+    private void prepare(final Card c) {
+        final SpellAbility sa = forge.game.ability.AbilityFactory.getAbility("DB$ AlterAttribute | Defined$ Self | Attributes$ Prepared", c);
+        sa.setActivatingPlayer(ai);
+        sa.resolve();
+        Assert.assertTrue(c.isPrepared());
+    }
+
+    @Test
+    public void rule15ExsanguinateIsCast() {
+        addCards("Swamp", 9, ai);
+        prepare(creature("Stensian Sanguinist", ai));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        SpellAbility sa = chosen();
+        Assert.assertNotNull(sa, "Exsanguinate");
+        Assert.assertEquals(sa.getHostCard().getName(), "Exsanguinate");
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(7));
+        addCardToZone("Sengir, the Dark Baron", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.priority(ai, sa), 0);
+        first.setLife(7, null); // rule 15
+        Assert.assertTrue(behavior.priority(ai, sa) > 0);
+        Assert.assertEquals(chosen().getHostCard().getName(), "Exsanguinate");
+    }
+
+    @Test
+    public void preparedTurnStonesIsCast() {
+        addCards("Swamp", 1, ai);
+        addCards("Forest", 1, ai);
+        prepare(creature("Eccentric Pestfinder", ai));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        final SpellAbility sa = chosen();
+        Assert.assertNotNull(sa);
+        Assert.assertEquals(sa.getHostCard().getName(), "Turn Stones");
+    }
 }

@@ -92,7 +92,8 @@ import forge.game.zone.ZoneType;
  * 14. Tend the Pests waits for a creature with 3 or more power that is about to die.
  * 15. When creatures that die drain the opponents (Bastion of Remembrance, Poison-Tip Archer, South Wind Avatar), and enough
  *     of them can be sacrificed for free to knock out a player, do that.
- *     Bastion of Remembrance is cast before combat, so that it also drains for what dies there.
+ *     Bastion of Remembrance is cast before combat, so that it also drains for what dies there. Exsanguinate, the spell of
+ *     Stensian Sanguinist, goes before other spells when it knocks a player out.
  * 16. Erebos costs 2 life a card: only with more than 10 life, more than 10 cards in the library, and when we don't die next
  *     turn for want of that life.
  */
@@ -133,6 +134,8 @@ final class DinaBehavior extends DeckBehavior {
     private static final int LIBRARY_TO_KEEP = 10;
     private static final int LIFE_FOR_EREBOS = 10;
     private static final int EREBOS_COSTS = 2;
+    /** On top of X. */
+    private static final int EXSANGUINATE_COSTS = 2;
     private static final int PESTS_WORTH_A_CARD = 3;
     private static final int UPGRADE_FROM = 3;
     private static final int WORTH_UPGRADING = 40;
@@ -388,8 +391,12 @@ final class DinaBehavior extends DeckBehavior {
         final int archers = CardLists.count(ai.getCreaturesInPlay(), c -> c.getName().equals("Poison-Tip Archer"));
         final int avatars = CardLists.count(ai.getCreaturesInPlay(), c -> c.getName().equals("South Wind Avatar"));
         final int each = bastions + archers + avatars * (1 + bastions);
-        final int least = ai.getOpponents().stream().filter(Player::canLoseLife).mapToInt(Player::getLife).min().orElse(Integer.MAX_VALUE);
-        return ai.getGame().getStack().isEmpty() && each > 0 && each * CardLists.count(able, c -> isSmall(ai, c)) >= least;
+        return ai.getGame().getStack().isEmpty() && each > 0 && each * CardLists.count(able, c -> isSmall(ai, c)) >= leastLife(ai);
+    }
+
+    /** Of the opponents who can lose life. */
+    private static int leastLife(final Player ai) {
+        return ai.getOpponents().stream().filter(Player::canLoseLife).mapToInt(Player::getLife).min().orElse(Integer.MAX_VALUE);
     }
 
     // Where the counters go
@@ -512,6 +519,9 @@ final class DinaBehavior extends DeckBehavior {
         }
         if (name.equals(GUIDANCE)) {
             return wanted(ai, CardLists.filter(ai.getCardsIn(ZoneType.Library), Card::isCreature), true) != null ? 40 : -5;
+        }
+        if (name.equals("Exsanguinate") && ComputerUtilMana.getAvailableManaEstimate(ai) - EXSANGUINATE_COSTS >= leastLife(ai)) {
+            return 75; // rule 15
         }
         if (RAMP.contains(name) && isEarlyRamp(ai, name)) {
             return 70;
