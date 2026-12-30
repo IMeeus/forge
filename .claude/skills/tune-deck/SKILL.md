@@ -29,7 +29,7 @@ Give every rule its **layer**, by the first question that gets a yes:
 - A rule can split: "Reanimate waits for a strong creature" is the card's, "discard big creatures for Sauron" is the deck's.
 - The comment in the class is the only place a rule is written out. Say in it which rules are not built.
 - Everything in `forge-ai`. `forge-game` gets only what changes the game itself, such as free mulligans.
-- Table and card behavior also change the other decks: name those decks when you put the rule to Alex.
+- Table and card behavior also change the other decks, in every pool: name those decks when you put the rule to Alex.
 - Before adding a rule, look for it in the other decks' classes. The second deck that needs a deck rule moves it up a layer.
 
 Done when Alex has agreed to every topic, and every rule has a layer.
@@ -44,7 +44,7 @@ Done when all tests pass and every rule in the comments has a test, or is report
 
 ## 4. Play rounds
 
-A **round** is 10 games with this deck at the table (about `games=15`; it isn't in every game), with table, card and deck behavior and styles on and `logs=yes`. Read all ten logs, turn by turn for this deck.
+A **round** is 10 games with this deck at the table (it isn't in every game: about `games=15` in a pool of 6 decks, `games=13` in one of 5) in one of its pools (`pool=`), with table, card and deck behavior and styles on and `logs=yes`. Read all ten logs, turn by turn for this deck.
 
 For each odd play, find out whether it was a mistake or the right call before changing anything. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. To find a cause, replay that one game with one switch off or with temporary logging.
 

@@ -1,13 +1,22 @@
 # Pod simulator
 
-Plays AI-versus-AI Commander games between the decks in `decks/` and reports win rates. Forge as of 29 December 2026 (f5f880922e, between 2.0.16 and 2.0.17), except for the changes listed below.
+Plays AI-versus-AI Commander games between the decks of one pool and reports win rates. Forge as of 29 December 2026 (f5f880922e, between 2.0.16 and 2.0.17), except for the changes listed below.
 
     ./build.sh                                  # after every code change
     ./test.sh                                   # our own tests
-    ./sim.sh run name=baseline games=360        # the same name continues a stopped run
+    ./sim.sh run name=baseline pool=precons games=360    # the same name continues a stopped run
     ./sim.sh report name=baseline
-    ./sim.sh log name=look game=12              # one game again, with its full log
-    ./repeat.sh "2 5"                           # do games still repeat exactly?
+    ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
+    ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
+
+## Deck pools
+
+Decks only play against decks of the same pool, so every run names one with `pool=`. A pool is a file in `pools/` that lists its decks, one per line:
+
+- `precons`: precons as they come out of the box.
+- `custom`: our own decks.
+
+All decks are in `decks/`, each under a name of its own, and a deck can be in several pools. Its style and deck behavior go with it. `decks=` plays only some decks of the pool, at least four. Table and card behavior are the same for every pool.
 
 ## Who decides
 
@@ -58,11 +67,11 @@ How a deck plays is written in numbered rules at the top of its class (`forge-ai
 
     ./import.sh https://archidekt.com/decks/123/name my-deck
 
-Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge's AI plays badly. Then give the deck a style in `styles/decks.txt`.
+Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge's AI plays badly. Then add the deck to a pool in `pools/` and give it a style in `styles/decks.txt`.
 
 ## Notes
 
-- 360 games is every group of 4 decks (15) in every seating (24) once.
+- A full cycle is every group of 4 decks in every seating (24) once: 360 games for a pool of 6 decks (15 groups), 120 for 5 decks (5 groups).
 - The same seed gives the same game, so two runs can be compared game by game. Check with `repeat.sh` after changing code.
 - Unfinished and crashed games count for nobody and are shown apart.
 

@@ -1,0 +1,7 @@
+# Precons, as they come out of the box.
+cloud
+elementals
+nelly-borca
+sauron
+terra
+teval

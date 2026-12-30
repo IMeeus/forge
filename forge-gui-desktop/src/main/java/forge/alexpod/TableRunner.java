@@ -52,8 +52,8 @@ public final class TableRunner {
     private TableRunner(final Path podDir, final Map<String, String> options) throws IOException {
         this.podDir = podDir;
         this.options = options;
-        final List<String> decks = options.containsKey("decks") ? List.of(options.get("decks").split(","))
-                : allDecks(podDir.resolve("decks"));
+        final TablePool pool = TablePool.read(podDir, options.get("pool"));
+        final List<String> decks = pool.choose(options.get("decks"));
         final long seed = Long.parseLong(options.getOrDefault("seed", "1"));
         schedule = new TableSchedule(decks, seed);
         games = Integer.parseInt(options.getOrDefault("games", "60"));
@@ -70,7 +70,7 @@ public final class TableRunner {
         runDir = podDir.resolve("results").resolve(options.get("name"));
         resultsFile = runDir.resolve("results.tsv");
 
-        final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\ndecks="
+        final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\npool=" + pool.name() + "\ndecks="
                 + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\ncards=" + cards + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n";
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
@@ -121,13 +121,6 @@ public final class TableRunner {
             }
         }
         return asked.isEmpty() ? "none" : String.join(",", asked.stream().sorted().toList());
-    }
-
-    static List<String> allDecks(final Path dir) throws IOException {
-        try (Stream<Path> files = Files.list(dir)) {
-            return files.map(f -> f.getFileName().toString()).filter(f -> f.endsWith(".dck"))
-                    .map(f -> f.substring(0, f.length() - 4)).sorted().toList();
-        }
     }
 
     private static List<TableResult> readResults(final Path file) throws IOException {

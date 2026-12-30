@@ -1,6 +1,6 @@
 #!/bin/bash
 # Do games repeat exactly? Plays each given game twice, side by side, and compares the full logs (after build.sh).
-#   repeat.sh "2 3" [sim.sh options, such as decks=... or worker-flags=...]
+#   repeat.sh "2 3" pool=precons [more sim.sh options, such as decks=... or worker-flags=...]
 cd "$(dirname "$0")"
 numbers=$1; shift
 run=repeat-$$

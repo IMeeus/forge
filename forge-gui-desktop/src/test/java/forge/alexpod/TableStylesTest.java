@@ -24,7 +24,7 @@ public class TableStylesTest extends AITest {
 
     @Test
     public void everyDeckHasAStyleThatExists() throws Exception {
-        final List<String> decks = TableRunner.allDecks(POD.resolve("decks"));
+        final List<String> decks = TablePool.allDecks(POD);
         Assert.assertEquals(TableStyles.ownStyles(DIR).keySet(), new java.util.TreeSet<>(decks));
         TableStyles.parse("all", decks, DIR);
     }

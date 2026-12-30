@@ -124,7 +124,7 @@ public final class TableImport {
                 spells.stream().mapToInt(c -> c.getManaCost().getCMC()).average().orElse(0)));
         sb.append(deck.badForAi.isEmpty() ? "No cards that Forge's AI is known to play badly." : "Played badly by Forge's AI: "
                 + String.join("; ", deck.badForAi));
-        sb.append("\nNext: give the deck a style in alex-pod/styles/decks.txt.");
+        sb.append("\nNext: add the deck to a pool in alex-pod/pools, and give it a style in alex-pod/styles/decks.txt.");
         return sb.toString();
     }
 }

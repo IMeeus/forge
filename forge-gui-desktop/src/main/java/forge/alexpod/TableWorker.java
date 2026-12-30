@@ -66,7 +66,7 @@ public final class TableWorker {
         final File deckDir = podDir.resolve("decks").toFile();
         final TableBehavior tableBehavior = TableBehavior.parse(args[1]);
         TableStyles.load(podDir.resolve("styles"));
-        final TableStyles styles = TableStyles.parse(args[2], TableRunner.allDecks(podDir.resolve("decks")), podDir.resolve("styles"));
+        final TableStyles styles = TableStyles.parse(args[2], TablePool.allDecks(podDir), podDir.resolve("styles"));
         final Set<String> deckBehaviors = Set.of(args[3].split(","));
         final boolean cardBehavior = args[4].equals("all");
         final Map<String, Deck> decks = Maps.newHashMap();
