@@ -96,7 +96,7 @@ import forge.game.zone.ZoneType;
  * Foggy Swamp Visions is never cast: Forge only knows X=0, which does nothing.
  * Canyon Slough: Forge may cycle our last land while Ozai is still too expensive, because it doesn't count what he costs.
  *
- * SEEN, NOT FIXED (round 3 of tuning/ozai-2026-12-30)
+ * SEEN, NOT FIXED (tuning/ozai has the turns)
  *
  * 5: the X of Erebos's Intervention is not counted, so it can take the six mana that Ozai needs before blocks.
  * 3: with Ozai in play, blockers are not counted for the whole team; and he can attack a player who can't lose the game.

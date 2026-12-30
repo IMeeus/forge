@@ -3,7 +3,7 @@
 //   node view.mjs <run> <game> <deck>            the whole game
 //   node view.mjs <run> <game>:<turn> <deck>     one turn; with several, 4:23,4:24
 //   ... new                                      those turns as sim.sh turn played them again (turns/ in the run)
-//   node view.mjs <run> kept <deck>              the kept positions that sim.sh turn from= played, without hands and board
+//   node view.mjs <run> kept[:r1-4,r2-2] <deck>  the kept positions that sim.sh turn from= played, or only these; without hands and board
 // Hands and boards need a run with positions=yes. NEXT is the top of the library. (T) is tapped, (S) summoning sick.
 // Left out: what only concerns the other players, and repeated lines. When in doubt, read the log itself.
 import fs from 'node:fs';
@@ -121,16 +121,18 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
   const [run, which, deck, played] = process.argv.slice(2);
   const folder = path.join(pod, 'results', run || '');
   if (!deck || (played && played !== 'new') || !fs.existsSync(folder)) {
-    console.error('node view.mjs <run> <game>[:<turn>,...]|kept <deck> [new]');
+    console.error('node view.mjs <run> <game>[:<turn>,...]|kept[:<id>,...] <deck> [new]');
     process.exit(1);
   }
   const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
   const need = file => { if (!fs.existsSync(file)) { console.error('No ' + file); process.exit(1); } return read(file); };
   const position = game => turn => read(path.join(folder, `positions/game-${game}/turn-${turn}.txt`));
-  if (which === 'kept') {
+  if (/^kept(:|$)/.test(which)) {
     const kept = path.join(folder, 'turns/kept');
     if (!fs.existsSync(kept)) { console.error('No ' + kept); process.exit(1); }
-    for (const file of fs.readdirSync(kept)) {
+    const files = which === 'kept' ? fs.readdirSync(kept) : which.slice(5).split(',').map(id => id + '.log');
+    for (const file of files) {
+      need(path.join(kept, file));
       console.log('##### kept position ' + file.replace('.log', ''));
       console.log(view(read(path.join(kept, file)), deck).join('\n'));
     }

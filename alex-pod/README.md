@@ -14,7 +14,7 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./sim.sh log name=look2 like=look game=12,14         # several at once, with the settings of another run
     ./sim.sh turn name=look turns=12:23,14:31    # these turns (game:turn) of a run with positions=yes again, from their start
     node view.mjs look 12 ozai                  # a game as one deck saw it: hands, boards and what happened; more at the top of the file
-    node findings.mjs                           # what a tuning found: usage at the top of the file
+    node findings.mjs                           # the lasting findings of each deck: usage at the top of the file
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
     ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window
     ./play.sh watch pool=precons                # or watch four AI players
@@ -52,7 +52,7 @@ Each layer only speaks up where it has something to say, and the first one that 
 3. **Table behavior**: how we play in general.
 4. **Forge**, with the deck's style.
 
-The `/tune-deck` skill describes how to teach a deck to play.
+The `/run-sims` skill plays games and adds every odd play to the findings of its deck, in `tuning/<deck>/`. The `/tune-deck` skill teaches a deck to play: it fixes what is open there, and then looks again.
 
 ## Table behavior
 

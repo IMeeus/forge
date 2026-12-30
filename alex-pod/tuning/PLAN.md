@@ -1,5 +1,7 @@
 # Plan: a new way of tuning decks
 
+The skills say how it works now. Where this text differs, such as in the number of rounds, step 8 at the end came later.
+
 Agreed with Alex on 30 December 2026. The goal is **sensible play**; win rates are not measured or used as proof.
 
 ## A tuning
@@ -60,9 +62,9 @@ Later, if starting still takes a noticeable share: a Forge on standby that has l
 5. [x] The findings file and its script (`findings.mjs`; the values it accepts are at its top). It keeps the position of every repeated mistake, and `sim.sh turn from=<folder>` plays them all.
 6. [x] Rewrite the tune-deck skill. Position tests are written with `PodPositions`.
 7. [x] Trial on Ozai, without showing the agent the list of what is still wrong in his class comment. It took 82 minutes (118 the night before) and found 10, 7 and 7 big mistakes in the three rounds. Checking the fixes took half the time, so: several turns and games in one command, `test.sh failed`, `view.mjs`, and one full build per commit. That should save about 20 minutes; measure it on the next deck.
-8. [ ] Let a tuning continue from the one before it, as Alex decided on 30 December 2026. In a separate session.
-   - **Round 3 fixes nothing.** It is a simulation with two uses: it shows the state of affairs (mistakes still made, what is good and bad), and it is the input for the next tuning of the same deck.
-   - **Round 1 only starts with a simulation when there are no findings of an earlier tuning to continue from.**
-   - Debatable plays need no decision right after a tuning. They wait in its `report.md` and `findings.json` until the next one.
-   - Proposed: round 3 keeps the position of every finding in git, not just of repeated big mistakes; the findings and the report get a place for what goes well; `findings.mjs` carries open findings over to the new tuning, where they are first replayed with the code of then.
-   - Until then, keep `results/ozai-t2-r3`: the positions of the small and debatable findings, and of r3-7, are only there.
+8. [x] Let a tuning continue from what was found before. Agreed with Alex on 30 December 2026; it replaces the three rounds and the folder per tuning above.
+   - One lasting list per deck, `tuning/<deck>/findings.json`, that every look adds to. A mistake that is known already is counted; one that was closed opens again. The position of every finding is kept in git.
+   - A **look** plays and reads games in batches of 10 and changes no code: the `run-sims` skill. On its own it reads everyone at the table; for a tuning only the tuned deck.
+   - A **round** of tune-deck is a fix of all that is open, and then a look of 10 games. One round unless Alex asks for more. A deck of which no game was read starts with a look.
+   - Plays that wait for Alex are asked at the start of the next tuning, with a warning about how much is open.
+9. [ ] Try both skills: a round on Ozai (12 open and 4 waiting), and a simulation of a pool. Measure how long they take.

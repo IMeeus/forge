@@ -9,13 +9,29 @@ The goal is **sensible play**: the deck plays the way a good player of that deck
 
 **Forge is the only source for Magic** cards, rules and rulings. A card's text is the `Oracle:` line of its script in `forge-gui/res/cardsfolder/<first letter>/` (find it by its `Name:` line); the lines above it are what Forge does with the card. For a rules question or ruling, read those lines and the engine code in `forge-game`: the simulator plays by them.
 
-To fix a single play that Alex points out, use only the parts of steps 2, 3 and 5 that it needs.
+The findings of a deck are one lasting list, `tuning/<deck>/`; `findings.mjs` keeps it, and its top has the commands and values. A tuning is one or more **rounds**. A round is a **fix** of what is open in the list, and then a **look**: 10 new games that are only read, by the `run-sims` skill. So each round starts from what the look before it found, whether that was a tuning or a simulation.
+
+To fix a single play that Alex points out, use only the parts of steps 3 to 5 that it needs.
 
 ## 1. Know the deck
 
-Read the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and earlier tunings in `alex-pod/tuning/`. Done when you can say how a good player wins with this deck, and what Forge gets in the way of.
+Read the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and `node findings.mjs list <deck> all`. Done when you can say how a good player wins with this deck, and what Forge gets in the way of.
 
-## 2. Settle the topics with Alex
+## 2. Start with Alex
+
+Look at the list, and take what applies, in this order:
+
+1. **It has findings that are open or wait for Alex.** Warn Alex first: all of it is fixed in one go, so say how many are open and that many make a long session. Then put every play that waits to Alex, one at a time: what happened, the options, your recommendation. Record each answer with `set`: `decision=` with `status=open` when the play changes, or `status=decided` when it stays. What Alex leaves for later keeps waiting and holds nothing up.
+2. **The deck has no behavior yet, or Alex wants its plan changed.** Settle the topics, below.
+
+Alex may ask for more than one round ("3 rounds"), or for a part of the list ("only the attacking mistakes"): the rest then stays open.
+
+From here on you work without Alex, up to the report. `node findings.mjs start <deck>` begins the tuning. When topics were settled, build them first (step 3). Then:
+
+- no game of this deck was read yet, or nothing is open: a look (step 5), and then the first round;
+- otherwise: the first round, from step 4.
+
+### Topics
 
 One topic at a time, each with a recommendation: goal, casting the commander, engine or equipment, attacking, turn order, protection, wipes, removal, big cards, graveyard, loose cards. Skip what the deck doesn't have.
 
@@ -34,13 +50,13 @@ Give every rule its **layer**, by the first question that gets a yes:
 - Table and card behavior also change the other decks, in every pool: name those decks when you put the rule to Alex.
 - Before adding a rule, look for it in the other decks' classes. The second deck that needs a deck rule moves it up a layer.
 
-Done when Alex has agreed to every topic, and every rule has a layer. From here on you work without Alex, up to the report.
+Done when Alex has agreed to every topic, and every rule has a layer.
 
-**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a `debatable` finding. Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
+**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a finding with `status=waiting-for-alex`, options and a recommendation. Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
 
 Alex or another session may be working in the same folder: commit only your own files, and leave other changes as they are.
 
-## 3. Build the whole batch
+## 3. Build what was agreed
 
 Start with a full `./build.sh`: another session may have changed code since the last one.
 
@@ -52,50 +68,34 @@ After a change that should not alter play, such as a rename, replay two old game
 
 Done when the tests pass and every rule in the comments has a test, or is noted for the report as not built.
 
-## 4. Play rounds
+## 4. Fix
 
-`node findings.mjs new <deck>` makes the folder of this tuning. Its other commands, and the fields and values of a finding, are at the top of that file.
+Every finding that is `open` is fixed now, in one batch, whichever look found it. `not-fixed` ones were tried or judged not worth it before: take one along when you now see how.
 
-A **round** is 10 new games with this deck, on seeds that no run in `results/*/settings.txt` has used (a run with `seed=1001` uses 1001 to 1010):
+Start with a full `./build.sh` if the code changed since the last one. Leave the build alone while games are being played: it replaces the classes they use.
 
-    ./sim.sh run name=<deck>-<month><day>-r1 pool=<pool> with=<deck> games=10 seed=<new> workers=6 game-seconds=300 table=all cards=all styles=all decks-behavior=all logs=yes positions=yes
+1. **Before changing the build**, replay the kept positions with the code of now: `./sim.sh turn name=<run> from=tuning/<deck>/positions`, with the last run of the list for its settings. `node view.mjs <run> kept:r3-1,r3-2 <deck>` shows the open ones. A finding that was seen again after a fix also has the position of that time, `r1-4-2`. For each open finding:
+   - The mistake comes back: `reproduced=yes`.
+   - The play is sensible now: `status=solved reproduced=no`, when you can name the change that solved it.
+   - Neither, as when the position misses something: `reproduced=no`, and check its fix with a rule test.
+2. Fix everything in one batch. Mistakes with the same cause get one fix. Each changed rule gets its comment and a rule test. What a rule test can't cover, such as attacking, blocking and wiping, gets a **position test** (`PodPositions`), one per cause. A `small` one that would take more than it is worth becomes `not-fixed`, with the reason in `fix`.
+3. `./build.sh quick` and `./test.sh changed`, with `failed` in between as in step 3. Then play the kept positions again and read the turns of what you fixed, and of the earlier fixes that your change can touch: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why. Whole games again, `./sim.sh log name=<new> like=<run> game=0,2,4`, rarely reach the same situation, so they only show that nothing else broke.
+4. Set each finding to `fixed` with its fix. Only when nothing in the code changes any more: `./build.sh` once, `./test.sh changed`, and commit the batch on `alex-pod` with the tuning folder.
 
-Rounds 1 and 2 **find and fix**. Round 3 **only looks**. After a round without a `big` mistake, go to step 5.
+Done when nothing that was open at the start of the fix still is: each is `fixed`, `solved`, `not-fixed` with what you tried in `fix`, or waits for Alex. Only what Alex left out of this tuning is still open.
 
-### Find
+## 5. Look
 
-Run the round in the background and read each game as it finishes, every turn of this deck: `node view.mjs <run> <game> <deck>` shows the hands and the board at the start of each turn, and then what happened. It leaves out what only concerns the others; the whole log is `game-N.log` in the run. A stopped game has its log up to where it stopped: read it too.
+Use the `run-sims` skill for 10 games, reading this deck. What it finds stays `open`: that is the input of the next round or the next tuning.
 
-For each odd play, find out whether it was a mistake or the right call. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. Then judge it:
+Rounds left: back to step 4. Stop early when a look adds no `big` mistake. New plays that wait for Alex keep waiting; they don't stop the rounds.
 
-- `big`: surely wrong, and it mattered.
-- `debatable`: a good player could defend it, or the fix is not yours to decide. Give the options and your recommendation, and leave the play as it is.
-- `small`: wrong, but it hardly mattered. Fix it when that is easy, or when it came back (`again`).
+## 6. Report and record
 
-A decision that hit the time limit is a mistake with cause `time-limit`: `slow-decisions.tsv` names the rule.
+1. When code changed after the last full test: `./build.sh` and `./test.sh`, everything.
+2. `node findings.mjs end <deck>`, then `report everyone`: a look may have added to other decks.
+3. Bring the class comments, the README and the code in line, and commit on `alex-pod` with the tuning folder. Alex decides when anything is pushed.
 
-A cause that comes back within the round is one finding; name the other games in it. When the choice was made in an earlier turn than where it hurt, the finding is about the turn of the choice.
+Tell Alex what plays differently, what the last look found and is open for the next tuning, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
 
-Add all plays of the round in one go, also when there are none, because that records the round. Done when all ten logs are read and `findings.mjs add` has accepted them.
-
-### Fix
-
-Leave the build alone while a round is being played: it replaces the classes the games are using. Writing the fixes can start earlier.
-
-1. **Before building**, replay all `big` mistakes with the old code, in one command: `./sim.sh turn name=<run> turns=4:23,7:31` (game:turn). `node view.mjs <run> 4:23,7:31 <deck> new` shows them. If a mistake comes back, `findings.mjs set ... reproduced=yes` keeps its position. If not, set `reproduced=no` and check its fix with a rule test. Whole games again, `./sim.sh log name=<new> like=<run> game=0,2,4`, rarely reach the same situation, so they only show that nothing else broke.
-2. Fix everything in one batch. Mistakes with the same cause get one fix. Each changed rule gets its comment and a rule test. What a rule test can't cover, such as attacking, blocking and wiping, gets a **position test** (`PodPositions`), one per cause.
-3. `./build.sh quick` and `./test.sh changed`, with `failed` in between as in step 3. Then `./sim.sh turn name=<run> from=<folder>/positions` for the positions of all rounds, and `node view.mjs <run> kept <deck>`. Read those turns: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why.
-4. Set each finding to `fixed` with its fix. Only when nothing in the code changes any more: `./build.sh` once, `./test.sh changed`, and commit the batch on `alex-pod`.
-
-Done when no `big` finding of this round is `open`: each is `fixed`, or `not-fixed` with what you tried in `fix`.
-
-## 5. Report and record
-
-1. Set what is still open to `not-fixed`. After round 3 that includes everything it found, apart from what waits for Alex.
-2. `./build.sh` and `./test.sh`: everything, once more.
-3. `node findings.mjs check <folder> end`, then `report <folder>`.
-4. Bring the class comments, the README and the code in line, and commit on `alex-pod` with the tuning folder. Alex decides when anything is pushed.
-
-Tell Alex what plays differently, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
-
-When Alex decides on a debatable play, record it with `set ... decision=`, as `decided` when the play stays and as `fixed` once it is changed.
+When Alex decides on a waiting play right away, record it as in step 2.
