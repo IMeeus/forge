@@ -49,7 +49,16 @@ public final class TableRunner {
     private final String deckBehaviors;
     private int next;
 
-    private TableRunner(final Path podDir, final Map<String, String> options) throws IOException {
+    /** For a turn of a run that was played: with the settings of that run, unless others are given, and today's code. */
+    private static TableRunner ofRun(final Path podDir, final Map<String, String> options) throws IOException {
+        for (final String line : Files.readAllLines(podDir.resolve("results").resolve(options.get("name")).resolve("settings.txt"))) {
+            final String[] kv = line.split("=", 2);
+            options.putIfAbsent(kv[0], kv[1]);
+        }
+        return new TableRunner(podDir, options, true);
+    }
+
+    private TableRunner(final Path podDir, final Map<String, String> options, final boolean anyCode) throws IOException {
         this.podDir = podDir;
         this.options = options;
         final TablePool pool = TablePool.read(podDir, options.get("pool"));
@@ -76,7 +85,7 @@ public final class TableRunner {
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {
             final String before = Files.readString(settingsFile);
-            if (!before.equals(settings)) {
+            if (!anyCode && !before.equals(settings)) {
                 throw new IllegalArgumentException("Run " + options.get("name") + " was started with other settings; use a new "
                         + "name.\n--- before\n" + before + "--- now\n" + settings);
             }
@@ -102,9 +111,10 @@ public final class TableRunner {
             throw new IllegalArgumentException("Give the run a name=... of letters, digits, dots and dashes");
         }
         switch (args[0]) {
-        case "run" -> new TableRunner(podDir, options).run();
+        case "run" -> new TableRunner(podDir, options, false).run();
         case "report" -> report(podDir.resolve("results").resolve(name));
-        case "log" -> new TableRunner(podDir, options).log(Integer.parseInt(options.get("game")));
+        case "turn" -> ofRun(podDir, options).turns(Integer.parseInt(options.get("game")), options.getOrDefault("turn", "all"));
+        case "log" -> new TableRunner(podDir, options, false).log(Integer.parseInt(options.get("game")));
         default -> throw new IllegalArgumentException("Unknown command " + args[0]);
         }
     }
@@ -227,6 +237,34 @@ public final class TableRunner {
         }
     }
 
+    /** Plays turns of a game of this run again from their positions: "23", "23,24" or "all". */
+    private void turns(final int number, final String which) throws IOException, InterruptedException {
+        final Path positions = TablePosition.file(runDir, number, 0).getParent();
+        final List<Integer> turns;
+        if (which.equals("all")) {
+            try (Stream<Path> files = Files.list(positions)) {
+                turns = files.map(f -> Integer.parseInt(f.getFileName().toString().replaceAll("\\D", ""))).sorted().toList();
+            }
+        } else {
+            turns = Stream.of(which.split(",")).map(Integer::parseInt).toList();
+        }
+        final Path logs = Files.createDirectories(runDir.resolve("turns").resolve("game-" + number));
+        final Worker worker = new Worker(100 + number);
+        try {
+            for (final int turn : turns) {
+                final Path log = logs.resolve("turn-" + turn + ".log");
+                final String answer = worker.ask(String.join("\t", TableWorker.TURN, TablePosition.file(runDir, number, turn).toString(), log.toString()));
+                System.out.println("turn " + turn + ": " + (answer == null ? "stopped at the time limit" : answer.replace(TableWorker.TURN + "\t", "")) + " (ms)  " + log);
+                TablePosition.missingIn(TablePosition.file(runDir, number, turn)).forEach(m -> System.out.println("    not restored: " + m));
+                if (answer == null || answer.equals(Worker.GONE)) {
+                    throw new IOException("The worker stopped at turn " + turn + "; see worker-" + (100 + number) + ".log");
+                }
+            }
+        } finally {
+            worker.kill();
+        }
+    }
+
     private final class Worker {
         private static final String GONE = "GONE";
 
@@ -240,7 +278,8 @@ public final class TableRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors, cards, runDir.toString()));
+                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors, cards, runDir.toString(),
+                    options.getOrDefault("positions", "no")));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }
@@ -282,6 +321,13 @@ public final class TableRunner {
             return new TableResult(g.number(), g.seed(), g.seats(),
                     answer == null ? TableResult.End.UNFINISHED : TableResult.End.CRASHED, "", 0, 0,
                     (System.nanoTime() - start) / 1_000_000, 0);
+        }
+
+        /** Sends one line and waits for the answer; null at the time limit. */
+        String ask(final String line) throws IOException, InterruptedException {
+            commands.write(line + "\n");
+            commands.flush();
+            return answers.poll(gameSeconds, TimeUnit.SECONDS);
         }
 
         void kill() throws InterruptedException {

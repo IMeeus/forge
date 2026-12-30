@@ -40,6 +40,8 @@ import forge.util.MyRandom;
  */
 public final class TableWorker {
     static final String READY = "READY";
+    /** Starts a line that asks for one turn: TURN TAB position file TAB log file. */
+    static final String TURN = "TURN";
     static final String AI_PROFILE = "Default";
 
     private TableWorker() {
@@ -56,19 +58,24 @@ public final class TableWorker {
         final TableSetup setup = new TableSetup(TableBehavior.parse(args[1]),
                 TableStyles.parse(args[2], TablePool.allDecks(podDir), podDir.resolve("styles")),
                 Set.of(args[3].split(",")), args[4].equals("all"));
-        final Path slowDecisions = Path.of(args.length > 5 ? args[5] : "").resolve(SlowDecisions.FILE);
+        final Path runDir = Path.of(args.length > 5 ? args[5] : "");
+        final boolean positions = args.length > 6 && args[6].equals("yes");
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
         final BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         for (String line = in.readLine(); line != null; line = in.readLine()) {
             final String[] f = line.split("\t");
+            if (f[0].equals(TURN)) {
+                answers.println(playTurn(Path.of(f[1]), Path.of(f[2]), deckDir, decks, setup));
+                continue;
+            }
             final List<String> seats = List.of(f[2].split(","));
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
             answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, setup,
-                    f.length > 3 ? Path.of(f[3]) : null, slowDecisions).toLine());
+                    f.length > 3 ? Path.of(f[3]) : null, runDir, positions).toLine());
         }
         System.exit(0);
     }
@@ -103,7 +110,7 @@ public final class TableWorker {
     }
 
     static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableSetup setup, final Path logFile, final Path slowDecisions) throws InterruptedException {
+                          final TableSetup setup, final Path logFile, final Path runDir, final boolean positions) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
@@ -121,7 +128,8 @@ public final class TableWorker {
         if (logFile != null) {
             logWriter.start();
         }
-        final Thread watcher = SlowDecisions.watch(game, number, slowDecisions);
+        final Thread watcher = SlowDecisions.watch(game, number, runDir.resolve(SlowDecisions.FILE));
+        final TablePosition.Saver saver = positions ? new TablePosition.Saver(game, number, seed, runDir) : null;
         final long start = System.nanoTime();
         TableResult.End end;
         String winner = "";
@@ -138,6 +146,9 @@ public final class TableWorker {
         final long millis = (System.nanoTime() - start) / 1_000_000;
         watcher.interrupt();
         watcher.join();
+        if (saver != null) {
+            System.err.println("Game " + number + ": saving positions took " + saver.millis() + " of " + millis + " ms");
+        }
         if (logFile != null) {
             logWriter.interrupt();
             logWriter.join();
@@ -148,6 +159,20 @@ public final class TableWorker {
                         + (p.getCardBehavior() == null ? 0 : p.getCardBehavior().getFailures())).sum();
         final int rounds = game.getRegisteredPlayers().stream().mapToInt(Player::getTurn).max().orElse(0);
         return new TableResult(number, seed, seats, end, winner, game.getPhaseHandler().getTurn(), rounds, millis, failures);
+    }
+
+    /** Plays one turn from its file, see {@link TablePosition}. Answers with the milliseconds it took. */
+    private static String playTurn(final Path position, final Path log, final File deckDir, final Map<String, Deck> decks, final TableSetup setup) {
+        final long start = System.nanoTime();
+        try {
+            TablePosition.decksOf(position).forEach(name -> decks.computeIfAbsent(name, n -> loadDeck(deckDir, n)));
+            Files.write(log, TablePosition.play(position, decks, setup));
+            return TURN + "\t" + (System.nanoTime() - start) / 1_000_000;
+        } catch (final Exception | StackOverflowError e) {
+            System.err.println(position + " crashed");
+            e.printStackTrace();
+            return TURN + "\tcrashed";
+        }
     }
 
     /** So that a game stopped at the time limit can still be read. */

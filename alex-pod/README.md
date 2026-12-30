@@ -7,6 +7,7 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./sim.sh run name=baseline pool=precons games=360    # the same name continues a stopped run
     ./sim.sh report name=baseline
     ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
+    ./sim.sh turn name=look game=12 turn=23     # one turn of a run with positions=yes again, from its start
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
     ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window
     ./play.sh watch pool=precons                # or watch four AI players
@@ -96,6 +97,7 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - The same seed gives the same game, so two runs can be compared game by game. Check with `repeat.sh` after changing code.
 - Unfinished and crashed games count for nobody and are shown apart.
 - A decision of more than 10 seconds is noted in the run's `slow-decisions.tsv` and in the report, with the rule that was being worked out. At 60 seconds Forge cuts it off, and from there on that game does not repeat.
+- `positions=yes` saves the start of every turn in `positions/` of the run, and `sim.sh turn` plays it with the code of now. It is Forge's own text format plus our lines with `#`, such as commander tax. The AI's memory is not in it, nor is what a card copies or an effect that lasts; the command names what it knows to be missing. Of 531 loaded turns (five custom decks) 92% had the same plays as the game. So see the old code repeat a mistake before trusting a fix.
 
 ## Changes to Forge's own code
 

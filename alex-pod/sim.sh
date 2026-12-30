@@ -7,8 +7,10 @@
 #              [styles=none|all|cloud,sauron:midrange]  (styles/decks.txt has each deck's own style)
 #              [decks-behavior=none|all|cloud,dina,elementals,jace,nelly-borca,ozai,sauron,sauron-dark-lord,terra,teval,thanos]  (the rules are at the top of each class)
 #              [logs=yes]  keep the full log of every game
+#              [positions=yes]  save the start of every turn, to play it again with "turn"
 #   sim.sh report name=X
 #   sim.sh log name=X pool=P game=N [the run's decks=, seed=, table=, cards=, styles=, decks-behavior= and game-seconds=]    one game again, with its full log
+#   sim.sh turn name=X game=N [turn=23|23,24|all]    these turns again from their saved positions, with the code of now; the log goes to turns/ in the run
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
 set_version
