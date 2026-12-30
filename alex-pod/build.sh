@@ -23,14 +23,18 @@ if [ "$1" = quick ]; then
     # All of the AI, not just the changed files: another class may use what changed.
     find ../forge-ai/src/main/java -name '*.java' > "$list"; compile "$list"
     ls src/{main,test}/java/forge/alexpod/*.java src/test/java/forge/ai/{AITest,PodAITest,*BehaviorTest}.java > "$list"; compile "$list"
-    rm -rf "$QUICK"; mv "$new" "$QUICK"
+    # Moved away first, so that play.sh never copies a half-deleted folder.
+    rm -rf "$QUICK.old"; [ ! -e "$QUICK" ] || mv "$QUICK" "$QUICK.old"
+    mv "$new" "$QUICK"; rm -rf "$QUICK.old"
     exit
   fi
   echo "Full build, because of:"; echo "$others" | head -5
 fi
 
-rm -rf "$QUICK"
+# play.sh waits while full-build.new is there, and plays an older copy after full-build.failed.
+trap 'code=$?; [ ! -e "$stamp.new" ] || mv -f "$stamp.new" "$stamp.failed"; write_time $code' EXIT
 touch "$stamp.new"
+rm -rf "$QUICK" "$stamp.failed"
 "$POD/.tools/maven/bin/mvn" -B -q -T 4 -f "$(winpath "$ROOT/pom.xml")" "-Dmaven.repo.local=$(winpath "$POD/.tools/m2")" \
   -pl forge-gui-desktop -am test-compile dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
 mv "$stamp.new" "$stamp"

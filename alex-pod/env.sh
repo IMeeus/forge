@@ -27,7 +27,7 @@ write_time() {
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -d "@$timed_start" +%FT%T)" "$(date -d "@$end" +%FT%T)" $((end - timed_start)) "$1" "$timed_command" "$detail" >> "$TIMES"
 }
 
-# Run Java with Forge's compiled classes. Forge looks for its card data and settings in ../forge-gui, so it has to
+# Run Java with Forge's compiled classes, or those in play_classpath. Forge looks for its card data and settings in ../forge-gui, so it has to
 # start in forge-gui-desktop; its own files go to .tools instead of the user's profile.
 forge_java() {
   local data
@@ -35,5 +35,5 @@ forge_java() {
   printf 'userDir=%s/user\ncacheDir=%s/cache\n' "$data" "$data" > "$ROOT/forge-gui/forge.profile.properties"
   cd "$ROOT/forge-gui-desktop"
   "$JAVA_HOME/bin/java" "-Dalexpod.dir=$(winpath "$POD")" "-Dalexpod.version=$version" -Dstdout.encoding=UTF-8 -Djava.awt.headless=${headless:-true} \
-    -cp "$(winpath "$QUICK");target/classes;target/test-classes;$(cat target/classpath.txt)" "$@"
+    -cp "${play_classpath:-$(winpath "$QUICK");target/classes;target/test-classes;$(cat target/classpath.txt)}" "$@"
 }

@@ -35,7 +35,7 @@ All decks are in `decks/`, each under a name of its own, and a deck can be in se
 - Each game has a folder in `results/played/`, with its settings and its log up to the moment you leave. Your own name in it ends in "(you)". "Start new match" plays the same decks again and adds a second log.
 - Monte Carlo is off and the AI gets 60 seconds per decision, as in the simulator; `play.sh` sets this again every time. Other settings you change in the window are kept, and don't affect the simulator, which always uses Forge's defaults.
 - These games don't repeat: they have no seed, and the AI works out attacks on several threads.
-- Don't run `build.sh` while the window is open.
+- The game runs from its own copy of the last finished build, in `.tools/play-builds/`, so you can build, test and simulate while the window is open. A new build counts from the next `play.sh`. That waits while a full build is running, and plays the copy of an earlier build when the last one failed. Forge's settings and card data are not copied.
 - Don't use Forge's own lobby to test a deck: the AI there has none of our behavior, and War Room doesn't work.
 
 The player setup is in `TableSetup`, shared by the simulator and `TablePlay`.
@@ -135,7 +135,7 @@ Useful to everyone who plays Forge, and always on here. The `/contribute` skill 
 
 | Where | What | Status |
 |---|---|---|
-| `TapAllAi` | A trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round. | not offered |
+| `TapAllAi` | A trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round. | [offered](https://github.com/Card-Forge/forge/pull/13570) |
 | `AmassAi` | No amass for X=0, and X is as large as can be paid. | not offered |
 | `AiAttackController` | Planeswalkers that nothing can attack are passed over. Forge chose one, such as Jace, Multiverse Architect without {2} paid, and then attacked nobody at all. | not offered |
 | `ControlWinLose` | The buttons on the end screen also work for a game that was only watched. They did nothing. | not offered |
