@@ -59,7 +59,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `nelly-borca`, `ozai`, `sauron`, `terra` and `teval`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra` and `teval`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
@@ -95,4 +95,5 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `AiAttackController`: planeswalkers that nothing can attack are passed over. Forge chose one, such as Jace, Multiverse Architect without {2} paid, and then attacked nobody at all.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
+- `RingTemptsYouAi`: the Ring-bearer is the creature that is most likely to attack and hits hardest. Forge took the first one.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

@@ -54,8 +54,8 @@ import forge.util.AITimeoutTracker;
  * Endurance, Fury: pay mana for them. Exiling a card instead only when we would die next turn, and Endurance also when an
  *     opponent has three strong creatures in the graveyard.
  * Foundation Breaker: it doesn't have to destroy anything, so never something of ours.
- * Impulsivity: no spell with X, and a board wipe only when the opponents lose more than twice what we do. Living Death by
- *     its own rule.
+ * Any spell that an effect lets us cast without paying, such as with Etali or Impulsivity: not with X, and a board wipe only when
+ *     the opponents lose more than twice what we do. Living Death by its own rule.
  * Return of the Wildspeaker: draw from 4 power on, after combat, with at most four other cards in hand. +3/+3 when that knocks out a player who did not block.
  * Ashling, the Limitless: evoke for {4} before combat what costs 5 or more and does something when it enters: it does so
  *     twice, and the copy can attack.
@@ -97,6 +97,20 @@ import forge.util.AITimeoutTracker;
  *     Otherwise after combat.
  * Expedite: before combat on a creature with 3 or more power that can't attack yet, otherwise after combat for the card.
  * The Last Agni Kai: only when our creature survives and kills one that matters.
+ * Arcane Denial: for commanders, spells with mana value 5 or more, board wipes, spells aimed at our creatures with 5 or more
+ *     power, and tricks during our own combat. Not for a creature that is evoked.
+ * Everflowing Chalice: never without a counter. Before combat with up to four mana, later with what is left after
+ *     the other spells of our second main phase.
+ * Decree of Pain: as the table behavior board-wipes. Cycle it when -2/-2 kills at least two creatures of the opponents, worth twice
+ *     what we lose, or when that saves us. Not during our own attack.
+ * Rakdos Charm: when the damage knocks an opponent out and leaves us alive; on an artifact that matters (as the table behavior
+ *     save-removal); or on a graveyard with three strong creatures.
+ * Rakdos Joins Up: for a strong creature in our graveyard, the best one.
+ * Borne Upon a Wind: for the card, at the end of the turn before ours or after combat, with mana that nothing else needs.
+ * Grishnákh, Brash Instigator: before combat when there is a creature to take, otherwise after it.
+ * Monstrosity of the Lake: before combat when there are {5} more for its ability, creatures to tap and creatures of ours to attack.
+ *     Otherwise Forge decides.
+ * Chainer, Nightmare Adept: use his ability before combat, for the best creature that we can cast from our graveyard.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -149,6 +163,16 @@ public final class CardBehavior {
     /** What a life less counts for when choosing X for Toxic Deluge. */
     private static final int LIFE_VALUE = 15;
     private static final int LIFE_AT_START = 40;
+    private static final int BIG_POWER = 5;
+    private static final int EXPENSIVE = 5;
+    private static final int EARLY_MANA = 4;
+    private static final int MANY_STRONG = 3;
+    private static final int GRISHNAKHS_ARMY = 2;
+    private static final String JOINS_UP = "Rakdos Joins Up";
+    private static final String CHAINER = "Chainer, Nightmare Adept";
+    private static final String MONSTROSITY = "Monstrosity of the Lake";
+    private static final int MONSTROSITY_ABILITY = 5;
+    private static final String DECREE = "Decree of Pain";
     private static final String WIGHT = "Wight of the Reliquary";
 
     private int failures;
@@ -224,6 +248,17 @@ public final class CardBehavior {
         }
     }
 
+    /** Whether to cast this card when an effect lets us do so without paying. */
+    static boolean allowsForFree(final Player ai, final Card c) {
+        return guarded(ai, () -> isGoodForFree(ai, c), true);
+    }
+
+    /** What only gets the mana that nothing else has a use for. */
+    static boolean comesLast(final Player ai, final SpellAbility sa) {
+        final String name = sa.getHostCard().getName();
+        return sa.isSpell() && guarded(ai, () -> name.equals("Everflowing Chalice") && !isMain(ai, PhaseType.MAIN1) || name.equals("Borne Upon a Wind"), false);
+    }
+
     // The cards
 
     static Advice judgeCard(final Player ai, final SpellAbility sa) {
@@ -237,7 +272,20 @@ public final class CardBehavior {
                 && arrives(sa.getHostCard()) && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
             return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.HOLD;
         }
+        if (sa.getHostCard().isInZone(ZoneType.Graveyard) && sa.getHostCard().isCreature() && hasChainer(ai)) {
+            return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
+        }
         return switch (sa.getHostCard().getName()) {
+        case "Arcane Denial" -> judgeDenial(ai, sa);
+        case "Everflowing Chalice" -> judgeChalice(ai);
+        case DECREE -> DeckBehavior.isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? Advice.PLAY : Advice.HOLD;
+        case "Rakdos Charm" -> judgeCharm(ai, sa);
+        case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
+        case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
+        case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
+        case MONSTROSITY -> isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) >= MONSTROSITY_ABILITY
+                ? Advice.PLAY : Advice.NONE;
+        case CHAINER -> DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
         case VOYAGE -> judgeVoyage(ai);
         case "Jubilation" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE
                 : CardLists.count(ai.getCreaturesInPlay(), CombatUtil::canAttack) >= 2 ? Advice.PLAY : Advice.HOLD;
@@ -277,6 +325,111 @@ public final class CardBehavior {
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeDenial(final Player ai, final SpellAbility sa) {
+        if (ai.getGame().getStack().isEmpty()) {
+            return Advice.HOLD;
+        }
+        final SpellAbility top = ai.getGame().getStack().peekAbility();
+        if (top == null || !top.isSpell() || !top.getActivatingPlayer().isOpponentOf(ai) || !isWorthCountering(ai, top)) {
+            return Advice.HOLD;
+        }
+        sa.resetTargets();
+        if (!sa.canTargetSpellAbility(top)) {
+            return Advice.HOLD;
+        }
+        sa.getTargets().add(top);
+        return Advice.PLAY;
+    }
+
+    private static boolean isWorthCountering(final Player ai, final SpellAbility spell) {
+        final Card card = spell.getHostCard();
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        if (spell.isEvoke()) {
+            return false;
+        }
+        if (card.isCommander() || card.getCMC() >= EXPENSIVE || ph.isPlayerTurn(ai) && ph.inCombat()) {
+            return true;
+        }
+        for (SpellAbility s = spell; s != null; s = s.getSubAbility()) {
+            if ((WIPES.contains(s.getApi()) || s.getApi() == ApiType.ChangeZoneAll) || s.usesTargeting() && isAimedAtOurBigOnes(ai, s)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isAimedAtOurBigOnes(final Player ai, final SpellAbility s) {
+        final List<Card> big = CardLists.filter(ai.getCreaturesInPlay(), c -> c.getNetCombatDamage() >= BIG_POWER);
+        return s.getTargets().getTargetCards().stream().anyMatch(big::contains);
+    }
+
+    private static Advice judgeChalice(final Player ai) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return mana >= 2 && (isMain(ai, PhaseType.MAIN1) && mana <= EARLY_MANA || isMain(ai, PhaseType.MAIN2)) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    private static Advice judgeCharm(final Player ai, final SpellAbility sa) {
+        if (!ai.getGame().getStack().isEmpty()) {
+            return Advice.HOLD;
+        }
+        final boolean kills = ai.getOpponents().anyMatch(o -> o.canLoseLife() && o.getCreaturesInPlay().size() >= o.getLife())
+                && ai.getCreaturesInPlay().size() < ai.getLife();
+        for (final AbilitySub mode : CharmEffect.makePossibleOptions(sa)) {
+            mode.setActivatingPlayer(ai);
+            GameEntity target = null;
+            if (mode.getApi() == ApiType.Destroy && DeckBehavior.isOwnMain(ai)) {
+                target = ai.getOpponents().getCardsIn(ZoneType.Battlefield).stream().filter(c -> c.isArtifact() && mode.canTarget(c) && TableSpellBehavior.matters(ai, c))
+                        .max(Comparator.<Card>comparingInt(TableSpellBehavior::strength).thenComparingInt(c -> -c.getId())).orElse(null);
+            } else if (mode.getApi() == ApiType.ChangeZoneAll && isEndBeforeOurs(ai)) {
+                target = ai.getOpponents().stream().filter(o -> mode.canTarget(o)
+                        && CardLists.count(o.getCardsIn(ZoneType.Graveyard), CardBehavior::isStrong) >= MANY_STRONG).findFirst().orElse(null);
+            }
+            if (kills ? mode.getApi() != ApiType.RepeatEach : target == null) {
+                continue;
+            }
+            if (!kills) {
+                mode.resetTargets();
+                mode.getTargets().add(target);
+            }
+            sa.setSubAbility(null);
+            final List<AbilitySub> chosen = new ArrayList<>(List.of(mode));
+            sa.setChosenList(chosen);
+            CharmEffect.chainAbilities(sa, chosen);
+            return Advice.PLAY;
+        }
+        return Advice.HOLD;
+    }
+
+    /** There is a creature that his trigger can take and that then hits. */
+    private static boolean monstrosityHelps(final Player ai) {
+        return DeckBehavior.opposingCreatures(ai).stream().anyMatch(Card::isUntapped) && ai.getCreaturesInPlay().anyMatch(CombatUtil::canAttack);
+    }
+
+    private static boolean grishnakhTakes(final Player ai) {
+        final int army = ai.getCreaturesInPlay().stream().filter(c -> c.getType().hasSubtype("Army")).mapToInt(Card::getNetPower).max().orElse(0) + GRISHNAKHS_ARMY;
+        return DeckBehavior.opposingCreatures(ai).stream().anyMatch(c -> !c.getType().isLegendary() && c.getNetPower() >= SMALL_POWER && c.getNetPower() <= army);
+    }
+
+    private static boolean hasChainer(final Player ai) {
+        return ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals(CHAINER));
+    }
+
+    private static Advice judgeChainer(final Player ai) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return isMain(ai, PhaseType.MAIN1) && !ai.getCardsIn(ZoneType.Hand).isEmpty()
+                && strongOnes(ai).stream().anyMatch(c -> c.getCMC() <= mana) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    /** All creatures get -2/-2. */
+    private static Advice cycleDecree(final Player ai) {
+        final List<Card> lost = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && (c.getNetToughness() <= SMALL_POWER
+                || !c.hasKeyword(Keyword.INDESTRUCTIBLE) && ComputerUtilCombat.getDamageToKill(c, false) <= SMALL_POWER));
+        final List<Card> theirs = CardLists.filter(lost, c -> c.getController().isOpponentOf(ai));
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        return ai.getGame().getStack().isEmpty() && !(ph.isPlayerTurn(ai) && ph.inCombat()) && (theirs.size() >= 2 && DeckBehavior.worth(theirs) >= 2 * (DeckBehavior.worth(lost) - DeckBehavior.worth(theirs))
+                || TableSpellBehavior.savesUs(ai, lost)) ? Advice.PLAY : Advice.HOLD;
     }
 
     private static Advice judgeInsurrection(final Player ai) {
@@ -443,6 +596,8 @@ public final class CardBehavior {
             yield DeckBehavior.playOn(sa, ai.getLife() < LIFE_FOR_PRIEST ? null : best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget));
         }
         case "Phoenix Down" -> judgePhoenixDown(ai, sa);
+        case DECREE -> sa.isCycling() ? cycleDecree(ai) : Advice.NONE;
+        case CHAINER -> judgeChainer(ai);
         case "Hermit Druid" -> sa.getApi() != ApiType.DigUntil ? Advice.NONE : ai.getCardsIn(ZoneType.Library).size() > LIBRARY_FOR_DRUID
                 && (isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN1) && ai.getLandsPlayedThisTurn() == 0
                 && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)) ? Advice.PLAY : Advice.HOLD;
@@ -642,6 +797,13 @@ public final class CardBehavior {
                     && combat.getDefenderPlayerByAttacker(c) != null && combat.getDefenderByAttacker(c) instanceof Player)
                     .min(Comparator.<Card>comparingInt(c -> TableAttackBehavior.blockersAgainst(c, combat.getDefenderPlayerByAttacker(c)).size())
                             .thenComparingInt(c -> -c.getNetPower()).thenComparingInt(Card::getId)).orElse(null));
+        }
+        if (name.equals(JOINS_UP) && sa.getApi() == ApiType.ChangeZone) {
+            final Card best = best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget);
+            return best == null ? Advice.NONE : DeckBehavior.playOn(sa, best);
+        }
+        if (name.equals(MONSTROSITY) && sa.getApi() == ApiType.TapAll) {
+            return isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) ? Advice.PLAY : Advice.NONE;
         }
         if (name.equals(SCARLETT) && sa.getApi() == ApiType.Effect && sa.usesTargeting()) {
             return aimScarlett(ai, sa);

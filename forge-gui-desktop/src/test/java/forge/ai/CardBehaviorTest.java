@@ -770,6 +770,152 @@ public class CardBehaviorTest extends AITest {
         Assert.assertNotEquals(wurm, strong);
     }
 
+    @Test
+    public void chaliceNeedsACounter() {
+        addCards("Swamp", 1, ai);
+        Assert.assertEquals(judge("Everflowing Chalice"), Advice.HOLD);
+        addCards("Swamp", 1, ai);
+        Assert.assertEquals(judge("Everflowing Chalice"), Advice.PLAY);
+        addCards("Swamp", 4, ai);
+        Assert.assertEquals(judge("Everflowing Chalice"), Advice.HOLD, "other spells first");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Everflowing Chalice"), Advice.PLAY);
+    }
+
+    @Test
+    public void whatCostsNothing() {
+        creature("Craw Wurm", ai);
+        final forge.game.spellability.Spell wrath = (forge.game.spellability.Spell) spell("Wrath of God");
+        final AiController brains = ((PlayerControllerAi) ai.getController()).getAi();
+        creature("Craw Wurm", first);
+        Assert.assertEquals(brains.canPlayFromEffectAI(wrath, false, true), AiPlayDecision.AnotherTime);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        Assert.assertTrue(CardBehavior.allowsForFree(ai, wrath.getHostCard()));
+        Assert.assertFalse(CardBehavior.allowsForFree(ai, spell("Fireball").getHostCard()));
+        Assert.assertFalse(CardBehavior.allowsForFree(ai, spell("Living Death").getHostCard()));
+        lobby().setCardBehavior(null);
+        Assert.assertTrue(CardBehavior.allowsForFree(ai, spell("Living Death").getHostCard()), "Forge decides");
+    }
+
+    @Test
+    public void leftoverManaForTheChalice() {
+        final SpellAbility chalice = spell("Everflowing Chalice");
+        Assert.assertFalse(CardBehavior.comesLast(ai, chalice));
+        Assert.assertTrue(CardBehavior.comesLast(ai, spell("Borne Upon a Wind")));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertTrue(CardBehavior.comesLast(ai, chalice));
+        final java.util.List<SpellAbility> all = new java.util.ArrayList<>(java.util.List.of(chalice, spell("Hill Giant")));
+        DeckBehavior.sortByPriority(ai, all);
+        Assert.assertEquals(all.get(1), chalice);
+    }
+
+    @Test
+    public void decreeOfPain() {
+        lobby().setTableBehavior(TableBehavior.ALL);
+        final SpellAbility cycle = addCardToZone("Decree of Pain", ai, ZoneType.Hand).getSpellAbilities().stream().filter(SpellAbility::isCycling).findFirst().orElseThrow();
+        cycle.setActivatingPlayer(ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        Assert.assertEquals(judge("Decree of Pain"), Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.HOLD);
+        creature("Grizzly Bears", second);
+        Assert.assertEquals(judge("Decree of Pain"), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.HOLD, "one small one");
+        creature("Grizzly Bears", second);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.PLAY);
+        creature("Grizzly Bears", ai);
+        creature("Grizzly Bears", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.HOLD, "ours die too");
+    }
+
+    @Test
+    public void rakdosCharm() {
+        final SpellAbility sa = spell("Rakdos Charm");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        addCard("Sol Ring", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "a mana rock");
+        final Card altar = addCard("Gilded Lotus", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "a mana rock");
+        final Card mirror = addCard("Akroma's Memorial", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getTargetCard(), mirror);
+        Assert.assertNotEquals(altar, mirror);
+        creature("Grizzly Bears", second);
+        creature("Grizzly Bears", second);
+        second.setLife(2, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getApi(), ApiType.RepeatEach, "it knocks a player out");
+    }
+
+    @Test
+    public void rakdosJoinsUpForAStrongCreature() {
+        inGraveyard(ai, "Hill Giant");
+        Assert.assertEquals(judge("Rakdos Joins Up"), Advice.HOLD);
+        inGraveyard(first, "Shivan Dragon");
+        Assert.assertEquals(judge("Rakdos Joins Up"), Advice.HOLD, "not ours");
+        final Card dragon = addCardToZone("Shivan Dragon", ai, ZoneType.Graveyard);
+        Assert.assertEquals(judge("Rakdos Joins Up"), Advice.PLAY);
+        final SpellAbility back = addCard("Rakdos Joins Up", ai).getTriggers().get(0).ensureAbility();
+        back.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, back), Advice.PLAY);
+        Assert.assertEquals(back.getTargetCard(), dragon);
+    }
+
+    @Test
+    public void borneUponAWindForTheCard() {
+        Assert.assertEquals(judge("Borne Upon a Wind"), Advice.HOLD);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge("Borne Upon a Wind"), Advice.PLAY);
+    }
+
+    @Test
+    public void grishnakhTakesSomething() {
+        final String name = "Grishnákh, Brash Instigator";
+        creature("Craw Wurm", first);
+        Assert.assertEquals(judge(name), Advice.HOLD, "too strong for an Army of 2");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(judge(name), Advice.NONE);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        creature("Grizzly Bears", first);
+        Assert.assertEquals(judge(name), Advice.PLAY);
+    }
+
+    @Test
+    public void monstrosityBeforeCombat() {
+        final SpellAbility sa = spell("Monstrosity of the Lake");
+        addCards("Island", 9, ai);
+        creature("Craw Wurm", ai);
+        final Card theirs = creature("Craw Wurm", first);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE, "one mana short");
+        addCard("Island", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        theirs.setTapped(true);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE, "nothing to tap");
+        theirs.setTapped(false);
+        final Card kraken = game.getAction().moveToPlay(sa.getHostCard(), ai, null, null);
+        game.getTriggerHandler().resetActiveTriggers();
+        final SpellAbility tap = kraken.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == ApiType.TapAll).findFirst().orElseThrow();
+        tap.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, tap), Advice.PLAY);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, tap), Advice.NONE);
+    }
+
+    @Test
+    public void chainerForAStrongCreature() {
+        final SpellAbility sa = ability(creature("Chainer, Nightmare Adept", ai), s -> true);
+        addCardToZone("Swamp", ai, ZoneType.Hand);
+        addCards("Swamp", 6, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        final SpellAbility wurm = addCardToZone("Noxious Gearhulk", ai, ZoneType.Graveyard).getFirstSpellAbility();
+        wurm.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, wurm), Advice.PLAY);
+        ai.getLandsInPlay().get(0).setTapped(true);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "too little mana");
+    }
+
     /** The deck goes first with these too. */
     @Test
     public void theDeckGoesFirstWithNewCards() {
@@ -787,7 +933,8 @@ public class CardBehaviorTest extends AITest {
                 return Advice.HOLD;
             }
         });
-        for (final String card : new String[] {"Insurrection", "The Rise of Sozin", "Erebos's Intervention", "Headliner Scarlett", "Urabrask the Hidden", "The Last Agni Kai", "Expedite"}) {
+        for (final String card : new String[] {"Insurrection", "The Rise of Sozin", "Erebos's Intervention", "Headliner Scarlett", "Urabrask the Hidden", "The Last Agni Kai", "Expedite",
+                "Everflowing Chalice", "Decree of Pain", "Rakdos Charm", "Rakdos Joins Up", "Borne Upon a Wind", "Arcane Denial", "Chainer, Nightmare Adept"}) {
             Assert.assertEquals(judge(card), Advice.HOLD, card);
         }
     }

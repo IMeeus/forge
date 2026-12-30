@@ -38,12 +38,14 @@ public abstract class DeckBehavior {
 
     /** All decks that have a behavior. */
     private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new,
-            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "ozai", OzaiBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "ozai", OzaiBehavior::new, "sauron", SauronBehavior::new,
+            "sauron-dark-lord", SauronDarkLordBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
     /** Before our own creatures, which it would take along. */
     private static final int WIPE_PRIORITY = 80;
+    private static final int LAST_PRIORITY = -10;
 
     private int failures;
 
@@ -207,6 +209,9 @@ public abstract class DeckBehavior {
     private static int tablePriority(final Player ai, final SpellAbility sa) {
         if (TableSpellBehavior.isManaRockNow(ai, sa)) {
             return MANA_ROCK_PRIORITY;
+        }
+        if (CardBehavior.comesLast(ai, sa)) {
+            return LAST_PRIORITY;
         }
         return sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? WIPE_PRIORITY : 0;
     }

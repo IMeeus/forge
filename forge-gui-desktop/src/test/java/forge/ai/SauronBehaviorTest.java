@@ -189,27 +189,27 @@ public class SauronBehaviorTest extends AITest {
     }
 
     @Test
-    public void rule7DenialForWhatMatters() {
+    public void denialForWhatMatters() {
         final SpellAbility denial = spell("Arcane Denial");
         game.getPhaseHandler().devModeSet(PhaseType.MAIN1, first);
         final Card snipe = creature("Guttersnipe", ai);
         final Card titan = creature("Inferno Titan", ai);
         opponentCasts("Hill Giant", null);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.HOLD, "four mana");
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.HOLD, "four mana");
         final SpellAbility wurm = opponentCasts("Craw Wurm", null);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.PLAY);
         Assert.assertEquals(denial.getTargets().getFirstTargetedSpell(), wurm);
         final SpellAbility evoked = addCardToZone("Mulldrifter", first, ZoneType.Hand).getSpellAbilities().stream()
                 .filter(SpellAbility::isEvoke).findFirst().orElseThrow();
         evoked.setActivatingPlayer(first);
         game.getStack().addAndUnfreeze(evoked);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.HOLD, "it is sacrificed anyway");
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.HOLD, "it is sacrificed anyway");
         opponentCasts("Murder", snipe);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.HOLD);
         opponentCasts("Murder", titan);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.PLAY);
         opponentCasts("Wrath of God", null);
-        Assert.assertEquals(behavior.judge(ai, denial), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, denial), Advice.PLAY);
     }
 
     @Test

@@ -1682,6 +1682,9 @@ public class AiController {
     }
 
     public AiPlayDecision canPlayFromEffectAI(Spell spell, boolean mandatory, boolean withoutPayingManaCost) {
+        if (!mandatory && withoutPayingManaCost && !CardBehavior.allowsForFree(player, spell.getHostCard())) {
+            return AiPlayDecision.AnotherTime;
+        }
         if (spell instanceof SpellApiBased) {
             boolean chance;
             if (withoutPayingManaCost) {

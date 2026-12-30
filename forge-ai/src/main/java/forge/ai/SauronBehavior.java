@@ -2,17 +2,13 @@ package forge.ai;
 
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Set;
 
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollectionView;
-import forge.game.card.CardLists;
-import forge.game.card.CardPredicates;
 import forge.game.combat.Combat;
-import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
@@ -51,8 +47,7 @@ import forge.game.zone.ZoneType;
  *
  * OTHER CARDS
  *
- * 7. Arcane Denial is for commanders, spells with mana value 5 or more, board wipes, spells aimed at our creatures with 5
- *    or more power, and tricks during our own combat. Not for a creature that is evoked.
+ * 7. Arcane Denial: moved to the card behavior.
  * 8. Shiny Impetus stays in hand when one opponent is left. With two left it waits until after combat, because we may
  *    knock one of them out.
  *
@@ -64,10 +59,8 @@ final class SauronBehavior extends DeckBehavior {
     private static final String SAURON = "Sauron, Lord of the Rings";
     private static final String SCAVENGER = "Moria Scavenger";
     private static final Set<String> DISCARD_SPELLS = Set.of("Faithless Looting", "Thrill of Possibility");
-    private static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll, ApiType.ChangeZoneAll);
     private static final int BIG_MANA_VALUE = 6;
     private static final int BIG_POWER = 5;
-    private static final int EXPENSIVE = 5;
     private static final int ENOUGH_LANDS = 7;
     private static final int HASTE_BONUS = 40;
 
@@ -86,11 +79,7 @@ final class SauronBehavior extends DeckBehavior {
         if (DISCARD_SPELLS.contains(name)) { // rules 2 and 5
             return setsUpSauron(ai, sa) || isMain2(ai) && wantsToDiscard(ai, sa) != null ? Advice.PLAY : Advice.HOLD;
         }
-        return switch (name) {
-        case "Arcane Denial" -> judgeDenial(ai, sa);
-        case "Shiny Impetus" -> judgeImpetus(ai); // rule 8
-        default -> Advice.NONE;
-        };
+        return name.equals("Shiny Impetus") ? judgeImpetus(ai) : Advice.NONE; // rule 8
     }
 
     private static Advice judgeImpetus(final Player ai) {
@@ -166,44 +155,5 @@ final class SauronBehavior extends DeckBehavior {
             return null;
         }
         return TableAttackBehavior.survives(ai, attacker, player) && !TableAttackBehavior.isNeededAtHome(ai, attacker, combat) ? Boolean.TRUE : null;
-    }
-
-    /** Rule 7. */
-    private static Advice judgeDenial(final Player ai, final SpellAbility sa) {
-        if (ai.getGame().getStack().isEmpty()) {
-            return Advice.HOLD;
-        }
-        final SpellAbility top = ai.getGame().getStack().peekAbility();
-        if (top == null || !top.isSpell() || !top.getActivatingPlayer().isOpponentOf(ai) || !isWorthCountering(ai, top)) {
-            return Advice.HOLD;
-        }
-        sa.resetTargets();
-        if (!sa.canTargetSpellAbility(top)) {
-            return Advice.HOLD;
-        }
-        sa.getTargets().add(top);
-        return Advice.PLAY;
-    }
-
-    private static boolean isWorthCountering(final Player ai, final SpellAbility spell) {
-        final Card card = spell.getHostCard();
-        final PhaseHandler ph = ai.getGame().getPhaseHandler();
-        if (spell.isEvoke()) {
-            return false;
-        }
-        if (card.isCommander() || card.getCMC() >= EXPENSIVE || ph.isPlayerTurn(ai) && ph.inCombat()) {
-            return true;
-        }
-        for (SpellAbility s = spell; s != null; s = s.getSubAbility()) {
-            if (WIPES.contains(s.getApi()) || s.usesTargeting() && isAimedAtOurBigOnes(ai, s)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isAimedAtOurBigOnes(final Player ai, final SpellAbility s) {
-        final List<Card> big = CardLists.filter(ai.getCreaturesInPlay(), CardPredicates.CREATURES.and(c -> c.getNetCombatDamage() >= BIG_POWER));
-        return s.getTargets().getTargetCards().stream().anyMatch(big::contains);
     }
 }
