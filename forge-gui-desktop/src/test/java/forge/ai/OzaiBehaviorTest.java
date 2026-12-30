@@ -472,6 +472,64 @@ public class OzaiBehaviorTest extends AITest {
     }
 
     @Test
+    public void rule5DamagedOzaiKeepsSix() {
+        final Card ozai = ozai();
+        floating(7);
+        main2();
+        lands(3, 0);
+        final SpellAbility sages = spell("Fire Sages");
+        Assert.assertEquals(behavior.judge(ai, sages), Advice.NONE);
+        ozai.setDamage(7);
+        Assert.assertEquals(behavior.judge(ai, sages), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, mana("Swamp")), Advice.PLAY, "tap first");
+        floating(1);
+        Assert.assertEquals(behavior.judge(ai, sages), Advice.NONE);
+    }
+
+    @Test
+    public void rule11FatedFirepowerKnocksOut() {
+        final Card ozai = ozai();
+        lands(0, 19);
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(20, null);
+        final SpellAbility sa = spell("Fated Firepower");
+        Assert.assertNull(behavior.attacks(ai, ozai, second, new Combat(ai)), "he is needed at home");
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(14));
+        final Card played = addCard("Fated Firepower", ai);
+        played.setCounters(forge.game.card.CounterEnumType.FIRE, 14);
+        ai.getLandsInPlay().stream().limit(17).forEach(l -> l.setTapped(true));
+        Assert.assertEquals(behavior.attacks(ai, ozai, first, new Combat(ai)), Boolean.TRUE);
+    }
+
+    @Test
+    public void rule11RokuFinishesWithCommanderDamage() {
+        final Card ozai = ozai();
+        final Card roku = creature("Avatar Roku, Firebender", ai);
+        creature("Craw Wurm", second);
+        first.addCommanderDamage(ozai, 9);
+        final SpellAbility pump = ability(roku, ApiType.Pump);
+        attack(PhaseType.COMBAT_DECLARE_BLOCKERS, first, ozai).setBlocked(ozai, false);
+        floating(5);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.HOLD);
+        floating(1);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.PLAY);
+        Assert.assertEquals(pump.getTargetCard(), ozai);
+    }
+
+    @Test
+    public void rule14PhyrexianArenaNeedsLife() {
+        lands(3, 0);
+        main2();
+        final SpellAbility arena = spell("Phyrexian Arena");
+        Assert.assertEquals(behavior.judge(ai, arena), Advice.NONE);
+        ai.setLife(10, null);
+        Assert.assertEquals(behavior.judge(ai, arena), Advice.HOLD);
+    }
+
+    @Test
     public void rule13HeartlessSummoning() {
         ozaiWaiting();
         final SpellAbility sa = spell("Heartless Summoning");
