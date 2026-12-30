@@ -59,7 +59,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `nelly-borca`, `sauron`, `terra` and `teval`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `elementals`, `nelly-borca`, `sauron`, `terra` and `teval`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
@@ -87,7 +87,8 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
 - `AmassAi`: no amass for X=0, and X is as large as can be paid.
-- `AiController`: the deck can say what to discard, and a card how many when it may be any number.
+- `AiController`: the deck can say what to discard, which land to play, and whether to do something optional, and a card how many to discard when it may be any number.
+- `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

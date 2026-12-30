@@ -37,8 +37,8 @@ public abstract class DeckBehavior {
     }
 
     /** All decks that have a behavior. */
-    private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new, "nelly-borca", NellyBehavior::new,
-            "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+    private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new,
+            "elementals", ElementalsBehavior::new, "nelly-borca", NellyBehavior::new, "sauron", SauronBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
@@ -104,6 +104,11 @@ public abstract class DeckBehavior {
         return null;
     }
 
+    /** Whether to do something optional while an ability resolves; null: no opinion. */
+    protected Boolean confirm(final Player ai, final SpellAbility sa) {
+        return null;
+    }
+
     /** Whether a creature may attack though Forge wants to keep it as a blocker; then attacks() decides. */
     protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
         return false;
@@ -126,6 +131,11 @@ public abstract class DeckBehavior {
 
     /** Picks the first card to discard from these; null: no opinion. */
     protected Card discard(final Player ai, final CardCollectionView options, final SpellAbility sa) {
+        return null;
+    }
+
+    /** Picks the land to play from these; null: no opinion. */
+    protected Card land(final Player ai, final CardCollectionView options) {
         return null;
     }
 

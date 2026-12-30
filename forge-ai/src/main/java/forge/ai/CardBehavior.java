@@ -4,17 +4,22 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import forge.ai.DeckBehavior.Advice;
+import forge.card.CardType;
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
+import forge.game.combat.Combat;
+import forge.game.combat.CombatUtil;
+import forge.game.cost.CostExile;
 import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -41,6 +46,16 @@ import forge.util.AITimeoutTracker;
  *     graveyard, and we keep 15 cards in the library.
  * Shiny Impetus: on an opponent's creature, the one that hits hardest and can attack someone else. With one opponent
  *     left Forge decides.
+ * Haunting Voyage: for at least two good creatures of the type it takes. Foretell it after combat with spare mana.
+ * Jubilation: before combat when at least two other creatures can attack, otherwise after combat.
+ * Endurance, Fury: pay mana for them. Exiling a card instead only when we would die next turn, and Endurance also when an
+ *     opponent has three strong creatures in the graveyard.
+ * Foundation Breaker: it doesn't have to destroy anything, so never something of ours.
+ * Impulsivity: no spell with X, and a board wipe only when the opponents lose more than twice what we do. Living Death by
+ *     its own rule.
+ * Return of the Wildspeaker: draw from 4 power on, after combat, with at most four other cards in hand. +3/+3 when that knocks out a player who did not block.
+ * Ashling, the Limitless: evoke for {4} before combat what costs 5 or more and does something when it enters: it does so
+ *     twice, and the copy can attack.
  * Celes, Rune Knight: she draws one more than we discard, so discard what the deck wants in the graveyard, lands we no
  *     longer need and cards we can't cast soon.
  * Priest of Fell Rites: sacrifice him for a strong creature in our graveyard, if that leaves us 5 life. Unearth him only for
@@ -81,6 +96,14 @@ public final class CardBehavior {
     private static final int ENOUGH_MANA_SOURCES = 8;
     private static final int ENOUGH_LANDS = 6;
     private static final int SOON = 2;
+
+    private static final String VOYAGE = "Haunting Voyage";
+    private static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll);
+    private static final String ENDURANCE = "Endurance";
+    private static final int POWER_TO_DRAW = 4;
+    private static final int HAND_TO_DRAW = 4;
+    private static final int WILDSPEAKER_BONUS = 3;
+    private static final int WORTH_EVOKING = 5;
 
     private int failures;
 
@@ -141,10 +164,23 @@ public final class CardBehavior {
     // The cards
 
     static Advice judgeCard(final Player ai, final SpellAbility sa) {
+        if (sa.isForetelling() && sa.getHostCard().getName().equals(VOYAGE)) {
+            return isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
+        }
         if (!sa.isSpell()) {
             return sa.isActivatedAbility() && !sa.isManaAbility() ? judgeAbility(ai, sa) : Advice.NONE;
         }
+        if (sa.isEvoke() && !sa.getPayCosts().hasSpecificCostType(CostExile.class) && sa.getHostCard().getCMC() >= WORTH_EVOKING
+                && arrives(sa.getHostCard()) && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
+            return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.HOLD;
+        }
         return switch (sa.getHostCard().getName()) {
+        case VOYAGE -> judgeVoyage(ai);
+        case "Jubilation" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE
+                : CardLists.count(ai.getCreaturesInPlay(), CombatUtil::canAttack) >= 2 ? Advice.PLAY : Advice.HOLD;
+        case ENDURANCE, "Fury" -> !sa.isEvoke() || !sa.getPayCosts().hasSpecificCostType(CostExile.class) || isWorthACard(ai, sa)
+                ? Advice.NONE : Advice.HOLD;
+        case "Return of the Wildspeaker" -> judgeWildspeaker(ai, sa);
         case LIVING_DEATH -> DeckBehavior.isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
         case SHINY_IMPETUS -> ai.getOpponents().size() < 2 ? Advice.NONE : DeckBehavior.playOn(sa, bestToGoad(ai, sa, false));
         case "Reanimate" -> DeckBehavior.isOwnMain(ai) ? DeckBehavior.playOn(sa, best(graveyards(ai), c -> sa.canTarget(c)
@@ -159,6 +195,57 @@ public final class CardBehavior {
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static boolean isMain(final Player ai, final PhaseType phase) {
+        return DeckBehavior.isOwnMain(ai) && ai.getGame().getPhaseHandler().is(phase);
+    }
+
+    private static Advice judgeVoyage(final Player ai) {
+        final CardCollection dead = CardLists.filter(ai.getCardsIn(ZoneType.Graveyard), Card::isCreature);
+        final String type = ComputerUtilCard.getMostProminentType(dead, CardType.getAllCreatureTypes());
+        return DeckBehavior.isOwnMain(ai) && CardLists.count(dead, c -> c.getType().hasCreatureType(type)
+                && valueOnArrival(c) >= DECENT_CREATURE) >= 2 ? Advice.PLAY : Advice.HOLD;
+    }
+
+    /** Endurance or Fury for a card from our hand instead of mana. */
+    private static boolean isWorthACard(final Player ai, final SpellAbility sa) {
+        return TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null) || sa.getHostCard().getName().equals(ENDURANCE)
+                && ai.getOpponents().stream().anyMatch(o -> CardLists.count(o.getCardsIn(ZoneType.Graveyard), CardBehavior::isStrong) >= 3);
+    }
+
+    private static Advice judgeWildspeaker(final Player ai, final SpellAbility sa) {
+        final List<Card> ours = CardLists.filter(ai.getCreaturesInPlay(), c -> !c.getType().hasCreatureType("Human"));
+        if (ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai) && ai.getGame().getStack().isEmpty()) {
+            return bonusKnocksOut(ai, ours) ? playMode(ai, sa, ApiType.PumpAll) : Advice.HOLD;
+        }
+        final int power = ours.stream().mapToInt(Card::getNetPower).max().orElse(0);
+        return isMain(ai, PhaseType.MAIN2) && power >= POWER_TO_DRAW && ai.getCardsIn(ZoneType.Hand).size() - 1 <= HAND_TO_DRAW
+                && ai.getCardsIn(ZoneType.Library).size() - power >= LIBRARY_TO_KEEP
+                ? playMode(ai, sa, ApiType.Draw) : Advice.HOLD;
+    }
+
+    private static boolean bonusKnocksOut(final Player ai, final List<Card> ours) {
+        final Combat combat = ai.getGame().getCombat();
+        return combat != null && ai.getOpponents().stream().anyMatch(o -> {
+            final List<Card> through = CardLists.filter(combat.getAttackersOf(o), combat::isUnblocked);
+            final int damage = ComputerUtilCombat.sumDamageIfUnblocked(through, o);
+            return damage < o.getLife() && damage + WILDSPEAKER_BONUS * CardLists.count(through, ours::contains) >= o.getLife();
+        });
+    }
+
+    private static Advice playMode(final Player ai, final SpellAbility sa, final ApiType wanted) {
+        for (final AbilitySub mode : CharmEffect.makePossibleOptions(sa)) {
+            if (mode.getApi() == wanted) {
+                mode.setActivatingPlayer(ai);
+                sa.setSubAbility(null);
+                final List<AbilitySub> chosen = new ArrayList<>(List.of(mode));
+                sa.setChosenList(chosen);
+                CharmEffect.chainAbilities(sa, chosen);
+                return Advice.PLAY;
+            }
+        }
+        return Advice.HOLD;
     }
 
     private static Advice judgeAbility(final Player ai, final SpellAbility sa) {
@@ -237,6 +324,14 @@ public final class CardBehavior {
     }
 
     private static Advice aimCard(final Player ai, final SpellAbility sa) {
+        final String name = sa.getHostCard().getName();
+        if (name.equals("Foundation Breaker") && sa.getApi() == ApiType.Destroy) {
+            return ai.getOpponents().getCardsIn(ZoneType.Battlefield).anyMatch(sa::canTarget) ? Advice.NONE : Advice.HOLD;
+        }
+        if (name.equals("Impulsivity") && sa.getApi() == ApiType.Play) {
+            final List<Card> good = CardLists.filter(graveyards(ai), c -> sa.canTarget(c) && isGoodForFree(ai, c));
+            return !good.isEmpty() && ComputerUtil.targetPlayableSpellCard(ai, good, sa, true, true) ? Advice.PLAY : Advice.HOLD;
+        }
         final SpellAbility draw = sa.getSubAbility();
         if (!sa.getHostCard().getName().equals(KNOLLSPINE) || sa.getApi() != ApiType.Discard || draw == null || !draw.usesTargeting()) {
             return Advice.NONE;
@@ -248,6 +343,18 @@ public final class CardBehavior {
         draw.resetTargets();
         draw.getTargets().add(hurt);
         return Advice.PLAY;
+    }
+
+    private static boolean isGoodForFree(final Player ai, final Card c) {
+        if (c.getName().equals(LIVING_DEATH)) {
+            return livingDeathIsGood(ai);
+        }
+        for (SpellAbility part = c.getFirstSpellAbility(); part != null; part = part.getSubAbility()) {
+            if (WIPES.contains(part.getApi())) {
+                return DeckBehavior.worth(DeckBehavior.opposingCreatures(ai)) > 2 * DeckBehavior.worth(ai.getCreaturesInPlay());
+            }
+        }
+        return c.getManaCost().countX() == 0;
     }
 
     private static GameEntity chooseCard(final SpellAbility sa, final Collection<? extends GameEntity> options) {
@@ -264,9 +371,13 @@ public final class CardBehavior {
         if (isBetterDead(c)) {
             return 0;
         }
-        final boolean arrives = c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
+        return ComputerUtilCard.evaluateCreature(c) + (arrives(c) ? ARRIVAL_BONUS : 0);
+    }
+
+    /** Something happens when it enters. */
+    private static boolean arrives(final Card c) {
+        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
                 && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
-        return ComputerUtilCard.evaluateCreature(c) + (arrives ? ARRIVAL_BONUS : 0);
     }
 
     /** In the graveyard, and doing more there than in play. */
