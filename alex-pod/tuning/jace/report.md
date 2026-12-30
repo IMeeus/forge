@@ -9,7 +9,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r1-1** (custom-1230 game 7, turn 47; debatable, protection, missing-rule, deck): Better: Keep part of the mana for blockers when we have none and little life.
+- **r1-1** (custom-1230 game 7, turn 47; debatable, protection, missing-rule, deck)
   - Situation: jace had 9 life, 11 lands and an empty board. dina had just cast Blossoming Bogbeast, which makes her whole team bigger when it attacks, and Pawn of Ulamog. The others had no creatures.
   - Choice: Return to the Light Realms brought back two planeswalkers and his mana rocks. The mana that was left went to a third planeswalker, Vraska. Secure the Wastes, a 1/1 blocker for each mana, stayed in hand.
   - Result: dina attacked jace himself for 13 damage. He was out, with three planeswalkers in play.

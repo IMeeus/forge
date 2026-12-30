@@ -70,6 +70,7 @@ A decision that hit the time limit is a mistake with cause `time-limit`: `slow-d
 - `choice`: what the AI did, and the card it left.
 - `result`: what came of it.
 - `options`: the first is how it goes now. Each says what it `gains` and what it `risks`, also the one you recommend.
+- `recommendation`: the option you would take, and why. It takes the place of `better`.
 
 When the choice was made in an earlier turn than where it hurt, the finding is about the turn of the choice.
 

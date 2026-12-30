@@ -9,7 +9,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r2-8** (thanos-1231 game 8, turn 27; debatable, commander, missing-rule, deck): Better: Trade him only when his ability is used and we can pay for him again next turn.
+- **r2-8** (thanos-1231 game 8, turn 27; debatable, commander, missing-rule, deck)
   - Situation: Thanos was a 6/6 with deathtouch and lifelink, and his ability, which destroys half of all creatures, was used: it works once for each time he is cast. ozai had 29 life and one untapped creature, Avatar Roku (6/6). We had 40 life, seven lands and no other creature.
   - Choice: Thanos attacked ozai alone, although Roku could block and kill him.
   - Result: Roku blocked and both died. We gained 6 life. Thanos cost 5 mana from then on and was not cast again before we lost on turn 35.

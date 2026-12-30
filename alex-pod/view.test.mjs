@@ -46,3 +46,9 @@ test('repeated lines are counted', () => {
   const lines = view('Turn: Turn 3 (ozai)\n' + "Life: You can't lose the game.\n".repeat(5), 'ozai');
   assert.equal(lines.at(-1), '   (4 more times)');
 });
+
+test('the lines of who cannot lose the game are left out', () => {
+  const line = "Replacement Effect: You can't lose the game and your opponents can't win the game.";
+  const lines = view(['Turn: Turn 3 (ozai)', 'Phase: ozai\'s Main phase, precombat', line, 'Land: ozai played Swamp (80)', line, line].join('\n'), 'ozai');
+  assert.deepEqual(lines, ['\n=== T3 ozai', '[Main 1]', 'Land: ozai played Swamp#80']);
+});

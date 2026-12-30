@@ -9,7 +9,7 @@ let pod;
 const play = { game: 0, turn: 5, group: 'big', topic: 'attacking', cause: 'missing-rule', layer: 'deck', happened: 'He stayed home.', better: 'Attack.' };
 const option = (o, gains = 'Safety.', risks = 'A slow game.') => ({ option: o, gains, risks });
 const forAlex = { situation: 'He had 8 mana.', choice: 'He waited.', result: 'He lost.', options: [option('Wait.'), option('Cast it.')], recommendation: 'Wait' };
-const { happened, ...rest } = play;
+const { happened, better, ...rest } = play;
 const debatable = { ...rest, turn: 6, group: 'debatable', ...forAlex };
 const kept = (deck, id) => fs.readFileSync(path.join(pod, 'tuning', deck, 'positions', id + '.txt'), 'utf8');
 const find = (deck, id) => read(deck, pod).findings.find(f => f.id === id);

@@ -76,19 +76,24 @@ Every finding that is `open` is fixed now, in one batch, whichever look found it
 
 Start with a full `./build.sh` if the code changed since the last one. Leave the build alone while games are being played: it replaces the classes they use.
 
-1. **Before changing the build**, replay the kept positions with the code of now: `./sim.sh turn name=<run> from=tuning/<deck>/positions`, with the last run of the list for its settings. `node view.mjs <run> kept:r3-1,r3-2 <deck>` shows the open ones. A finding that was seen again after a fix also has the position of that time, `r1-4-2`. For each open finding:
+1. **Before changing the build**, replay the kept positions with the code of now: `./sim.sh turn name=<run> from=tuning/<deck>/positions table=all`, with the last run of the list for its settings. Always give `table=all`: a run keeps the list of table rules of its day, so without it a new rule is off. `node view.mjs <run> kept:r3-1,r3-2 <deck>` shows the open ones. A finding that was seen again after a fix also has the position of that time, `r1-4-2`. For each open finding:
    - The mistake comes back: `reproduced=yes`.
    - The play is sensible now: `status=solved reproduced=no`, when you can name the change that solved it.
    - Neither, as when the position misses something: `reproduced=no`, and check its fix with a rule test.
+
+   Some mistakes are in the lists of other decks too: those with the same `shared` name (`node findings.mjs shared`), and those that a fix in a shared layer will plainly solve. Replay the positions of their open findings now as well, and set `reproduced` for them.
 2. Fix everything in one batch. Mistakes with the same cause get one fix. Each changed rule gets its comment and a rule test. What a rule test can't cover, such as attacking, blocking and wiping, gets a **position test** (`PodPositions`), one per cause. A `small` one that would take more than it is worth becomes `not-fixed`, with the reason in `fix`.
-3. `./build.sh quick` and `./test.sh changed`, with `failed` in between as in step 3. Then play the kept positions again and read the turns of what you fixed, and of the earlier fixes that your change can touch: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why. Whole games again, `./sim.sh log name=<new> like=<run> game=0,2,4`, rarely reach the same situation, so they only show that nothing else broke.
-4. Set each finding to `fixed` with its fix. Only when nothing in the code changes any more: `./build.sh` once, `./test.sh changed`, and commit the batch on `alex-pod` with the tuning folder.
+3. `./build.sh quick` and `./test.sh changed`, with `failed` in between as in step 3. Then play the kept positions again and read the turns of what you fixed, and of the earlier fixes that your change can touch: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why. Whole games again, `./sim.sh log name=<new> like=<run> game=0,2,4 table=all`, rarely reach the same situation, so they only show that nothing else broke.
+   A new table or card rule reaches other decks: replay the kept positions of those that have the shared mistake, and of one more deck with many positions, and read every turn that changed.
+4. Set each finding to `fixed` with its fix, also those of other decks whose replay shows the sensible play. Their other findings stay for their own tuning. Only when nothing in the code changes any more: `./build.sh` once, `./test.sh changed`, and commit the batch on `alex-pod` with the tuning folder.
 
 Done when nothing that was open at the start of the fix still is: each is `fixed`, `solved`, `not-fixed` with what you tried in `fix`, or waits for Alex. Only what Alex left out of this tuning is still open.
 
 ## 5. Look
 
 Use the `run-sims` skill for 10 games, reading this deck. What it finds stays `open`: that is the input of the next round or the next tuning.
+
+While you read, note for each fix of this tuning whether its situation came up, and how it was played (game and turn). A fix that did not come up is unproven in games: say so in the report.
 
 Rounds left: back to step 4. Stop early when a look adds no `big` mistake. New plays that wait for Alex keep waiting; they don't stop the rounds.
 
@@ -100,6 +105,6 @@ Once it is clear that no round follows, this was the last look: record its highl
 2. `node findings.mjs end <deck>`, then `report everyone`: a look may have added to other decks.
 3. Bring the class comments, the README and the code in line, and commit on `alex-pod` with the tuning folder. Alex decides when anything is pushed.
 
-Tell Alex what plays differently, what the last look found and is open for the next tuning, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
+Tell Alex what plays differently, which fixes the last look saw at work and which it did not, what the last look found and is open for the next tuning, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
 
 When Alex decides on a waiting play right away, record it as in step 2.

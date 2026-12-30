@@ -8,14 +8,14 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r1-2** (custom-1230 game 8, turn 30; debatable, engine, missing-rule, deck): Better: Wait until there is a smaller creature to sacrifice.
+- **r1-2** (custom-1230 game 8, turn 30; debatable, engine, missing-rule, deck)
   - Situation: dina's only creature was Witch of the Moors, a strong 5-mana creature she had just cast. She held Eldritch Evolution: sacrifice a creature and find a better one, which goes straight into play.
   - Choice: She sacrificed the Witch and found Tendershoot Dryad.
   - Result: Two cards and 8 mana for one creature. The Witch never did anything.
   - Option 1: As now (rule 13): sacrifice the least valuable creature that costs 3 mana or more, also when it is the only one. Gains: The strong creature right away. Risks: A good card is lost whenever only good ones are in play.
   - Option 2: Wait when the only creature to sacrifice costs 5 mana or more, unless it is about to die anyway. Gains: Both creatures, when a smaller one comes along to sacrifice. Risks: The strong creature comes later, or never when the game ends first.
   - Recommended: Option 2: Tendershoot Dryad is better than the Witch, but not better than both together a turn later.
-- **r1-3** (custom-1230 game 5, turn 34; debatable, protection, wrong-rule, deck): Better: Don't pay life that the next attack can make us miss.
+- **r1-3** (custom-1230 game 5, turn 34; debatable, protection, wrong-rule, deck)
   - Situation: It was jace's turn and dina had 23 life. jace had 16 damage ready to attack with, and her creatures could not block it because of Serra's Emissary. Some of her creatures had just died, and Erebos then lets her pay 2 life to draw a card.
   - Choice: She paid three times and drew three cards.
   - Result: The attack left her at 2 life. A turn later Sauron, the Lidless Eye took 2 life from each opponent and she was out. With the 6 life she would have survived that.

@@ -11,7 +11,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Waiting for Alex
 
-- **r1-14** (ozai-t2-r1 game 5, turn 29; debatable, attacking, wrong-rule, deck, 2 times in 2 games): Better: Attack Thanos.
+- **r1-14** (ozai-t2-r1 game 5, turn 29; debatable, attacking, wrong-rule, deck, 2 times in 2 games)
   - Situation: Ozai had 41 life and had just cast Ozai (7/7, trample) with all eight mana. His protection needs six mana to be left, and there was none. thanos had one creature, Thor (5/5).
   - Choice: Ozai stayed home.
   - Result: A turn later thanos took control of him, before he had attacked. Attacking thanos would have been safe from a block by Thor, killed Thor or dealt 7 damage, and made four mana.
@@ -19,7 +19,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Option 1: As now (rule 2): he attacks only with six mana left or when nothing can block him; otherwise Forge decides, which sometimes attacks and sometimes not. Gains: He is seldom lost in combat. Risks: He sits still, and is removed before he has done anything.
   - Option 2: He also attacks a player when he survives every block that player's creatures can make, and is not needed at home. Gains: More attacks, and four extra mana each time. Risks: A trick or removal in combat kills him without the six mana.
   - Recommended: Option 2: it fits the plan to attack every turn, and four extra mana makes up for the smaller safety. The risk is a trick or removal in combat without six mana.
-- **r1-13** (ozai-t2-r1 game 4, turn 23; debatable, wipes, wrong-rule, deck): Better: Cast Ozai, attack, and wipe later.
+- **r1-13** (ozai-t2-r1 game 4, turn 23; debatable, wipes, wrong-rule, deck)
   - Situation: Ozai had six mana for the first time, enough to cast Ozai. jace had five 1/1 Soldier tokens, and nobody had an untapped creature that could block Ozai.
   - Choice: Blasphemous Act was cast for 4 mana to kill the five tokens, so there was not enough left for Ozai.
   - Result: A turn without Ozai, to be rid of five small tokens. It happened three more times: against five Mites that can't block, against seven Soldiers while Ozai was still at 40 life, and against seven Soldiers and a Cadet.
@@ -27,14 +27,14 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
   - Option 2: When mana is short for both, Ozai goes first, unless the wipe keeps us alive or takes something serious: at least one strong creature, or attackers that would cost more than a third of our life. Gains: Ozai attacks a turn earlier against small boards. Risks: The tokens stay and can grow into a problem.
   - Option 3: When mana is short for both, Ozai always goes first unless the wipe keeps us alive. Gains: The fastest Ozai. Risks: A real board can block or kill him.
   - Recommended: Option 2. A few small tokens are not worth a turn without Ozai, but a real board is, and it would otherwise also block or kill him.
-- **r2-14** (ozai-t2-r2 game 6, turn 31; debatable, turn-order, missing-rule, deck): Better: Remove the threat first, so that Ozai can attack.
+- **r2-14** (ozai-t2-r2 game 6, turn 31; debatable, turn-order, missing-rule, deck)
   - Situation: Ozai was in play, but one big creature of an opponent made attacking too dangerous. In hand was Cruel Administrator, and with Warstorm Surge in play a creature that comes in also deals damage.
   - Choice: Ozai stayed home, and Cruel Administrator was cast after combat.
   - Result: Warstorm Surge then killed exactly the creature that Ozai had stayed home for, so he could have attacked. In another game the same happened with Koh, the Face Stealer.
   - Option 1: As now (rule 6): spells that do not help the attack wait until after combat. Gains: Opponents see less before they choose their blocks. Risks: Ozai misses attacks that he could have made safely.
   - Option 2: When Ozai stays home and a card in hand removes the creature he stays home for, cast that card before combat. Gains: An extra attack with Ozai. Risks: Hardly any: when he stays home there is no attack to save mana for.
   - Recommended: Option 2: it costs nothing, because when Ozai stays home there is no attack to save mana for.
-- **r2-15** (ozai-t2-r2 game 9, turn 39; debatable, mana, missing-rule, deck): Better: Cast it late in the game when Ozai has become too expensive.
+- **r2-15** (ozai-t2-r2 game 9, turn 39; debatable, mana, missing-rule, deck)
   - Situation: Late in the game Ozai was not in play and had become expensive: he cost 8 mana, and later 10. Heartless Summoning, which makes creatures cost 2 less but gives them -1/-1, had been in hand since turn 31.
   - Choice: Heartless Summoning stayed in hand to the end of the game. On turn 39 all 9 mana went unused.
   - Result: On turn 43 Ozai could not be cast. With Heartless Summoning he would have cost 8, which was enough.

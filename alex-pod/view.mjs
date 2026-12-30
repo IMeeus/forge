@@ -104,7 +104,7 @@ export function view(log, deck, position = () => '') {
       if (/^Zone Change: .*Graveyard from Battlefield/.test(l)) { died.push(l.slice(13).replace(/ \(\d+\) .*/, '')); continue; }
       if (/^Resolve Stack/.test(l)) l = l.slice(0, 120);
     }
-    if (/^Replacement Effect:.*(enters tapped|reveal|choose a color)/.test(l)) continue;
+    if (/^Replacement Effect:.*(enters tapped|reveal|choose a color|can't lose the game)/.test(l)) continue;
     flush();
     if (!said) { say(`[${step}]`); said = true; }
     l = l.replace(/ \[(Card|Phase|Zone Changer|Attacker|Damage Source|Number Attackers|Attackers|Damaged)[^]*\]$/, '')

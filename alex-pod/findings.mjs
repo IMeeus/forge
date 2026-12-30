@@ -15,8 +15,8 @@
 //   node findings.mjs check <deck>|everyone             is everything filled in?
 //   node findings.mjs report <deck>|everyone            writes report.md
 // A new play: game, turn, group, topic, cause, layer, happened, better.
-// A play for Alex to decide (debatable, or handed to him later) has situation, choice and result in place of happened, and also
-// recommendation and options: a list of at least two { option, gains, risks }, the first being how it goes now.
+// A play for Alex to decide (debatable, or handed to him later) has situation, choice and result in place of happened, recommendation in
+// place of better, and options: a list of at least two { option, gains, risks }, the first being how it goes now.
 // A mistake that several decks make has the same name in each list, in shared: a few words such as attacks-who-cannot-lose.
 // A play that is in the list already: game, turn and again (its id), and happened when this time adds something.
 // Both: player (whose play it was; may be left out for the deck that was read) and also (the same mistake elsewhere: ["7:31"], game:turn).
@@ -82,7 +82,7 @@ export function problemsOf(f) {
   for (const [field, values] of Object.entries(VALUES)) {
     if (f[field] !== undefined && !values.includes(f[field])) result.push(`${name}: ${field} is ${f[field]}; use ${values.join(', ')}`);
   }
-  for (const field of [...JUDGED.filter(j => j !== 'happened'), ...(forAlex(f) ? STORY : ['happened'])]) {
+  for (const field of [...JUDGED.filter(j => !['happened', 'better'].includes(j)), ...(forAlex(f) ? STORY : ['happened', 'better'])]) {
     if (f[field] === undefined || (['better', 'happened', ...STORY].includes(field) && !text(f[field]))) result.push(`${name}: ${field} is missing`);
   }
   if (f.shared !== undefined) {
@@ -296,7 +296,7 @@ export function list(deck, all = false, pod = POD) {
     + `${read_ ? `${read_} games read` : 'none of its games were read'}, ${tunings.length} tuning${tunings.length === 1 ? '' : 's'}`];
   const part = (status, more = () => []) => {
     for (const f of sorted(findings.filter(o => o.status === status))) {
-      out.push(`${f.id}  ${status}, ${f.group}${often(f)} | ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''} | ${f.run} ${f.game}:${f.turn} | ${told(f)} Better: ${f.better}`, ...more(f).map(l => '      ' + l));
+      out.push(`${f.id}  ${status}, ${f.group}${often(f)} | ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''} | ${f.run} ${f.game}:${f.turn} | ${told(f)}${forAlex(f) ? '' : ` Better: ${f.better}`}`, ...more(f).map(l => '      ' + l));
     }
   };
   const noted = f => [...(f.decision ? [`Decision: ${f.decision}`] : []), ...(f.fix ? [`Noted: ${f.fix}`] : [])];
@@ -309,7 +309,7 @@ export function list(deck, all = false, pod = POD) {
 export function report(deck, pod = POD) {
   const { tunings, looks, findings } = read(deck, pod);
   const where = f => `${f.run} game ${f.game}, turn ${f.turn}`;
-  const line = f => `- **${f.id}** (${where(f)}; ${f.group}, ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''}${often(f)}): ${forAlex(f) ? '' : `${f.happened} `}Better: ${f.better}`;
+  const line = f => `- **${f.id}** (${where(f)}; ${f.group}, ${f.topic}, ${f.cause}, ${f.layer}${f.shared ? `, shared: ${f.shared}` : ''}${often(f)})${forAlex(f) ? '' : `: ${f.happened} Better: ${f.better}`}`;
   const story = f => forAlex(f) ? STORY.map(s => `${s[0].toUpperCase()}${s.slice(1)}: ${f[s]}`) : [];
   const again = f => f.seen?.length ? [`Also: ${f.seen.map(s => where(s) + (s.happened ? ` (${s.happened})` : '')).join('; ')}`] : [];
   const part = (title, status, more = () => []) => {
