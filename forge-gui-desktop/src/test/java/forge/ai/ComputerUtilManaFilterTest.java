@@ -290,4 +290,31 @@ public class ComputerUtilManaFilterTest extends AITest {
 
         AssertJUnit.assertTrue(payForReal(wurmcoil, ai));
     }
+
+    @Test
+    public void filterLandGetsTheManaTheRestOfTheCostCanSpare() {
+        Game game = initAndCreateGame();
+        Player ai = game.getPlayers().get(1);
+
+        addCard("Plains", ai);
+        addCard("Rogue's Passage", ai); // {C}
+        addCard("Rugged Prairie", ai);
+        addCard("Sunscorched Divide", ai); // {1}, {T}: Add {R}{W}
+        Card jailer = addCardToZone("Palace Jailer", ai, ZoneType.Hand); // {2}{W}{W}
+
+        AssertJUnit.assertTrue("the Passage pays for the Divide, not the Plains", payForReal(jailer, ai));
+    }
+
+    @Test
+    public void filterLandIsPaidWithManaThatHasNoOtherUse() {
+        Game game = initAndCreateGame();
+        Player ai = game.getPlayers().get(1);
+
+        for (String land : List.of("Shineshadow Snarl", "Isolated Chapel", "Plains", "Swamp", "Mountain", "High Market", "Sunscorched Divide")) {
+            addCard(land, ai);
+        }
+        Card ultimatum = addCardToZone("Ruinous Ultimatum", ai, ZoneType.Hand); // {R}{R}{W}{W}{W}{B}{B}
+
+        AssertJUnit.assertTrue("the Market pays for the Divide", payForReal(ultimatum, ai));
+    }
 }

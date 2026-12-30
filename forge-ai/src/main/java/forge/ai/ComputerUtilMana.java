@@ -1506,7 +1506,10 @@ public class ComputerUtilMana {
             }
             final ManaCostShard shard = getNextShardToPay(toFloat, sourcesForShards);
             SpellAbility chosen = null;
-            for (final SpellAbility m : sourcesForShards.get(shard)) {
+            // first the sources that can't pay for a color the rest still needs
+            final List<SpellAbility> sources = new ArrayList<>(sourcesForShards.get(shard));
+            sources.sort(Comparator.comparing(m -> paysColorOf(remaining, m, sourcesForShards)));
+            for (final SpellAbility m : sources) {
                 final Card host = m.getHostCard();
                 if (host.equals(filterHost) || getManaToActivate(m) > 0 || tried.contains(m)) {
                     continue;
@@ -1521,7 +1524,8 @@ public class ComputerUtilMana {
                     if (other.isGeneric() || other == ManaCostShard.X) {
                         continue;
                     }
-                    final long others = sourcesForShards.get(other).stream().map(SpellAbility::getHostCard)
+                    final long others = sourcesForShards.get(other).stream()
+                            .filter(o -> getManaToActivate(o) == 0 || hasFreeSourceForActivationCost(o, sourcesForShards, Set.of(host, filterHost))).map(SpellAbility::getHostCard)
                             .filter(c -> !c.equals(host) && !c.equals(filterHost)).distinct().count();
                     needed += Math.max(0, remaining.getUnpaidShards(other) - others);
                 }
@@ -1568,6 +1572,16 @@ public class ComputerUtilMana {
                 sourcesForShards.values().removeIf(s -> s == used || (s.getHostCard().equals(used.getHostCard()) && !s.canPlay()));
             }
         }
+    }
+
+    private static boolean paysColorOf(final ManaCostBeingPaid cost, final SpellAbility source, final Multimap<ManaCostShard, SpellAbility> sourcesForShards) {
+        for (final ManaCostShard shard : cost.getDistinctShards()) {
+            if (!shard.isGeneric() && shard != ManaCostShard.X
+                    && sourcesForShards.get(shard).stream().anyMatch(m -> m.getHostCard().equals(source.getHostCard()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -2868,13 +2882,19 @@ public class ComputerUtilMana {
 
     // a test payment only charges a filter's cost to the rest, so check that another free source can pay it
     private static boolean hasFreeSourceForActivationCost(final SpellAbility filter, final Multimap<ManaCostShard, SpellAbility> sourcesForShards) {
+        return hasFreeSourceForActivationCost(filter, sourcesForShards, Set.of());
+    }
+
+    /** The same without these cards, which are used for something else. */
+    private static boolean hasFreeSourceForActivationCost(final SpellAbility filter, final Multimap<ManaCostShard, SpellAbility> sourcesForShards,
+            final Set<Card> used) {
         final ManaCost toActivate = getManaCostToActivate(filter);
         final List<ManaCostShard> shards = Lists.newArrayList(toActivate);
         if (toActivate.getGenericCost() > 0) {
             shards.add(ManaCostShard.GENERIC);
         }
         return shards.stream().allMatch(shard -> sourcesForShards.get(shard).stream()
-                .anyMatch(m -> getManaToActivate(m) == 0 && !m.getHostCard().equals(filter.getHostCard())));
+                .anyMatch(m -> getManaToActivate(m) == 0 && !m.getHostCard().equals(filter.getHostCard()) && !used.contains(m.getHostCard())));
     }
 
     /** Whether the sources that need no other mana can pay all colored shards of this cost, each with mana of its own. */

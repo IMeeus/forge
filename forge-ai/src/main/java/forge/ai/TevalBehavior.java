@@ -33,7 +33,7 @@ import forge.game.zone.ZoneType;
  *
  * 1. Cast Teval as soon as possible, before combat and before anything else, so that everything that leaves the
  *    graveyard afterwards makes a Zombie.
- * 2. Spend no mana in our own upkeep and draw step. See the new card first.
+ * 2. (Now for every deck: table behavior own-upkeep.)
  * 3. Hedron Crab mills ourselves, as long as our library has at least 25 cards.
  *
  * TEVAL'S ATTACK
@@ -111,11 +111,6 @@ final class TevalBehavior extends DeckBehavior {
 
     @Override
     protected Advice judge(final Player ai, final SpellAbility sa) {
-        final PhaseHandler ph = ai.getGame().getPhaseHandler();
-        if (ph.isPlayerTurn(ai) && ph.getPhase().isBefore(PhaseType.MAIN1) && ai.getGame().getStack().isEmpty()
-                && !sa.isManaAbility() && sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().getCMC() > 0) { // rule 2
-            return Advice.HOLD;
-        }
         final String name = sa.getHostCard().getName();
         if (!sa.isSpell()) {
             return name.equals(JARAD) ? judgeJarad(ai, sa) : judgeAbility(ai, sa, name);

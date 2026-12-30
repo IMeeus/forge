@@ -802,6 +802,9 @@ public class PlayerControllerAi extends PlayerController {
     public void playSpellAbilityNoStack(SpellAbility effectSA, boolean canSetupTargets) {
         if (canSetupTargets)
             brains.doTrigger(effectSA, true); // first parameter does not matter, since return value won't be used
+        else if (DeckBehavior.cost(effectSA) > 0 && !effectSA.usesTargeting()
+                && CardBehavior.aimTrigger(player, effectSA) == DeckBehavior.Advice.HOLD)
+            return; // "you may pay": Forge always does
         ComputerUtil.playNoStack(player, effectSA, getGame(), true);
     }
 

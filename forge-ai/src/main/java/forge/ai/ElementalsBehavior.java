@@ -79,7 +79,6 @@ final class ElementalsBehavior extends DeckBehavior {
     private static final Set<String> MANA_CREATURES = Set.of("Smokebraider", "Flamebraider", "Selvala, Heart of the Wilds");
     private static final Set<String> RAMP = Set.of("Smokebraider", "Flamebraider", "Cultivate", "Kodama's Reach", "Fertile Ground", "Abundant Growth");
     private static final Set<String> PAYOFFS = Set.of("Kindred Summons", "Distant Melody");
-    private static final int MASS_COST = 5;
     /** {R}, and the Village doesn't make mana itself. */
     private static final int HASTE_COST = 2;
     /** {2}{R}{G}, and an attacking land gives no mana. */
@@ -161,7 +160,7 @@ final class ElementalsBehavior extends DeckBehavior {
     /** Whether we can cast Mass now, but no longer after spending this much. */
     private static boolean takesManaOfMass(final Player ai, final int spent) {
         final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
-        return isMassWaiting(ai) && mana >= costOfMass(ai) && mana - spent < costOfMass(ai);
+        return isCommanderWaiting(ai) && mana >= costOfCommander(ai) && mana - spent < costOfCommander(ai);
     }
 
     private static int manaSpentOnSpells(final Player ai) {
@@ -171,7 +170,7 @@ final class ElementalsBehavior extends DeckBehavior {
 
     /** Rule 5: Mass is there, or can follow after spending this much. */
     private static boolean massFollows(final Player ai, final int spent) {
-        return controls(ai, MASS) || isMassWaiting(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - spent >= costOfMass(ai);
+        return controls(ai, MASS) || isCommanderWaiting(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - spent >= costOfCommander(ai);
     }
 
     private static Advice judgeHaste(final Player ai, final SpellAbility sa) {
@@ -215,7 +214,7 @@ final class ElementalsBehavior extends DeckBehavior {
         if (!sa.isSpell()) {
             return 0;
         }
-        final boolean ready = isMassWaiting(ai) && bestReady(ai) != null;
+        final boolean ready = isCommanderWaiting(ai) && bestReady(ai) != null;
         if (name.equals(MASS)) {
             return ready ? 90 : -2;
         }
@@ -223,8 +222,7 @@ final class ElementalsBehavior extends DeckBehavior {
             return -1;
         }
         if (TableSpellBehavior.isManaRockNow(ai, sa)) {
-            final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
-            return ready && mana >= costOfMass(ai) && mana - cost(sa) + (name.equals("Sol Ring") ? 2 : 1) < costOfMass(ai) ? 85 : 0;
+            return ready && rockDelaysCommander(ai, sa) ? 85 : 0;
         }
         if (RAMP.contains(name)) {
             return 75;
@@ -233,7 +231,7 @@ final class ElementalsBehavior extends DeckBehavior {
             return 65;
         }
         // rule 1: the best target first
-        return isMassWaiting(ai) && !hasTarget(ai) && isTargetToCast(ai, sa) ? 40 + Math.min(20, gain(ai, sa.getHostCard()) / ENTER_WEIGHT) : 0;
+        return isCommanderWaiting(ai) && !hasTarget(ai) && isTargetToCast(ai, sa) ? 40 + Math.min(20, gain(ai, sa.getHostCard()) / ENTER_WEIGHT) : 0;
     }
 
     /** Rule 5. */
@@ -282,8 +280,9 @@ final class ElementalsBehavior extends DeckBehavior {
     }
 
     @Override
-    protected boolean insistsOnAttacking(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
-        return attacker.hasKeyword(Keyword.MYRIAD) && Boolean.TRUE.equals(attacks(ai, attacker, defender, combat));
+    protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
+        return attacker.hasKeyword(Keyword.MYRIAD)
+                && ai.getOpponents().stream().anyMatch(o -> Boolean.TRUE.equals(attacks(ai, attacker, o, combat)));
     }
 
     private static boolean leavesUsDead(final Player ai, final Card attacker, final Combat combat) {
@@ -400,18 +399,5 @@ final class ElementalsBehavior extends DeckBehavior {
 
     private static boolean isMain2(final Player ai) {
         return isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2);
-    }
-
-    /** Not by {@link Player#getCommanders}: after its first cast that still has the card as it was on the stack. */
-    private static boolean isMassWaiting(final Player ai) {
-        return ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand)).anyMatch(c -> c.isCommander() && c.getOwner().equals(ai));
-    }
-
-    private static int costOfMass(final Player ai) {
-        return MASS_COST + ai.getCommanders().stream().mapToInt(c -> 2 * ai.getCommanderCast(c)).sum();
-    }
-
-    private static int cost(final SpellAbility sa) {
-        return sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
     }
 }

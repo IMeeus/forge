@@ -1,5 +1,7 @@
 package forge.ai;
 
+import java.util.Set;
+
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -79,6 +81,93 @@ public class CardBehaviorTest extends AITest {
         Assert.assertEquals(judge("Living Death"), Advice.HOLD);
         lobby().setDeckBehavior(new DeckBehavior() { });
         Assert.assertEquals(judge("Living Death"), Advice.PLAY, "a deck without an opinion");
+    }
+
+    private SpellAbility ability(final Card c, final java.util.function.Predicate<SpellAbility> which) {
+        final SpellAbility sa = c.getSpellAbilities().stream().filter(s -> s.isActivatedAbility() && !s.isManaAbility() && which.test(s)).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    @Test
+    public void celesDiscardsWhatWeCannotUse() {
+        addCards("Mountain", 6, ai);
+        final Card celes = creature("Celes, Rune Knight", ai);
+        final SpellAbility sa = celes.getTriggers().get(0).ensureAbility();
+        sa.setActivatingPlayer(ai);
+        final Card land = addCardToZone("Swamp", ai, ZoneType.Hand);
+        final Card rise = addCardToZone("Rise of the Dark Realms", ai, ZoneType.Hand);
+        addCardToZone("Mortify", ai, ZoneType.Hand);
+        final forge.game.card.CardCollection hand = new forge.game.card.CardCollection(ai.getCardsIn(ZoneType.Hand));
+        Assert.assertEquals(new java.util.HashSet<>(((PlayerControllerAi) ai.getController()).getAi().getCardsToDiscard(0, 3, hand, sa)), Set.of(land, rise));
+        lobby().setCardBehavior(null);
+        Assert.assertTrue(((PlayerControllerAi) ai.getController()).getAi().getCardsToDiscard(0, 3, hand, sa).isEmpty(), "Forge keeps everything");
+    }
+
+    @Test
+    public void priestOnlyForAStrongCreature() {
+        final Card priest = creature("Priest of Fell Rites", ai);
+        final SpellAbility sa = ability(priest, s -> true);
+        inGraveyard(ai, "Hill Giant");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        final Card dragon = addCardToZone("Shivan Dragon", ai, ZoneType.Graveyard);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), dragon);
+        ai.setLife(7, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "it costs 3 life");
+    }
+
+    @Test
+    public void stitchTogetherWaitsForThreshold() {
+        inGraveyard(ai, "Shivan Dragon", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp");
+        Assert.assertEquals(judge("Stitch Together"), Advice.HOLD);
+        inGraveyard(ai, "Swamp");
+        Assert.assertEquals(judge("Stitch Together"), Advice.PLAY);
+    }
+
+    @Test
+    public void phoenixDownForADecentCreature() {
+        addCards("Plains", 2, ai);
+        final SpellAbility sa = ability(addCard("Phoenix Down", ai), s -> true);
+        inGraveyard(ai, "Memnite", "Shivan Dragon");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        final Card celes = addCardToZone("Celes, Rune Knight", ai, ZoneType.Graveyard);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getTargetCard(), celes);
+    }
+
+    @Test
+    public void coinOfFateNeedsTwoStrongCreatures() {
+        final SpellAbility sa = ability(addCard("Coin of Fate", ai), s -> true);
+        inGraveyard(ai, "Shivan Dragon", "Memnite");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        inGraveyard(ai, "Avenger of Zendikar");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertTrue(CardBehavior.exile(ai, sa, 2).stream().noneMatch(c -> c.getName().equals("Memnite")));
+    }
+
+    @Test
+    public void angerStaysInTheGraveyard() {
+        final Card anger = addCardToZone("Anger", ai, ZoneType.Graveyard);
+        Assert.assertEquals(CardBehavior.valueOnArrival(anger), 0);
+        Assert.assertTrue(CardBehavior.valueOnArrival(addCardToZone("Anger", ai, ZoneType.Hand)) > 0);
+    }
+
+    @Test
+    public void theTriadNeedsAFullGraveyard() {
+        final Card triad = addCardToZone("The Warring Triad", ai, ZoneType.Graveyard);
+        Assert.assertFalse(CardBehavior.isStrong(triad));
+        inGraveyard(ai, "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp");
+        Assert.assertTrue(CardBehavior.isStrong(triad));
+    }
+
+    @Test
+    public void rocksAreKeptUntilThereIsEnoughMana() {
+        addCards("Swamp", 6, ai);
+        final SpellAbility sphere = ability(addCard("Commander's Sphere", ai), s -> true);
+        Assert.assertEquals(CardBehavior.judge(ai, sphere), Advice.HOLD);
+        addCard("Swamp", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sphere), Advice.NONE);
     }
 
     @Test

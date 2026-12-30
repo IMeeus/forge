@@ -1193,6 +1193,9 @@ public class AiController {
             return AiPlayDecision.AnotherTime;
         default:
         }
+        if (TableSpellBehavior.waitsForMain(player, sa)) {
+            return AiPlayDecision.AnotherTime;
+        }
         if (TableSpellBehavior.isManaRockNow(player, sa)) {
             return AiPlayDecision.WillPlay;
         }
@@ -1426,6 +1429,12 @@ public class AiController {
     }
 
     public CardCollection getCardsToDiscard(final int min, final int max, final CardCollection validCards, final SpellAbility sa) {
+        if (min < 1 && sa != null && sa.hasParam("AnyNumber")) {
+            final CardCollection any = CardBehavior.discardAnyNumber(player, validCards, sa);
+            if (any != null) {
+                return any;
+            }
+        }
         if (validCards.size() > min) {
             final Card wanted = min < 1 ? null : DeckBehavior.ask(player, behavior -> behavior.discard(player, validCards, sa), null);
             if (wanted != null) {
@@ -2319,7 +2328,7 @@ public class AiController {
 
         CardCollection inHand = CardLists.filter(player.getCardsIn(ZoneType.Hand), CardPredicates.NON_LANDS);
         // the land may be what a commander is waiting for
-        inHand.addAll(CardLists.filter(player.getCommanders(), c -> c.isInZone(ZoneType.Command)));
+        inHand.addAll(CardLists.filter(player.getCardsIn(ZoneType.Command), Card::isCommander));
         CardCollectionView otb = player.getCardsIn(ZoneType.Battlefield);
 
         if (getBoolProperty(AiProps.HOLD_LAND_DROP_ONLY_IF_HAVE_OTHER_PERMS) && !otb.anyMatch(CardPredicates.NON_LANDS)) {
@@ -3786,7 +3795,15 @@ public class AiController {
     public boolean doTrigger(SpellAbility sa, boolean mandatory) {
         if (sa instanceof WrappedAbility)
             return doTrigger(((WrappedAbility) sa).getWrappedAbility(), mandatory);
+        // Forge rehearses its choice first: with that target still set, it could not be chosen again
+        final TargetChoices rehearsed = sa.usesTargeting() ? sa.getTargets() : null;
+        if (rehearsed != null) {
+            sa.resetTargets();
+        }
         final DeckBehavior.Advice aimed = CardBehavior.aimTrigger(player, sa);
+        if (rehearsed != null && aimed != DeckBehavior.Advice.PLAY) {
+            sa.setTargets(rehearsed);
+        }
         if (aimed == DeckBehavior.Advice.PLAY || aimed == DeckBehavior.Advice.HOLD && !mandatory)
             return aimed == DeckBehavior.Advice.PLAY;
         if (sa.getApi() != null)

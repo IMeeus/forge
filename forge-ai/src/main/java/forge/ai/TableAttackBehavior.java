@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
@@ -12,6 +13,8 @@ import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
+import forge.game.replacement.ReplacementEffect;
+import forge.game.zone.ZoneType;
 
 /** How the AI attacks under the {@link TableBehavior}; {@link AiAttackController} asks here. */
 final class TableAttackBehavior {
@@ -94,9 +97,30 @@ final class TableAttackBehavior {
         return !diesNextTurn(ai, survivors, tapped) || diesNextTurn(ai, ai.getOpponents(), null);
     }
 
+    /**
+     * Asks about a later turn without the effects that end with this one, such as "prevent all damage that would be dealt
+     * to you this turn". Forge's prediction counts those, and then sees no danger at all.
+     */
+    private static <T> T afterThisTurn(final Player ai, final Supplier<T> question) {
+        final List<ReplacementEffect> passing = new ArrayList<>();
+        if (ai.getGame().getPhaseHandler().isPlayerTurn(ai)) {
+            for (final Card c : ai.getGame().getCardsIn(ZoneType.Command)) {
+                if (c.getEffectSourceAbility() != null && !c.getEffectSourceAbility().hasParam("Duration")) {
+                    c.getReplacementEffects().stream().filter(r -> !r.isSuppressed()).forEach(passing::add);
+                }
+            }
+        }
+        passing.forEach(r -> r.setSuppressed(true));
+        try {
+            return question.get();
+        } finally {
+            passing.forEach(r -> r.setSuppressed(false));
+        }
+    }
+
     /** The life the hardest attack by one opponent would cost before our next turn, when these creatures can't block; all of it when we die. */
     static int lifeLostNextTurn(final Player ai, final CardCollection cantBlock) {
-        final int left = ComputerUtil.predictNextCombatsRemainingLife(ai, true, true, 0, cantBlock, ai.getOpponents());
+        final int left = afterThisTurn(ai, () -> ComputerUtil.predictNextCombatsRemainingLife(ai, true, true, 0, cantBlock, ai.getOpponents()));
         return left == Integer.MIN_VALUE ? ai.getLife() : Math.max(0, ai.getLife() - left);
     }
 
@@ -105,6 +129,11 @@ final class TableAttackBehavior {
      * third of our life, and less with this creature at home.
      */
     static boolean isNeededAtHome(final Player ai, final Card c, final Combat combat) {
+        return isNeededAtHome(ai, c, combat, 3);
+    }
+
+    /** The same with another share of our life: 2 for a half. */
+    static boolean isNeededAtHome(final Player ai, final Card c, final Combat combat, final int share) {
         if (c.hasKeyword(Keyword.VIGILANCE)) {
             return false;
         }
@@ -115,11 +144,11 @@ final class TableAttackBehavior {
         final CardCollection awayToo = new CardCollection(away);
         awayToo.add(c);
         final int lost = lifeLostNextTurn(ai, awayToo);
-        return 3 * lost > ai.getLife() && lifeLostNextTurn(ai, away) < lost;
+        return share * lost > ai.getLife() && lifeLostNextTurn(ai, away) < lost;
     }
 
     /** Whether any of these players could kill the AI on their own; they are not expected to work together. */
     static boolean diesNextTurn(final Player ai, final List<Player> attackers, final CardCollection cantBlock) {
-        return ComputerUtil.predictNextCombatsRemainingLife(ai, true, false, 0, cantBlock, attackers) == Integer.MIN_VALUE;
+        return afterThisTurn(ai, () -> ComputerUtil.predictNextCombatsRemainingLife(ai, true, false, 0, cantBlock, attackers)) == Integer.MIN_VALUE;
     }
 }

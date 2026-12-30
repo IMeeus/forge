@@ -290,7 +290,7 @@ final class CloudBehavior extends DeckBehavior {
     }
 
     private static boolean isCloudWaiting(final Player ai) {
-        return ai.getCommanders().stream().anyMatch(c -> c.isInZone(ZoneType.Command));
+        return ai.getCardsIn(ZoneType.Command).anyMatch(Card::isCommander);
     }
 
     private static int costOfCloud(final Player ai) {
@@ -383,10 +383,6 @@ final class CloudBehavior extends DeckBehavior {
 
     private static int equipCost(final Card gear) {
         return gear.getSpellAbilities().stream().filter(SpellAbility::isEquip).mapToInt(CloudBehavior::cost).min().orElse(99);
-    }
-
-    private static int cost(final SpellAbility sa) {
-        return sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
     }
 
     /** Rules 5.4, 7 and 39: another creature that can attack this turn and wears nothing yet; Cloud when there is none. */

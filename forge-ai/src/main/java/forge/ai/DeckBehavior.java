@@ -104,14 +104,14 @@ public abstract class DeckBehavior {
         return null;
     }
 
-    /** Whether this attacker goes even if Forge would rather keep it as a blocker. */
-    protected boolean insistsOnAttacking(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
-        return false;
-    }
-
     /** Whether to do something optional while an ability resolves; null: no opinion. */
     protected Boolean confirm(final Player ai, final SpellAbility sa) {
         return null;
+    }
+
+    /** Whether a creature may attack though Forge wants to keep it as a blocker; then attacks() decides. */
+    protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
+        return false;
     }
 
     /** Whether a creature takes part in an attack that knocks this player out; null: no opinion. */
@@ -150,6 +150,40 @@ public abstract class DeckBehavior {
     protected static boolean isOwnMain(final Player ai) {
         final PhaseHandler ph = ai.getGame().getPhaseHandler();
         return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty();
+    }
+
+    static int cost(final SpellAbility sa) {
+        return sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
+    }
+
+    /** Our commander can be cast from the command zone or our hand. */
+    protected static boolean isCommanderWaiting(final Player ai) {
+        // not getCommanders(): those cards don't know where they went after their first move
+        return ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand)).anyMatch(Card::isCommander);
+    }
+
+    /** What our commander costs now, with the extra cost for having been cast before. */
+    protected static int costOfCommander(final Player ai) {
+        return ai.getCommanders().stream().mapToInt(c -> c.getCMC() + 2 * ai.getCommanderCast(c)).sum();
+    }
+
+    /** This rock would leave too little mana for the commander, who can be cast without it. */
+    protected static boolean rockDelaysCommander(final Player ai, final SpellAbility sa) {
+        if (!TableSpellBehavior.isManaRockNow(ai, sa) || !isCommanderWaiting(ai)) {
+            return false;
+        }
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return mana >= costOfCommander(ai) && mana - cost(sa) + manaAtOnce(sa.getHostCard()) < costOfCommander(ai);
+    }
+
+    /** What a rock gives back this turn. */
+    protected static int manaAtOnce(final Card rock) {
+        return switch (rock.getName()) {
+        case "Sol Ring", "Relic of Sauron" -> 2;
+        case "Basalt Monolith" -> 3;
+        case "Worn Powerstone", "Everflowing Chalice" -> 0;
+        default -> 1;
+        };
     }
 
     protected static int worth(final Collection<Card> cards) {
