@@ -4254,6 +4254,10 @@ public class AiController {
     }
 
     public boolean chooseEvenOdd(SpellAbility sa) {
+        final Boolean decided = CardBehavior.isOdd(player, sa);
+        if (decided != null) {
+            return decided;
+        }
         String aiLogic = sa.getParamOrDefault("AILogic", "");
 
         if (aiLogic.equals("AlwaysEven")) {

@@ -3,6 +3,7 @@ package forge.ai;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 
 import forge.ai.DeckBehavior.Advice;
 import forge.card.CardType;
+import forge.card.MagicColor;
 import forge.card.mana.ManaCostShard;
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
@@ -19,6 +21,7 @@ import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
+import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.CostExile;
@@ -114,6 +117,22 @@ import forge.util.AITimeoutTracker;
  * Diluvian Primordial, Sepulchral Primordial: after combat also when the graveyards have nothing for them.
  * Dream Harvest: before combat when there is mana, so that what it finds can still attack or help.
  * Chainer, Nightmare Adept: use his ability before combat, for the best creature that we can cast from our graveyard.
+ * Thanos, the Mad Titan: he destroys the odd or the even creatures, whichever is better for us, when that takes at least two from the
+ *     opponents, worth twice what we lose: in our main phase or at the end of the turn before ours. In a combat when it saves us.
+ * Kang the Conqueror: take the extra turn as soon as there is mana.
+ * Nick Fury, Agent of S.H.I.E.L.D.: use his ability in our main phase as soon as there is mana.
+ * Black Panther, Wakandan King: at the end of the turn before ours, move the counters from a land to our hardest hitter for a card.
+ * Tony Stark: look for an artifact at the end of the turn before ours.
+ * Sensational Spider-Man: remove the stun counters again, for cards.
+ * Austere Command: the two modes that hurt the opponents most compared with us, when the creatures lost are a good trade (as the table
+ *     behavior board-wipes). Never without paying, because Forge then takes any two modes.
+ * Cosmic Cube: when we have no creature to attack with, a creature from our hand goes first.
+ * Hour of Revelation: as the table behavior board-wipes, or when the opponents lose at least four permanents, worth twice ours.
+ * Thor, God of Thunder, Carnage, Crimson Chaos: after combat also when the graveyard has nothing for them.
+ * True Conviction: with at least two creatures.
+ * Wondrous Revival: for at least two Heroes, the best three.
+ * Stargaze: after combat, for 3 or more, as long as we keep 10 life.
+ * The Thriving lands: they get the color that we lack most.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -177,6 +196,14 @@ public final class CardBehavior {
     private static final int MONSTROSITY_ABILITY = 5;
     private static final String DECREE = "Decree of Pain";
     private static final String WIGHT = "Wight of the Reliquary";
+
+    static final String THANOS = "Thanos, the Mad Titan";
+    static final String AUSTERE = "Austere Command";
+    private static final int SAVES_US = 100000;
+    private static final int MANY_PERMANENTS = 4;
+    private static final int HEROES_TO_REVIVE = 3;
+    private static final double NEED_OF_COMMANDER = 3;
+    private static final double NEED_IN_LIBRARY = 0.05;
 
     private int failures;
 
@@ -286,7 +313,14 @@ public final class CardBehavior {
         case JOINS_UP -> DeckBehavior.isOwnMain(ai) && !strongOnes(ai).isEmpty() ? Advice.PLAY : Advice.HOLD;
         case "Borne Upon a Wind" -> isEndBeforeOurs(ai) || isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case "Grishnákh, Brash Instigator" -> !isMain(ai, PhaseType.MAIN1) ? Advice.NONE : grishnakhTakes(ai) ? Advice.PLAY : Advice.HOLD;
-        case "Diluvian Primordial", "Sepulchral Primordial" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.NONE;
+        case "Diluvian Primordial", "Sepulchral Primordial", "Thor, God of Thunder", "Carnage, Crimson Chaos" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.NONE;
+        case "Cosmic Cube" -> ai.getCreaturesInPlay().isEmpty() && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature()
+                && c.getCMC() <= ComputerUtilMana.getAvailableManaEstimate(ai)) ? Advice.HOLD : Advice.NONE;
+        case AUSTERE -> judgeAustere(ai, sa, true);
+        case "Hour of Revelation" -> judgeHour(ai);
+        case "True Conviction" -> ai.getCreaturesInPlay().size() < 2 ? Advice.HOLD : isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
+        case "Wondrous Revival" -> judgeRevival(ai, sa);
+        case "Stargaze" -> judgeStargaze(ai, sa);
         case "Dream Harvest" -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         case MONSTROSITY -> isMain(ai, PhaseType.MAIN1) && monstrosityHelps(ai) && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) >= MONSTROSITY_ABILITY
                 ? Advice.PLAY : Advice.NONE;
@@ -601,6 +635,10 @@ public final class CardBehavior {
             yield DeckBehavior.playOn(sa, ai.getLife() < LIFE_FOR_PRIEST ? null : best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget));
         }
         case "Phoenix Down" -> judgePhoenixDown(ai, sa);
+        case THANOS -> sa.isPowerUp() ? judgeThanos(ai, host) : Advice.NONE;
+        case "Kang the Conqueror", "Nick Fury, Agent of S.H.I.E.L.D." -> !sa.isPowerUp() ? Advice.NONE : DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Black Panther, Wakandan King" -> judgePanther(ai, sa);
+        case "Tony Stark" -> sa.getApi() != ApiType.Dig ? Advice.NONE : isEndBeforeOurs(ai) ? Advice.PLAY : Advice.HOLD;
         case DECREE -> sa.isCycling() ? cycleDecree(ai) : Advice.NONE;
         case MONSTROSITY -> !sa.isCycling() || ai.getLandsInPlay().size() < ENOUGH_LANDS && !ai.getCardsIn(ZoneType.Hand).anyMatch(Card::isLand)
                 ? Advice.NONE : Advice.HOLD;
@@ -617,6 +655,179 @@ public final class CardBehavior {
                 || ComputerUtil.predictThreatenedObjects(ai, sa).contains(host) ? Advice.NONE : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeThanos(final Player ai, final Card thanos) {
+        if (!ai.getGame().getStack().isEmpty()) {
+            return Advice.HOLD;
+        }
+        final Boolean odd = betterHalf(ai, thanos);
+        if (odd == null) {
+            return Advice.HOLD;
+        }
+        return DeckBehavior.isOwnMain(ai) || isEndBeforeOurs(ai)
+                || ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_ATTACKERS) && TableSpellBehavior.savesUs(ai, half(ai, thanos, odd)) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    /** The creatures with an odd or even mana value that Thanos destroys. */
+    private static List<Card> half(final Player ai, final Card thanos, final boolean odd) {
+        return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && !c.equals(thanos) && (c.getCMC() % 2 == 1) == odd
+                && !c.hasKeyword(Keyword.INDESTRUCTIBLE) && c.getCounters(CounterEnumType.SHIELD) == 0);
+    }
+
+    /** Whether Thanos does best to destroy the odd ones; null when neither half is worth it. */
+    static Boolean betterHalf(final Player ai, final Card thanos) {
+        Boolean best = null;
+        int most = Integer.MIN_VALUE;
+        for (final boolean odd : new boolean[] { true, false }) {
+            final List<Card> lost = half(ai, thanos, odd);
+            final int theirs = DeckBehavior.worth(CardLists.filter(lost, c -> c.getController().isOpponentOf(ai)));
+            final int ours = DeckBehavior.worth(lost) - theirs;
+            final boolean saves = TableSpellBehavior.savesUs(ai, lost);
+            if (!saves && (CardLists.count(lost, c -> c.getController().isOpponentOf(ai)) < 2 || theirs < 2 * ours)) {
+                continue;
+            }
+            final int gain = theirs - ours + (saves ? SAVES_US : 0);
+            if (gain > most) {
+                most = gain;
+                best = odd;
+            }
+        }
+        return best;
+    }
+
+    /** What to answer when a card asks for odd or even: true for odd, null for no opinion. */
+    static Boolean isOdd(final Player ai, final SpellAbility sa) {
+        return guarded(ai, () -> sa.getHostCard().getName().equals(THANOS) ? betterHalf(ai, sa.getHostCard()) : null, null);
+    }
+
+    private static Advice judgePanther(final Player ai, final SpellAbility sa) {
+        final SpellAbility move = sa.getSubAbility();
+        if (!isEndBeforeOurs(ai) || move == null) {
+            return Advice.HOLD;
+        }
+        final Card land = ai.getLandsInPlay().stream().filter(l -> l.getCounters(CounterEnumType.P1P1) > 0 && sa.canTarget(l))
+                .max(Comparator.<Card>comparingInt(l -> l.getCounters(CounterEnumType.P1P1)).thenComparingInt(l -> -l.getId())).orElse(null);
+        final Card hitter = DeckBehavior.hardestHitter(CardLists.filter(ai.getCreaturesInPlay(), move::canTarget));
+        if (land == null || hitter == null) {
+            return Advice.HOLD;
+        }
+        move.resetTargets();
+        move.getTargets().add(hitter);
+        return DeckBehavior.playOn(sa, land);
+    }
+
+    static Advice judgeAustere(final Player ai, final SpellAbility sa, final boolean artifacts) {
+        if (!DeckBehavior.isOwnMain(ai)) {
+            return Advice.HOLD;
+        }
+        final List<AbilitySub> modes = CharmEffect.makePossibleOptions(sa);
+        modes.removeIf(m -> !artifacts && m.getParamOrDefault("ValidCards", "").equals("Artifact"));
+        List<AbilitySub> best = null;
+        int most = 0;
+        for (int i = 0; i < modes.size(); i++) {
+            for (int j = i + 1; j < modes.size(); j++) {
+                final Set<Card> lost = new LinkedHashSet<>(destroyedBy(ai, sa, modes.get(i)));
+                lost.addAll(destroyedBy(ai, sa, modes.get(j)));
+                final List<Card> creatures = CardLists.filter(lost, Card::isCreature);
+                if (!TableSpellBehavior.isGoodTrade(ai, creatures) && !TableSpellBehavior.savesUs(ai, creatures)) {
+                    continue;
+                }
+                final int gain = value(CardLists.filter(lost, c -> c.getController().isOpponentOf(ai)))
+                        - value(CardLists.filter(lost, c -> c.getController().equals(ai)));
+                if (best == null || gain > most) {
+                    best = new ArrayList<>(List.of(modes.get(i), modes.get(j)));
+                    most = gain;
+                }
+            }
+        }
+        if (best == null) {
+            return Advice.HOLD;
+        }
+        sa.setSubAbility(null);
+        sa.setChosenList(best);
+        CharmEffect.chainAbilities(sa, best);
+        return Advice.PLAY;
+    }
+
+    private static List<Card> destroyedBy(final Player ai, final SpellAbility sa, final AbilitySub mode) {
+        return CardLists.filter(CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), mode.getParam("ValidCards"), ai,
+                sa.getHostCard(), mode), c -> !c.hasKeyword(Keyword.INDESTRUCTIBLE));
+    }
+
+    static int value(final Collection<Card> cards) {
+        return cards.stream().mapToInt(c -> c.isCreature() ? ComputerUtilCard.evaluateCreature(c) : 50 + 30 * c.getCMC()).sum();
+    }
+
+    private static Advice judgeHour(final Player ai) {
+        final List<Card> lost = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> !c.isLand() && !c.hasKeyword(Keyword.INDESTRUCTIBLE));
+        final List<Card> creatures = CardLists.filter(lost, Card::isCreature);
+        final List<Card> theirs = CardLists.filter(lost, c -> c.getController().isOpponentOf(ai));
+        final boolean worthIt = 2 * (value(lost) - value(theirs)) <= value(theirs);
+        return DeckBehavior.isOwnMain(ai) && (worthIt && (theirs.size() >= MANY_PERMANENTS || TableSpellBehavior.isGoodTrade(ai, creatures))
+                || TableSpellBehavior.savesUs(ai, creatures)) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    private static Advice judgeRevival(final Player ai, final SpellAbility sa) {
+        final List<Card> heroes = ai.getCardsIn(ZoneType.Graveyard).stream().filter(c -> sa.canTarget(c)
+                && !(c.getType().isLegendary() && ai.getCardsIn(ZoneType.Battlefield).anyMatch(b -> b.getName().equals(c.getName()))))
+                .sorted(BEST.reversed()).limit(HEROES_TO_REVIVE).collect(Collectors.toList());
+        if (!DeckBehavior.isOwnMain(ai) || heroes.size() < 2) {
+            return Advice.HOLD;
+        }
+        sa.resetTargets();
+        heroes.forEach(sa.getTargets()::add);
+        return Advice.PLAY;
+    }
+
+    private static Advice judgeStargaze(final Player ai, final SpellAbility sa) {
+        final int x = Math.min(ComputerUtilCost.setMaxXValue(sa, ai, false), Math.min(ai.getLife() - LIFE_TO_KEEP, (ai.getCardsIn(ZoneType.Library).size() - LIBRARY_TO_KEEP) / 2));
+        if (!isMain(ai, PhaseType.MAIN2) || x < SMALLEST_ARMY) {
+            return Advice.HOLD;
+        }
+        sa.setXManaCostPaid(x);
+        return Advice.PLAY;
+    }
+
+    /** For "choose a color"; null: no opinion. */
+    static String color(final Player ai, final SpellAbility sa, final Collection<String> options) {
+        return guarded(ai, () -> sa.getHostCard().getName().startsWith("Thriving ") && sa.getHostCard().isLand() ? colorWeLack(ai, options, List.of(sa.getHostCard())) : null, null);
+    }
+
+    /**
+     * Of these colors (such as "white") the one that our commander, hand and library ask for most and that we can make least; null when
+     * nobody asks. The other cards are lands on their way to us.
+     */
+    static String colorWeLack(final Player ai, final Collection<String> options, final Collection<Card> coming) {
+        final Set<Card> sources = new LinkedHashSet<>(ai.getCardsIn(ZoneType.Battlefield));
+        ai.getCardsIn(ZoneType.Hand).stream().filter(Card::isLand).forEach(sources::add);
+        sources.addAll(coming);
+        String best = null;
+        double most = 0;
+        for (final String color : options) {
+            final byte mask = MagicColor.fromName(color);
+            final String letter = MagicColor.toShortString(mask);
+            double need = 0;
+            for (final Card c : ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand, ZoneType.Library))) {
+                final int asked = asksFor(c, mask);
+                need += asked * (c.isInZone(ZoneType.Library) ? NEED_IN_LIBRARY : c.isCommander() ? NEED_OF_COMMANDER : 1);
+            }
+            final int have = CardLists.count(sources, c -> c.getManaAbilities().stream().anyMatch(m -> m.canProduce(letter)));
+            final double score = need / ((1 + have) * (1 + have));
+            if (score > most) {
+                most = score;
+                best = color;
+            }
+        }
+        return best;
+    }
+
+    private static int asksFor(final Card c, final byte color) {
+        int asked = 0;
+        for (final ManaCostShard shard : c.getManaCost()) {
+            asked += (shard.getColorMask() & color) != 0 ? 1 : 0;
+        }
+        return asked;
     }
 
     private static boolean isEndBeforeOurs(final Player ai) {
@@ -837,6 +1048,9 @@ public final class CardBehavior {
         if (c.getName().equals(LIVING_DEATH)) {
             return livingDeathIsGood(ai);
         }
+        if (c.getName().equals(AUSTERE)) {
+            return false;
+        }
         for (SpellAbility part = c.getFirstSpellAbility(); part != null; part = part.getSubAbility()) {
             if (WIPES.contains(part.getApi())) {
                 return DeckBehavior.worth(DeckBehavior.opposingCreatures(ai)) > 2 * DeckBehavior.worth(ai.getCreaturesInPlay());
@@ -846,6 +1060,9 @@ public final class CardBehavior {
     }
 
     private static GameEntity chooseCard(final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
+            return options.stream().findFirst().orElse(null);
+        }
         return !sa.getHostCard().getName().equals(EXTRACT) ? null : options.stream().filter(Card.class::isInstance).map(Card.class::cast)
                 .max(BEST).orElse(null);
     }

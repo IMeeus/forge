@@ -37,9 +37,17 @@ public abstract class DeckBehavior {
     }
 
     /** All decks that have a behavior. */
-    private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.of("cloud", CloudBehavior::new,
-            "elementals", ElementalsBehavior::new, "dina", DinaBehavior::new, "nelly-borca", NellyBehavior::new, "ozai", OzaiBehavior::new, "sauron", SauronBehavior::new,
-            "sauron-dark-lord", SauronDarkLordBehavior::new, "terra", TerraBehavior::new, "teval", TevalBehavior::new);
+    private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.ofEntries(
+            Map.entry("cloud", CloudBehavior::new),
+            Map.entry("dina", DinaBehavior::new),
+            Map.entry("elementals", ElementalsBehavior::new),
+            Map.entry("nelly-borca", NellyBehavior::new),
+            Map.entry("ozai", OzaiBehavior::new),
+            Map.entry("sauron", SauronBehavior::new),
+            Map.entry("sauron-dark-lord", SauronDarkLordBehavior::new),
+            Map.entry("terra", TerraBehavior::new),
+            Map.entry("teval", TevalBehavior::new),
+            Map.entry("thanos", ThanosBehavior::new));
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;

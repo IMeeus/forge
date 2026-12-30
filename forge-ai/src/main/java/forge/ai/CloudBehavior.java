@@ -10,7 +10,6 @@ import java.util.function.Predicate;
 import forge.game.GameObject;
 import forge.game.ability.AbilityKey;
 import forge.game.ability.ApiType;
-import forge.game.ability.effects.CharmEffect;
 import forge.game.GameEntity;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
@@ -21,7 +20,6 @@ import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
-import forge.game.spellability.AbilitySub;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
@@ -193,7 +191,7 @@ final class CloudBehavior extends DeckBehavior {
             case "Zack Fair" -> sa.isSpell() ? Advice.NONE : saveCloud(ai, sa);
             case HOLY -> judgeHoly(ai, sa);
             case CONCEALMENT -> judgeConcealment(ai, sa);
-            case "Austere Command" -> judgeAustere(ai, sa);
+            case "Austere Command" -> CardBehavior.judgeAustere(ai, sa, false);
             case "Cloud's Limit Break" -> judgeLimitBreak(ai);
             case "Dispatch" -> judgeDispatch(ai, sa);
             case "Chaos Warp" -> judgeWarp(ai);
@@ -595,49 +593,6 @@ final class CloudBehavior extends DeckBehavior {
 
     // Wipes and removal
 
-    /** Rule 30. */
-    private static Advice judgeAustere(final Player ai, final SpellAbility sa) {
-        if (!isOwnMain(ai)) {
-            return Advice.HOLD;
-        }
-        final List<AbilitySub> modes = CharmEffect.makePossibleOptions(sa);
-        modes.removeIf(m -> m.getParamOrDefault("ValidCards", "").equals("Artifact"));
-        List<AbilitySub> best = null;
-        int most = 0;
-        for (int i = 0; i < modes.size(); i++) {
-            for (int j = i + 1; j < modes.size(); j++) {
-                final List<Card> lost = new ArrayList<>(destroyedBy(ai, sa, modes.get(i)));
-                lost.addAll(destroyedBy(ai, sa, modes.get(j)));
-                final List<Card> creatures = CardLists.filter(lost, Card::isCreature);
-                if (!TableSpellBehavior.isGoodTrade(ai, creatures) && !TableSpellBehavior.savesUs(ai, creatures)) {
-                    continue;
-                }
-                final int gain = value(CardLists.filter(lost, c -> c.getController().isOpponentOf(ai)))
-                        - value(CardLists.filter(lost, c -> c.getController().equals(ai)));
-                if (best == null || gain > most) {
-                    best = new ArrayList<>(List.of(modes.get(i), modes.get(j)));
-                    most = gain;
-                }
-            }
-        }
-        if (best == null) {
-            return Advice.HOLD;
-        }
-        sa.setSubAbility(null);
-        sa.setChosenList(best);
-        CharmEffect.chainAbilities(sa, best);
-        return Advice.PLAY;
-    }
-
-    private static List<Card> destroyedBy(final Player ai, final SpellAbility sa, final AbilitySub mode) {
-        return CardLists.filter(CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), mode.getParam("ValidCards"), ai,
-                sa.getHostCard(), mode), c -> !c.hasKeyword(Keyword.INDESTRUCTIBLE));
-    }
-
-    private static int value(final Collection<Card> cards) {
-        return cards.stream().mapToInt(c -> c.isCreature() ? ComputerUtilCard.evaluateCreature(c) : 50 + 30 * c.getCMC()).sum();
-    }
-
     /** Rule 32; Forge chooses the mode. */
     private static Advice judgeLimitBreak(final Player ai) {
         final List<Card> tapped = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield),
@@ -680,7 +635,7 @@ final class CloudBehavior extends DeckBehavior {
             final SpellAbility s = part;
             s.resetTargets();
             final Card target = ai.getOpponents().getCardsIn(ZoneType.Battlefield).stream().filter(c -> s.canTarget(c) && !chosen.contains(c))
-                    .max(Comparator.<Card, Boolean>comparing(c -> TableSpellBehavior.matters(ai, c)).thenComparingInt(c -> value(List.of(c)))
+                    .max(Comparator.<Card, Boolean>comparing(c -> TableSpellBehavior.matters(ai, c)).thenComparingInt(c -> CardBehavior.value(List.of(c)))
                             .thenComparingInt(c -> -c.getId())).orElse(null);
             if (target == null) {
                 return Advice.HOLD;

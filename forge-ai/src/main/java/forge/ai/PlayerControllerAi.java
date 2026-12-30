@@ -1383,6 +1383,10 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public ColorSet chooseColors(String message, SpellAbility sa, int min, int max, ColorSet options) {
+        final String decided = max != 1 ? null : CardBehavior.color(player, sa, options.stream().map(MagicColor.Color::getName).collect(Collectors.toList()));
+        if (decided != null) {
+            return ColorSet.fromNames(decided);
+        }
         return ColorSet.fromNames(ComputerUtilCard.chooseColor(sa, min, max, options.stream().map(MagicColor.Color::getName).collect(Collectors.toList())));
     }
 
