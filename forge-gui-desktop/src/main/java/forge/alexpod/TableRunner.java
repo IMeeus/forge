@@ -130,6 +130,7 @@ public final class TableRunner {
     private static void report(final Path runDir) throws IOException {
         System.out.println(Files.readString(runDir.resolve("settings.txt")));
         System.out.println(TableReport.of(readResults(runDir.resolve("results.tsv"))));
+        System.out.print(SlowDecisions.report(SlowDecisions.read(runDir)));
     }
 
     private void run() throws Exception {
@@ -215,6 +216,7 @@ public final class TableRunner {
         try {
             final TableResult r = worker.play(schedule.game(number), file);
             System.out.println(r.toLine());
+            System.out.print(SlowDecisions.report(SlowDecisions.read(runDir).stream().filter(s -> s.game() == number).toList()));
             final TableResult first = results.get(number);
             if (first != null && (first.end() != r.end() || !first.winner().equals(r.winner()) || first.turns() != r.turns())) {
                 System.out.println("NOTE: this is not how the game went in the run: " + first.toLine());
@@ -238,7 +240,7 @@ public final class TableRunner {
                     "-Xmx" + options.getOrDefault("worker-memory", "1600m"), "-Xss8m",
                     // One processor: Forge works out attacks on as many threads as there are, in an order that differs each time.
                     "-XX:ActiveProcessorCount=1", "-Dfile.encoding=UTF-8",
-                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors, cards));
+                    "-cp", System.getProperty("java.class.path"), TableWorker.class.getName(), podDir.toString(), table.toString(), styles.toString(), deckBehaviors, cards, runDir.toString()));
             if (options.containsKey("worker-flags")) { // for experiments with Java itself
                 command.addAll(1, List.of(options.get("worker-flags").split(" ")));
             }

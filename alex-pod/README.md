@@ -95,6 +95,7 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - A full cycle is every group of 4 decks in every seating (24) once: 360 games for a pool of 6 decks (15 groups), 120 for 5 decks (5 groups).
 - The same seed gives the same game, so two runs can be compared game by game. Check with `repeat.sh` after changing code.
 - Unfinished and crashed games count for nobody and are shown apart.
+- A decision of more than 10 seconds is noted in the run's `slow-decisions.tsv` and in the report, with the rule that was being worked out. At 60 seconds Forge cuts it off, and from there on that game does not repeat.
 
 ## Changes to Forge's own code
 

@@ -1,6 +1,5 @@
 package forge.ai;
 
-import java.util.Random;
 
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
@@ -17,10 +16,9 @@ import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
-import forge.util.MyRandom;
 
 /** The rules at the top of {@link DinaBehavior}, by number. */
-public class DinaBehaviorTest extends AITest {
+public class DinaBehaviorTest extends PodAITest {
     private static final String DINA = "Dina, Essence Brewer";
     private static final String CACTUAR = "Jumbo Cactuar";
     private Game game;
@@ -31,8 +29,6 @@ public class DinaBehaviorTest extends AITest {
 
     @BeforeMethod
     public void table() {
-        // Forge rolls a die for some plays, such as making tokens: give it the same roll every time.
-        MyRandom.setRandom(new Random(0));
         game = initAndCreateThreePlayerGame();
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);

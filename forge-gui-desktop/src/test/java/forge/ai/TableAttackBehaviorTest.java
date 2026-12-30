@@ -12,7 +12,7 @@ import forge.game.player.Player;
 import forge.game.zone.ZoneType;
 
 /** The table behavior on small boards: "opponent" (0) is low on life, "ally" (2) is the other opponent. */
-public class TableAttackBehaviorTest extends AITest {
+public class TableAttackBehaviorTest extends PodAITest {
     private static final TableBehavior SAFE = TableBehavior.parse("safe-knockouts");
 
     private Game game;

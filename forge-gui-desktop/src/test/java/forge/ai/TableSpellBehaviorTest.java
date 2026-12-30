@@ -16,7 +16,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The table behavior commander-safety, board-wipes and save-removal, and that a deck's behavior goes before them. */
-public class TableSpellBehaviorTest extends AITest {
+public class TableSpellBehaviorTest extends PodAITest {
     private Game game;
     private Player ai;
     private Player first;

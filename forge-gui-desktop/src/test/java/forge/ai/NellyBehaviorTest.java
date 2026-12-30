@@ -14,7 +14,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link NellyBehavior}, by number. */
-public class NellyBehaviorTest extends AITest {
+public class NellyBehaviorTest extends PodAITest {
     private Game game;
     private Player ai;
     private Player first;

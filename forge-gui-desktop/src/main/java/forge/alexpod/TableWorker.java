@@ -56,6 +56,7 @@ public final class TableWorker {
         final TableSetup setup = new TableSetup(TableBehavior.parse(args[1]),
                 TableStyles.parse(args[2], TablePool.allDecks(podDir), podDir.resolve("styles")),
                 Set.of(args[3].split(",")), args[4].equals("all"));
+        final Path slowDecisions = Path.of(args.length > 5 ? args[5] : "").resolve(SlowDecisions.FILE);
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -67,13 +68,16 @@ public final class TableWorker {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
             answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, setup,
-                    f.length > 3 ? Path.of(f[3]) : null).toLine());
+                    f.length > 3 ? Path.of(f[3]) : null, slowDecisions).toLine());
         }
         System.exit(0);
     }
 
-    /** With Forge's default settings, whatever was changed in the window of {@link TablePlay}: runs must stay comparable. */
-    static void initialize() {
+    /**
+     * With Forge's default settings, whatever was changed in the window of {@link TablePlay}: runs must stay comparable.
+     * Without the data for making random decks, which takes longer to load than everything else together.
+     */
+    public static void initialize() {
         GuiBase.setInterface(new GuiDesktop());
         FModel.initialize(null, preferences -> {
             for (final FPref setting : FPref.values()) {
@@ -81,7 +85,7 @@ public final class TableWorker {
             }
             preferences.setPref(FPref.UI_LANGUAGE, "en-US");
             return null;
-        });
+        }, false);
     }
 
     /** Fails on a missing card: Forge itself would leave it out and play on with a smaller deck. */
@@ -99,7 +103,7 @@ public final class TableWorker {
     }
 
     static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableSetup setup, final Path logFile) throws InterruptedException {
+                          final TableSetup setup, final Path logFile, final Path slowDecisions) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
@@ -117,6 +121,7 @@ public final class TableWorker {
         if (logFile != null) {
             logWriter.start();
         }
+        final Thread watcher = SlowDecisions.watch(game, number, slowDecisions);
         final long start = System.nanoTime();
         TableResult.End end;
         String winner = "";
@@ -131,6 +136,8 @@ public final class TableWorker {
             end = TableResult.End.CRASHED;
         }
         final long millis = (System.nanoTime() - start) / 1_000_000;
+        watcher.interrupt();
+        watcher.join();
         if (logFile != null) {
             logWriter.interrupt();
             logWriter.join();

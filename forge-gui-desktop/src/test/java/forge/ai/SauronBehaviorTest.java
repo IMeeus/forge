@@ -19,7 +19,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link SauronBehavior}, by number. */
-public class SauronBehaviorTest extends AITest {
+public class SauronBehaviorTest extends PodAITest {
     private static final String SAURON = "Sauron, Lord of the Rings";
     private static final String BALROG = "The Balrog of Moria";
     private Game game;

@@ -20,7 +20,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link ElementalsBehavior}, by number. */
-public class ElementalsBehaviorTest extends AITest {
+public class ElementalsBehaviorTest extends PodAITest {
     private static final String MASS = "Mass of Mysteries";
     private Game game;
     private Player ai;

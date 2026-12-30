@@ -17,7 +17,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link TevalBehavior}, by number. */
-public class TevalBehaviorTest extends AITest {
+public class TevalBehaviorTest extends PodAITest {
     private static final String TEVAL = "Teval, the Balanced Scale";
     private static final String JARAD = "Jarad, Golgari Lich Lord";
     private Game game;

@@ -6,12 +6,12 @@ import java.util.List;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-import forge.ai.AITest;
+import forge.ai.PodAITest;
 import forge.ai.AiProfileUtil;
 import forge.ai.AiProps;
 import forge.ai.LobbyPlayerAi;
 
-public class TableStylesTest extends AITest {
+public class TableStylesTest extends PodAITest {
     private static final Path POD = Path.of(System.getProperty("alexpod.dir"));
     private static final Path DIR = POD.resolve("styles");
     private static final List<String> DECKS = List.of("cloud", "sauron", "terra");

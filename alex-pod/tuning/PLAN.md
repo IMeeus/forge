@@ -1,0 +1,62 @@
+# Plan: a new way of tuning decks
+
+Agreed with Alex on 30 December 2026. The goal is **sensible play**; win rates are not measured or used as proof.
+
+## A tuning
+
+1. Alex settles the topics with the agent beforehand. The agent builds the rules with their tests.
+2. Rounds 1 and 2 find and fix. Round 3 only looks. It stops earlier when a round has no `big` mistakes.
+3. A round is 10 new games (seeds no round has used) with this deck in them, at most 5 minutes each, read while they are being played. Building waits until the round has ended. A game that hits the limit is flagged in the findings.
+4. All fixes go in one batch: confirm every mistake on its position with the old code, fix, build once, check all positions including those of earlier rounds, commit.
+5. What is still wrong after round 3 is reported as known and not fixed.
+
+Decks are tuned one after another. The final report goes in the tuning folder.
+
+## Positions
+
+- `positions=yes` in `sim.sh` saves the start of every turn, for all four players, in Forge's own text format (`GameState`). Finding runs always use it. Conditions: identical logs with and without it, and less than 1% extra time. Otherwise only the turns of the deck being tuned.
+- Commander tax and commander damage are missing in Forge's format. Our own class adds them in extra lines; Forge's code stays as it is.
+- The old code must first repeat the mistake on the position, then the new code must play it sensibly. If the mistake does not come back, replay the full game.
+- Positions that prove a fix go into git as tests; the rest are thrown away.
+
+## Findings
+
+`alex-pod/tuning/<deck>-<date>/findings.json`, in git. The agent writes the judgment, all findings of a round in one go. A script adds id, seed, decks, position, commit and times, and checks that every field has a known value.
+
+- `group`: `big` (surely wrong, and it mattered: fixed), `debatable` (never fixed during a run, waits for Alex, with `options` and `recommendation`), `small` (listed; fixed only when easy or when it keeps coming back)
+- `topic`: the skill's topics (`commander`, `attacking`, `wipes`, `removal`, `graveyard`, ...), `blocking`, `mana`
+- `cause`: `missing-rule`, `wrong-rule`, `rule-ignored`, `forge-bug`, `time-limit`
+- `layer`: `forge`, `table`, `card`, `deck`
+- `status`: `open`, `fixed`, `not-fixed`, `waiting-for-alex`, `decided`
+- also: `game`, `turn`, `happened`, `better`, whether it was reproduced, and the fix
+
+`sim.sh`, `build.sh` and `test.sh` write down start, end and result by themselves.
+
+## What the agent may change by itself
+
+Deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior, and without an answer change nothing. Changed Forge logic waits for Alex. A change to table or card behavior names the other decks it affects.
+
+## Tests
+
+- **Rule tests**: many and fast, an invented board, for our own rules with a clear condition.
+- **Position tests**: for `big` mistakes a rule test can't cover, such as attacking, blocking and wiping. One per cause. Each checks one thing that happens or doesn't happen in that turn. When one fails, read the turn: if the new play is sensible too, change the expectation and note why.
+- When a rule test fails for a reason you can't name, print the values it depends on before changing it. If the board is the problem, make it a position test.
+- A fixed seed in all of them (`PodAITest`). A position test that hits a time limit says so.
+- Only `<Deck>Behavior` changed: that deck's tests. Anything else: all tests. Also all tests at the end of a tuning. The script decides from the changed files.
+- The duration is recorded and reported when it goes up. Tests are never removed for speed without Alex.
+
+## Speed
+
+Only in our own scripts and classes, not in Forge's code. Each improvement is measured, and one that gains little is left out: compile only changed classes, skip the first start when the data folders exist, fewer test processes or only the needed cards. The full build stays for the last check before a commit.
+
+Later, if starting still takes a noticeable share: a Forge on standby that has loaded the cards but not our classes, does one job with the newest build, and stops. It is thrown away when anything but deck, card or table behavior changed.
+
+## Order of building
+
+1. [x] Find the cause of the two versions of game 1. It was the 60-second limit, hit twice without a trace: the Toxic Deluge rule tried every life payment, up to 20,027. How far it got changed the number of random draws. Fixed since 5ac3754157; other decisions can still hit the limit (`ozai-base`, `jace-r3`). 
+2. [x] Flag slow decisions, start without the data for random decks, a fixed seed in all our tests. Alex: seeds work well enough and positions check the fixes, so the limit of 60 seconds stays, as long as a slow decision is visible (`slow-decisions.tsv`).
+3. [ ] Save and load positions.
+4. [ ] Scripts: only games with one deck, automatic times, choosing tests, speed.
+5. [ ] The findings file and its script.
+6. [ ] Rewrite the tune-deck skill.
+7. [ ] Trial on Ozai, without showing the agent the list of what is still wrong in his class comment. Go through the findings with Alex and adjust the skill.

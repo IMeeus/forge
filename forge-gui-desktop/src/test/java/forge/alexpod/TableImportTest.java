@@ -3,9 +3,9 @@ package forge.alexpod;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-import forge.ai.AITest;
+import forge.ai.PodAITest;
 
-public class TableImportTest extends AITest {
+public class TableImportTest extends PodAITest {
     @Test
     public void readsSectionsAndPrintings() {
         final var deck = TableImport.read("Commander\n1 Cloud, Ex-SOLDIER [FIC] 2\nMain\n98 Plains [FIN] 294\n1 Faithless Looting\nSideboard\n1 Sol Ring\n");

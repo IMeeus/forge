@@ -9,7 +9,7 @@ import java.util.Set;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-import forge.ai.AITest;
+import forge.ai.PodAITest;
 import forge.ai.CardBehavior;
 import forge.ai.DeckBehavior;
 import forge.ai.LobbyPlayerAi;
@@ -17,7 +17,7 @@ import forge.ai.TableBehavior;
 import forge.game.GameRules;
 import forge.game.GameType;
 
-public class TablePlayTest extends AITest {
+public class TablePlayTest extends PodAITest {
     private static final Path POD = Path.of(System.getProperty("alexpod.dir"));
     private static final TablePool POOL = new TablePool("mine", List.of("a", "b", "c", "d", "e", "f"));
 

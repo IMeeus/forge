@@ -18,7 +18,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link OzaiBehavior}, by number. */
-public class OzaiBehaviorTest extends AITest {
+public class OzaiBehaviorTest extends PodAITest {
     private static final String OZAI = "Ozai, the Phoenix King";
     private Game game;
     private Player ai;

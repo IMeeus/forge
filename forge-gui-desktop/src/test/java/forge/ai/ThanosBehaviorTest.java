@@ -1,7 +1,6 @@
 package forge.ai;
 
 import java.util.List;
-import java.util.Random;
 
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
@@ -19,10 +18,9 @@ import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
-import forge.util.MyRandom;
 
 /** The rules at the top of {@link ThanosBehavior}, by number, and those of {@link CardBehavior} for its cards. */
-public class ThanosBehaviorTest extends AITest {
+public class ThanosBehaviorTest extends PodAITest {
     private static final String LEADER = "Captain America, Team Leader";
     private Game game;
     private Player ai;
@@ -32,7 +30,6 @@ public class ThanosBehaviorTest extends AITest {
 
     @BeforeMethod
     public void table() {
-        MyRandom.setRandom(new Random(0));
         game = initAndCreateThreePlayerGame();
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);

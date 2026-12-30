@@ -1,7 +1,6 @@
 package forge.ai;
 
 import java.util.List;
-import java.util.Random;
 
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
@@ -19,10 +18,9 @@ import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
-import forge.util.MyRandom;
 
 /** The rules at the top of {@link SauronDarkLordBehavior}, by number. */
-public class SauronDarkLordBehaviorTest extends AITest {
+public class SauronDarkLordBehaviorTest extends PodAITest {
     private static final String SAURON = "Sauron, the Dark Lord";
     private static final String BALROG = "The Balrog of Moria";
     private Game game;
@@ -33,7 +31,6 @@ public class SauronDarkLordBehaviorTest extends AITest {
 
     @BeforeMethod
     public void table() {
-        MyRandom.setRandom(new Random(0));
         game = initAndCreateThreePlayerGame();
         first = game.getPlayers().get(0);
         ai = game.getPlayers().get(1);

@@ -17,7 +17,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link CloudBehavior}, by number. */
-public class CloudBehaviorTest extends AITest {
+public class CloudBehaviorTest extends PodAITest {
     private static final String CLOUD = "Cloud, Ex-SOLDIER";
     private Game game;
     private Player ai;

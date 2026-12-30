@@ -19,7 +19,7 @@ import forge.game.spellability.SpellAbility;
 import forge.game.zone.ZoneType;
 
 /** The rules at the top of {@link CardBehavior}, and that a deck goes before them. */
-public class CardBehaviorTest extends AITest {
+public class CardBehaviorTest extends PodAITest {
     private Game game;
     private Player ai;
     private Player first;
