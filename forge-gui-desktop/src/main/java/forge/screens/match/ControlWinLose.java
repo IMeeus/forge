@@ -63,6 +63,10 @@ public class ControlWinLose {
         for (final IGameController controller : matchUI.getOriginalGameControllers()) {
             controller.nextGameDecision(decision);
         }
+        // Nobody plays here: the choice is the spectator's
+        if (matchUI.getOriginalGameControllers().isEmpty() && matchUI.getGameController() != null) {
+            matchUI.getGameController().nextGameDecision(decision);
+        }
     }
 
     /**

@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -18,24 +17,18 @@ import java.util.stream.Collectors;
 import com.google.common.collect.Maps;
 
 import forge.GuiDesktop;
-import forge.LobbyPlayer;
-import forge.ai.CardBehavior;
 import forge.ai.LobbyPlayerAi;
-import forge.ai.DeckBehavior;
 import forge.ai.TableBehavior;
 import forge.deck.Deck;
 import forge.deck.io.DeckSerializer;
 import forge.game.Game;
 import forge.game.GameLogEntry;
-import forge.game.GameRules;
-import forge.game.GameType;
 import forge.game.Match;
 import forge.game.player.Player;
 import forge.game.player.RegisteredPlayer;
 import forge.gui.GuiBase;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
-import forge.player.GamePlayerUtil;
 import forge.util.MyRandom;
 
 /**
@@ -48,11 +41,6 @@ import forge.util.MyRandom;
 public final class TableWorker {
     static final String READY = "READY";
     static final String AI_PROFILE = "Default";
-    /**
-     * How long the AI may think about one decision. Forge allows 5 seconds and then plays whatever it has, often nothing,
-     * so on a big board the AI would play worse, and differently depending on how busy the computer is.
-     */
-    private static final int DECISION_SECONDS = 60;
 
     private TableWorker() {
     }
@@ -64,11 +52,10 @@ public final class TableWorker {
         initialize();
         final Path podDir = Path.of(args[0]);
         final File deckDir = podDir.resolve("decks").toFile();
-        final TableBehavior tableBehavior = TableBehavior.parse(args[1]);
         TableStyles.load(podDir.resolve("styles"));
-        final TableStyles styles = TableStyles.parse(args[2], TablePool.allDecks(podDir), podDir.resolve("styles"));
-        final Set<String> deckBehaviors = Set.of(args[3].split(","));
-        final boolean cardBehavior = args[4].equals("all");
+        final TableSetup setup = new TableSetup(TableBehavior.parse(args[1]),
+                TableStyles.parse(args[2], TablePool.allDecks(podDir), podDir.resolve("styles")),
+                Set.of(args[3].split(",")), args[4].equals("all"));
         final Map<String, Deck> decks = Maps.newHashMap();
         answers.println(READY);
 
@@ -79,15 +66,19 @@ public final class TableWorker {
             for (final String name : seats) {
                 decks.computeIfAbsent(name, n -> loadDeck(deckDir, n));
             }
-            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, tableBehavior, styles, deckBehaviors, cardBehavior,
+            answers.println(play(Integer.parseInt(f[0]), Long.parseLong(f[1]), seats, decks, setup,
                     f.length > 3 ? Path.of(f[3]) : null).toLine());
         }
         System.exit(0);
     }
 
+    /** With Forge's default settings, whatever was changed in the window of {@link TablePlay}: runs must stay comparable. */
     static void initialize() {
         GuiBase.setInterface(new GuiDesktop());
         FModel.initialize(null, preferences -> {
+            for (final FPref setting : FPref.values()) {
+                preferences.setPref(setting, setting.getDefault());
+            }
             preferences.setPref(FPref.UI_LANGUAGE, "en-US");
             return null;
         });
@@ -108,28 +99,18 @@ public final class TableWorker {
     }
 
     static TableResult play(final int number, final long seed, final List<String> seats, final Map<String, Deck> decks,
-                          final TableBehavior tableBehavior, final TableStyles styles, final Set<String> deckBehaviors,
-                          final boolean cardBehavior, final Path logFile) throws InterruptedException {
+                          final TableSetup setup, final Path logFile) throws InterruptedException {
         MyRandom.setRandom(new Random(seed));
-        final GameRules rules = new GameRules(GameType.Commander);
-        rules.setAppliedVariants(EnumSet.of(GameType.Commander));
-        rules.setFreeMulligans(tableBehavior.has(TableBehavior.Rule.MULLIGAN));
         final List<RegisteredPlayer> players = new ArrayList<>();
         for (final String name : seats) {
             final Deck deck = (Deck) decks.get(name).copyTo(name);
-            final LobbyPlayer player = GamePlayerUtil.createAiPlayer(name, players.size(), 0, null, styles.profileOf(name));
-            ((LobbyPlayerAi) player).setTableBehavior(tableBehavior);
-            ((LobbyPlayerAi) player).setCardBehavior(cardBehavior ? new CardBehavior() : null);
-            if (deckBehaviors.contains(name)) {
-                ((LobbyPlayerAi) player).setDeckBehavior(DeckBehavior.create(name));
-            }
-            players.add(RegisteredPlayer.forCommander(deck).setPlayer(player));
+            players.add(RegisteredPlayer.forCommander(deck).setPlayer(setup.aiPlayer(name, players.size())));
         }
         // A match of its own for each game: otherwise the loser of the last game would start.
-        final Match match = new Match(rules, players, "alex-pod");
+        final Match match = new Match(setup.rules(), players, "alex-pod");
         final Game game = match.createGame();
         game.setNoGUIUser();
-        game.AI_TIMEOUT = DECISION_SECONDS;
+        game.AI_TIMEOUT = TableSetup.DECISION_SECONDS;
 
         final Thread logWriter = new Thread(() -> writeLogWhilePlaying(game, logFile), "alex-pod log");
         logWriter.setDaemon(true);
@@ -174,7 +155,7 @@ public final class TableWorker {
         }
     }
 
-    private static void writeLog(final Game game, final Path file) {
+    static void writeLog(final Game game, final Path file) {
         try {
             Files.writeString(file, game.getGameLog().getAllEntries().stream().map(GameLogEntry::toString).collect(Collectors.joining("\n", "", "\n")));
         } catch (final java.io.IOException e) {

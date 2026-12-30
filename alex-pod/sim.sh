@@ -11,7 +11,5 @@
 #   sim.sh log name=X pool=P game=N [the run's decks=, seed=, table=, cards=, styles=, decks-behavior= and game-seconds=]    one game again, with its full log
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
-version=$(git -C "$ROOT" rev-parse --short HEAD)
-changes=$(cd "$ROOT" && { git diff HEAD -- 'forge-*' alex-pod/decks alex-pod/styles; git ls-files -o --exclude-standard -- 'forge-*' alex-pod/decks alex-pod/styles | while read -r f; do echo "$f"; cat "$f"; done; })
-[ -z "$changes" ] || version="$version+changes-$(printf %s "$changes" | sha1sum | cut -c1-8)"
+set_version
 forge_java forge.alexpod.TableRunner "$@"

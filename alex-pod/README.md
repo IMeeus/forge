@@ -8,6 +8,8 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./sim.sh report name=baseline
     ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
+    ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window
+    ./play.sh watch pool=precons                # or watch four AI players
 
 ## Deck pools
 
@@ -17,6 +19,21 @@ Decks only play against decks of the same pool, so every run names one with `poo
 - `custom`: our own decks.
 
 All decks are in `decks/`, each under a name of its own, and a deck can be in several pools. Its style and deck behavior go with it. `decks=` plays only some decks of the pool, at least four. Table and card behavior are the same for every pool.
+
+## Playing and watching
+
+`play.sh` opens Forge's own window for one game against the AI of the simulator, with everything on: deck, card and table behavior and styles. `deck=` is the deck you play, against three random others of the pool. With `watch` it is an AI player's deck, and may be left out.
+
+- When you win the coin toss, click the portrait of whoever should start.
+- You can redraw 7 cards for free as often as you like. Forge then asks you to return 0 cards; press OK.
+- The menu Dev Mode and its panel have View All Cards, to see every hand while you play: click the number of cards in a hand. When you watch, all hands are open.
+- Each game has a folder in `results/played/`, with its settings and its log up to the moment you leave. Your own name in it ends in "(you)". "Start new match" plays the same decks again and adds a second log.
+- Monte Carlo is off and the AI gets 60 seconds per decision, as in the simulator; `play.sh` sets this again every time. Other settings you change in the window are kept, and don't affect the simulator, which always uses Forge's defaults.
+- These games don't repeat: they have no seed, and the AI works out attacks on several threads.
+- Don't run `build.sh` while the window is open.
+- Don't use Forge's own lobby to test a deck: the AI there has none of our behavior, and War Room doesn't work.
+
+The player setup is in `TableSetup`, shared by the simulator and `TablePlay`.
 
 ## Who decides
 
@@ -94,9 +111,10 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `AiController`, `PlayerControllerAi`: a card can say which color it gets, and whether it picks odd or even. Forge took the most common color of the deck, also when we could already make it, and odd or even at random.
 - `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker, and choose which opponent is attacked first.
 - `AiAttackController`: planeswalkers that nothing can attack are passed over. Forge chose one, such as Jace, Multiverse Architect without {2} paid, and then attacked nobody at all.
-- The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
+- The AI gets 60 seconds per decision instead of 5 (set in `TableSetup`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
 - `RingTemptsYouAi`: the Ring-bearer is the creature that is most likely to attack and hits hardest. Forge took the first one.
 - `TapAllAi`: a trigger that taps creatures is used when it hits more of theirs than of ours. Forge had this the wrong way round.
 - `AiController`: in a deck with a card like Living Death Forge cycled whatever it could, also in its own upkeep. The card and table behavior now go first.
+- `ControlWinLose`: the buttons on the end screen also work for a game that was only watched. They did nothing.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

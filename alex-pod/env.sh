@@ -4,6 +4,14 @@ ROOT=$(dirname "$POD")
 winpath() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 export JAVA_HOME=$(winpath "$POD/.tools/jdk")
 
+# The code a game is played with: the commit, and a mark of the changes since.
+set_version() {
+  local changes
+  version=$(git -C "$ROOT" rev-parse --short HEAD)
+  changes=$(cd "$ROOT" && { git diff HEAD -- 'forge-*' alex-pod/decks alex-pod/styles; git ls-files -o --exclude-standard -- 'forge-*' alex-pod/decks alex-pod/styles | while read -r f; do echo "$f"; cat "$f"; done; })
+  [ -z "$changes" ] || version="$version+changes-$(printf %s "$changes" | sha1sum | cut -c1-8)"
+}
+
 # Run Java with Forge's compiled classes. Forge looks for its card data and settings in ../forge-gui, so it has to
 # start in forge-gui-desktop; its own files go to .tools instead of the user's profile.
 forge_java() {
@@ -11,6 +19,6 @@ forge_java() {
   data=$(winpath "$POD/.tools/forge-data")
   printf 'userDir=%s/user\ncacheDir=%s/cache\n' "$data" "$data" > "$ROOT/forge-gui/forge.profile.properties"
   cd "$ROOT/forge-gui-desktop"
-  "$JAVA_HOME/bin/java" "-Dalexpod.dir=$(winpath "$POD")" "-Dalexpod.version=$version" -Dstdout.encoding=UTF-8 -Djava.awt.headless=true \
+  "$JAVA_HOME/bin/java" "-Dalexpod.dir=$(winpath "$POD")" "-Dalexpod.version=$version" -Dstdout.encoding=UTF-8 -Djava.awt.headless=${headless:-true} \
     -cp "target/classes;target/test-classes;$(cat target/classpath.txt)" "$@"
 }
