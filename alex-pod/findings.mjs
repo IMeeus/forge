@@ -141,7 +141,7 @@ export function report(folder, pod = POD) {
     '| Round | Games | Big | Debatable | Small |', '|---|---|---|---|---|',
     ...numbers.map(n => `| ${n} | ${rounds.filter(r => r.round === n).reduce((s, r) => s + r.games, 0)} | ${count(n, 'big')} | ${count(n, 'debatable')} | ${count(n, 'small')} |`)];
   out.push(...part('Waiting for Alex', findings.filter(f => f.status === 'waiting-for-alex'), f => [...(f.options ?? []).map((o, i) => `Option ${i + 1}: ${o}`), ...(f.recommendation ? [`Recommended: ${f.recommendation}`] : [])]));
-  out.push(...part('Not fixed', findings.filter(f => f.status === 'not-fixed' || f.status === 'open')));
+  out.push(...part('Not fixed', findings.filter(f => f.status === 'not-fixed' || f.status === 'open'), f => f.fix ? [`Tried: ${f.fix}`] : []));
   out.push(...part('Fixed', findings.filter(f => f.status === 'fixed'), f => [`Fix: ${f.fix}${f.reproduced === 'no' ? ' (the mistake did not come back on the position; the full game was replayed)' : ''}`]));
   out.push(...part('Decided', findings.filter(f => f.status === 'decided'), f => [`Decision: ${f.decision}`]));
   const flags = rounds.flatMap(r => [

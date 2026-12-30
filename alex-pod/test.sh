@@ -17,13 +17,15 @@ tests_for() {
       *.md|*.sh|*.mjs|*.json|*.txt|alex-pod/tuning/*|.claude/*|'') continue ;;
       */DeckBehavior.java|*/CardBehavior*.java|*/Table*Behavior*.java) echo all; return ;;
       forge-ai/src/main/java/forge/ai/*Behavior.java|forge-gui-desktop/src/test/java/forge/ai/*BehaviorTest.java) ;;
+      forge-gui-desktop/src/test/java/forge/alexpod/*PositionTest.java) [ "$(basename "$f")" != TablePositionTest.java ] || { echo all; return; } ;;
       *) echo all; return ;;
     esac
-    deck=$(basename "$f" .java); deck=${deck%Test}
+    deck=$(basename "$f" .java); deck=${deck%Test}; [ "${deck%Position}" = "$deck" ] || deck=${deck%Position}Behavior
     # another deck may build on this one
     if grep -rlw "$deck" "$ROOT/forge-ai/src/main/java" "$ROOT/forge-gui-desktop/src/main/java" | grep -qvE "/($deck|DeckBehavior)\.java$" \
       || [ ! -e "$tests/forge/ai/${deck}Test.java" ]; then echo all; return; fi
     found="$found forge.ai.${deck}Test"
+    if [ -e "$tests/forge/alexpod/${deck%Behavior}PositionTest.java" ]; then found="$found forge.alexpod.${deck%Behavior}PositionTest"; fi
   done
   [ -z "$found" ] || printf '%s\n' $found | sort -u
 }

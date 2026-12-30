@@ -50,8 +50,8 @@ test('a tuning ends without open findings, and the report shows what waits', () 
   add(folder, 1, 'r', [play, debatable], pod);
   assert.deepEqual(check(folder), []);
   assert.deepEqual(check(folder, true), ['r1-1 is still open']);
-  set(folder, 'r1-1', { status: 'not-fixed' }, pod);
+  set(folder, 'r1-1', { status: 'not-fixed', fix: 'A higher limit.' }, pod);
   assert.deepEqual(check(folder, true), []);
   const text = report(folder, pod);
-  for (const part of ['| 1 | 2 | 1 | 1 | 0 |', '## Waiting for Alex', 'Option 2: Cast it', '## Not fixed', 'stopped at the time limit: game 1', 'cut off after 60 s']) assert.ok(text.includes(part), part);
+  for (const part of ['| 1 | 2 | 1 | 1 | 0 |', '## Waiting for Alex', 'Option 2: Cast it', '## Not fixed', 'Tried: A higher limit.', 'stopped at the time limit: game 1', 'cut off after 60 s']) assert.ok(text.includes(part), part);
 });

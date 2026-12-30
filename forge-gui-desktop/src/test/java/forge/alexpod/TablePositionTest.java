@@ -80,7 +80,7 @@ public class TablePositionTest extends PodAITest {
         }
 
         for (int turn = 2; turn <= TURNS; turn++) {
-            Assert.assertEquals(TablePosition.play(TablePosition.file(run, 1, turn), decks, setup), turns.log(turn), "turn " + turn);
+            Assert.assertEquals(PodPositions.play(TablePosition.file(run, 1, turn)), turns.log(turn), "turn " + turn);
         }
     }
 

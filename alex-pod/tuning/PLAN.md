@@ -58,5 +58,5 @@ Later, if starting still takes a noticeable share: a Forge on standby that has l
 3. [x] Save and load positions (`positions=yes`, `sim.sh turn`). Saving takes 0.3-0.4% of the time and changes no log; 491 of 531 loaded turns had the same plays as the game.
 4. [x] Scripts: only games with one deck (`with=`), automatic times (`.tools/times.tsv`), choosing tests (`test.sh changed`), speed: `build.sh quick` takes 21 s instead of 58 s, and tests run in 3 processes, as fast as 6.
 5. [x] The findings file and its script (`findings.mjs`; the values it accepts are at its top). It keeps the position of every repeated mistake, and `sim.sh turn from=<folder>` plays them all.
-6. [ ] Rewrite the tune-deck skill.
+6. [x] Rewrite the tune-deck skill. Position tests are written with `PodPositions`.
 7. [ ] Trial on Ozai, without showing the agent the list of what is still wrong in his class comment. Go through the findings with Alex and adjust the skill.

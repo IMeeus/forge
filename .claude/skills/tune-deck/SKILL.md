@@ -3,15 +3,17 @@ name: tune-deck
 description: Teach Forge's AI to play one deck of the table simulator (alex-pod) sensibly. Use when Alex wants to tune or finetune a deck, write or change deck, card or table behavior, or fix a play seen in its game logs.
 ---
 
-The goal is **sensible play**: the deck plays the way a good player of that deck would. Win rate is not the measure, because a deck can genuinely be terrible.
+The goal is **sensible play**: the deck plays the way a good player of that deck would. Win rates are not measured and prove nothing, because a deck can genuinely be terrible.
 
-`alex-pod/README.md` holds the commands, the table behavior, who decides first and where the hooks are. Read it first.
+`alex-pod/README.md` holds the commands, the table behavior, who decides first and where the hooks are. Read it first. Run its commands from `alex-pod`.
 
 **Forge is the only source for Magic** cards, rules and rulings. A card's text is the `Oracle:` line of its script in `forge-gui/res/cardsfolder/<first letter>/` (find it by its `Name:` line); the lines above it are what Forge does with the card. For a rules question or ruling, read those lines and the engine code in `forge-game`: the simulator plays by them.
 
+To fix a single play that Alex points out, use only the parts of steps 2, 3 and 5 that it needs.
+
 ## 1. Know the deck
 
-Read the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and its logged games in `alex-pod/results/`. Done when you can list what Forge does wrong with this deck, each with a game and turn.
+Read the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and earlier tunings in `alex-pod/tuning/`. Done when you can say how a good player wins with this deck, and what Forge gets in the way of.
 
 ## 2. Settle the topics with Alex
 
@@ -21,10 +23,10 @@ Give every rule its **layer**, by the first question that gets a yes:
 
 | Question | Layer | Where |
 |---|---|---|
-| Is Forge plainly wrong, whoever plays it (a spell cast for X=0)? | Fix in Forge | Forge's own class; always on, and listed in the README |
-| Would it still hold in a deck without this card? | Table behavior | `TableBehavior`: a switch, and a line in the README's table |
-| Would it still hold if another deck played this card? | Card behavior | `CardBehavior`: the card's own entry |
-| Does it follow from this deck's plan? | Deck behavior | `<Deck>Behavior`: a numbered rule in the comment at the top |
+| Is Forge plainly wrong, whoever plays it (a spell cast for X=0)? | `forge` | Forge's own class; always on, and listed in the README |
+| Would it still hold in a deck without this card? | `table` | `TableBehavior`: a switch, and a line in the README's table |
+| Would it still hold if another deck played this card? | `card` | `CardBehavior`: the card's own entry |
+| Does it follow from this deck's plan? | `deck` | `<Deck>Behavior`: a numbered rule in the comment at the top |
 
 - A rule can split: "Reanimate waits for a strong creature" is the card's, "discard big creatures for Sauron" is the deck's.
 - The comment in the class is the only place a rule is written out. Say in it which rules are not built.
@@ -32,30 +34,62 @@ Give every rule its **layer**, by the first question that gets a yes:
 - Table and card behavior also change the other decks, in every pool: name those decks when you put the rule to Alex.
 - Before adding a rule, look for it in the other decks' classes. The second deck that needs a deck rule moves it up a layer.
 
-Done when Alex has agreed to every topic, and every rule has a layer.
+Done when Alex has agreed to every topic, and every rule has a layer. From here on you work without Alex, up to the report.
+
+**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a `debatable` finding.
 
 ## 3. Build the whole batch
 
-Everything that was agreed, in one go: first the rules in the class comments, then the code, and a test per rule that sets up a board and checks the decision. Card and table behavior also get a test that the deck can overrule them. A new test must first show up in the test count.
+Everything that was agreed, in one go: first the rules in the class comments, then the code, and a **rule test** for each: a board you set up, and the decision checked. Card and table behavior also get a test that the deck can overrule them. A new test must first show up in the test count.
+
+`./build.sh quick`, then `./test.sh changed`. When a rule test fails for a reason you can't name, print the values it depends on before you change anything.
 
 After a change that should not alter play, such as a rename, replay two old games with the same seed and compare the logs line by line.
 
-Done when all tests pass and every rule in the comments has a test, or is reported to Alex as not built.
+Done when the tests pass and every rule in the comments has a test, or is noted for the report as not built.
 
 ## 4. Play rounds
 
-A **round** is 10 games with this deck at the table (it isn't in every game: about `games=15` in a pool of 6 decks, `games=13` in one of 5) in one of its pools (`pool=`), with table, card and deck behavior and styles on and `logs=yes`. Read all ten logs, turn by turn for this deck.
+`node findings.mjs new <deck>` makes the folder of this tuning. Its other commands, and the fields and values of a finding, are at the top of that file.
 
-For each odd play, find out whether it was a mistake or the right call before changing anything. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. To find a cause, replay that one game with one switch off or with temporary logging.
+A **round** is 10 new games with this deck, on seeds that no run in `results/*/settings.txt` has used (a run with `seed=1001` uses 1001 to 1010):
 
-Fix all mistakes in one batch, then play the same seeds again. Expect 2 to 4 rounds; after the fourth, show Alex what is left. Alex asks for longer runs when they are wanted.
+    ./sim.sh run name=<deck>-r1 pool=<pool> with=<deck> games=10 seed=<new> workers=6 game-seconds=300 table=all cards=all styles=all decks-behavior=all logs=yes positions=yes
 
-A change to the agreed way of playing goes to Alex as a question, not into a batch.
+Rounds 1 and 2 **find and fix**. Round 3 **only looks**. After a round without a `big` mistake, go to step 5.
 
-Done when a full round shows no mistakes. If the deck still loses, the tuning is finished anyway.
+### Find
+
+Run the round in the background and read each game as it finishes, every turn of this deck. A log shows no hands; `positions/game-N/turn-T.txt` in the run does, for all four players at the start of that turn. A stopped game has its log up to where it stopped: read it too.
+
+For each odd play, find out whether it was a mistake or the right call. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. Then judge it:
+
+- `big`: surely wrong, and it mattered.
+- `debatable`: a good player could defend it, or the fix is not yours to decide. Give the options and your recommendation, and leave the play as it is.
+- `small`: wrong, but it hardly mattered. Fix it when that is easy, or when it came back (`again`).
+
+A decision that hit the time limit is a mistake with cause `time-limit`: `slow-decisions.tsv` names the rule.
+
+Add all plays of the round in one go, also when there are none, because that records the round. Done when all ten logs are read and `findings.mjs add` has accepted them.
+
+### Fix
+
+Leave the build alone while a round is being played: it replaces the classes the games are using. Writing the fixes can start earlier.
+
+1. **Before building**, replay each `big` mistake with the old code: `./sim.sh turn name=<run> game=N turn=T`. If it comes back, `findings.mjs set ... reproduced=yes` keeps its position. If not, set `reproduced=no` and check its fix on the whole game: `./sim.sh log game=N` with the options of the run and a new name.
+2. Fix everything in one batch. Mistakes with the same cause get one fix. Each changed rule gets its comment and a rule test. What a rule test can't cover, such as attacking, blocking and wiping, gets a **position test** (`PodPositions`), one per cause.
+3. `./build.sh quick`, `./test.sh changed`, and `./sim.sh turn name=<run> from=<folder>/positions` for the positions of all rounds. Read those turns: the new play must be sensible, not just different. When a position test fails, read the turn too; if the new play is as good, change what the test expects and note why.
+4. Set each finding to `fixed` with its fix. Then `./build.sh`, and commit the batch on `alex-pod`.
+
+Done when no `big` finding of this round is `open`: each is `fixed`, or `not-fixed` with what you tried in `fix`.
 
 ## 5. Report and record
 
-Tell Alex what plays differently, what was not built, and where the deck itself falls short, with numbers next to the other decks (such as creatures in play by turn 4). Ten games are too few to compare win rates.
+1. Set what is still open to `not-fixed`. After round 3 that includes everything it found, apart from what waits for Alex.
+2. `./build.sh` and `./test.sh`: everything, once more.
+3. `node findings.mjs check <folder> end`, then `report <folder>`.
+4. Bring the class comments, the README and the code in line, and commit on `alex-pod` with the tuning folder. Alex decides when anything is pushed.
 
-Bring the class comments, the README and the code in line, and commit on `alex-pod`. Alex decides when anything is pushed.
+Tell Alex what plays differently, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
+
+When Alex decides on a debatable play, record it with `set ... decision=`, as `decided` when the play stays and as `fixed` once it is changed.
