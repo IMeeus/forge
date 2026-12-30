@@ -7,7 +7,9 @@ import org.testng.annotations.Test;
 import forge.ai.DeckBehavior.Advice;
 import forge.game.Game;
 import forge.game.GameActionUtil;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
+import forge.game.combat.Combat;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
@@ -224,5 +226,143 @@ public class CardBehaviorTest extends AITest {
         addCards("Mountain", 2, ai);
         Assert.assertEquals(brain.canPlaySa(sa), AiPlayDecision.WillPlay);
         Assert.assertEquals(sa.getXManaCostPaid(), Integer.valueOf(2));
+    }
+
+    private SpellAbility evoke(final String name) {
+        final Card c = addCardToZone(name, ai, ZoneType.Hand);
+        game.getAction().checkStateEffects(true);
+        final SpellAbility sa = c.getSpellAbilities().stream().filter(SpellAbility::isEvoke)
+                .findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private void phase(final PhaseType phase) {
+        game.getPhaseHandler().devModeSet(phase, ai);
+    }
+
+    @Test
+    public void hauntingVoyageForTwoGoodCreatures() {
+        Assert.assertEquals(judge("Haunting Voyage"), Advice.HOLD, "an empty graveyard");
+        inGraveyard(ai, "Lamentation", "Smokebraider");
+        Assert.assertEquals(judge("Haunting Voyage"), Advice.HOLD, "one good one");
+        inGraveyard(ai, "Shimmercreep");
+        Assert.assertEquals(judge("Haunting Voyage"), Advice.PLAY);
+    }
+
+    @Test
+    public void hauntingVoyageIsForetoldAfterCombat() {
+        final Card c = addCardToZone("Haunting Voyage", ai, ZoneType.Hand);
+        final SpellAbility sa = c.getAllPossibleAbilities(ai, false).stream().filter(SpellAbility::isForetelling).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void jubilationForAnAttack() {
+        creature("Hill Giant", ai);
+        Assert.assertEquals(judge("Jubilation"), Advice.HOLD);
+        creature("Hill Giant", ai);
+        Assert.assertEquals(judge("Jubilation"), Advice.PLAY);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(judge("Jubilation"), Advice.NONE, "as a creature");
+    }
+
+    @Test
+    public void enduranceAndFuryAreNotForACard() {
+        addCardToZone("Craw Wurm", ai, ZoneType.Hand);
+        addCardToZone("Hill Giant", ai, ZoneType.Hand);
+        final SpellAbility endurance = evoke("Endurance");
+        final SpellAbility fury = evoke("Fury");
+        Assert.assertEquals(CardBehavior.judge(ai, endurance), Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, fury), Advice.HOLD);
+        Assert.assertEquals(judge("Endurance"), Advice.NONE, "for mana");
+        inGraveyard(first, "Shivan Dragon", "Inferno Titan", "Avenger of Zendikar");
+        Assert.assertEquals(CardBehavior.judge(ai, endurance), Advice.NONE);
+        Assert.assertEquals(CardBehavior.judge(ai, fury), Advice.HOLD);
+        creature("Craw Wurm", first);
+        ai.setLife(5, null);
+        Assert.assertEquals(CardBehavior.judge(ai, fury), Advice.NONE, "we would die");
+    }
+
+    @Test
+    public void wildspeakerDrawsFromFourPower() {
+        phase(PhaseType.MAIN2);
+        creature("Hill Giant", ai);
+        Assert.assertEquals(judge("Return of the Wildspeaker"), Advice.HOLD);
+        creature("Craw Wurm", ai);
+        final SpellAbility sa = spell("Return of the Wildspeaker");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getApi(), ApiType.Draw);
+        for (int i = 0; i < 4; i++) {
+            addCardToZone("Forest", ai, ZoneType.Hand);
+        }
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "a full hand");
+    }
+
+    @Test
+    public void wildspeakerKnocksOut() {
+        final Card giant = creature("Hill Giant", ai);
+        final SpellAbility sa = spell("Return of the Wildspeaker");
+        phase(PhaseType.COMBAT_DECLARE_BLOCKERS);
+        final Combat combat = new Combat(ai);
+        combat.addAttacker(giant, first);
+        combat.setBlocked(giant, false);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        first.setLife(6, null);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getSubAbility().getApi(), ApiType.PumpAll);
+    }
+
+    private SpellAbility enters(final String name, final ApiType api) {
+        final SpellAbility sa = creature(name, ai).getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s.getApi() == api)
+                .findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    @Test
+    public void foundationBreakerSparesOurs() {
+        addCard("Sol Ring", ai);
+        final SpellAbility sa = enters("Foundation Breaker", ApiType.Destroy);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.HOLD);
+        addCard("Sol Ring", first);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.NONE);
+    }
+
+    @Test
+    public void impulsivityDoesNotWipeOurBoard() {
+        creature("Craw Wurm", ai);
+        creature("Hill Giant", first);
+        final SpellAbility sa = enters("Impulsivity", ApiType.Play);
+        inGraveyard(first, "Wrath of God", "Living Death", "Fireball");
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.HOLD);
+        inGraveyard(first, "Rise of the Dark Realms", "Shivan Dragon");
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "Rise of the Dark Realms");
+    }
+
+    @Test
+    public void ashlingEvokesWhatDoesSomething() {
+        creature("Ashling, the Limitless", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, evoke("Lamentation")), Advice.PLAY);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(CardBehavior.judge(ai, evoke("Lamentation")), Advice.HOLD, "the copy could not attack");
+    }
+
+    @Test
+    public void theDeckOverrulesTheNewCardsToo() {
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        });
+        for (final String n : new String[] {"Haunting Voyage", "Jubilation", "Return of the Wildspeaker"}) {
+            Assert.assertEquals(judge(n), Advice.PLAY, n);
+        }
     }
 }

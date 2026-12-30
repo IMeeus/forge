@@ -1913,7 +1913,11 @@ public class AiAttackController {
                 System.out.println("Normal attack");
 
             left = new ArrayList<>(attackersLeft);
+            final List<Card> insisting = CardLists.filter(left, c -> DeckBehavior.ask(ai,
+                    behavior -> behavior.insistsOnAttacking(ai, c, defendingOpponent, combat), false));
             left = notNeededAsBlockers(combat.getAttackers(), left);
+            insisting.removeAll(left);
+            left.addAll(insisting);
             left = sortAttackers(left);
 
             if ( LOG_AI_ATTACKS )

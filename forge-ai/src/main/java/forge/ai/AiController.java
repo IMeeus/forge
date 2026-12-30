@@ -641,6 +641,12 @@ public class AiController {
             return null;
         }
 
+        final CardCollection options = landList;
+        final Card wanted = DeckBehavior.ask(player, behavior -> behavior.land(player, options), null);
+        if (wanted != null) {
+            return wanted;
+        }
+
         CardCollection nonLandsInHand = CardLists.filter(player.getCardsIn(ZoneType.Hand), CardPredicates.NON_LANDS);
 
         // Some considerations for Momir/MoJhoSto
@@ -1631,6 +1637,10 @@ public class AiController {
             String exMsg = String.format("AI confirmAction does not know what to decide about %s mode (%s is null).",
                     mode, sa == null ? "SA" : "API");
             throw new IllegalArgumentException(exMsg);
+        }
+        final Boolean decided = DeckBehavior.ask(player, behavior -> behavior.confirm(player, sa), null);
+        if (decided != null) {
+            return decided;
         }
         return SpellApiToAi.Converter.get(api).confirmAction(player, sa, mode, message, params);
     }
