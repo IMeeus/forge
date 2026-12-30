@@ -83,7 +83,7 @@ import forge.util.AITimeoutTracker;
  * Wight of the Reliquary: sacrifice only a token or a creature worth less than a land, at the end of the turn before ours.
  * Ribtruss Roaster: devour every token with 2 power or less: each one gives a Pest every turn.
  * Beledros Witherbloom: pay 10 life for our lands when that leaves 15, we don't die next turn without that life, and
- *     there is an expensive card in hand to cast with them.
+ *     there is a card with mana value 6 or more in hand to cast with them.
  * Stensian Sanguinist: deathtouch goes to the attacker that is hardest to block, because it has to hit a player.
  * Deadly Brew: with no creature of our own, or one that is worth little.
  * The Legend of Kyoshi: with a creature with 3 or more power.
@@ -353,7 +353,7 @@ public final class CardBehavior {
 
     private static boolean isWorthUntapping(final Player ai) {
         final int tapped = CardLists.count(ai.getLandsInPlay(), Card::isTapped);
-        return tapped >= LANDS_FOR_BELEDROS && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && c.getCMC() <= tapped && c.getCMC() >= LANDS_FOR_BELEDROS - 1);
+        return tapped >= LANDS_FOR_BELEDROS && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && c.getCMC() <= tapped && c.getCMC() > LANDS_FOR_BELEDROS);
     }
 
     private static Advice judgeDeluge(final Player ai, final SpellAbility sa) {

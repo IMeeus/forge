@@ -561,10 +561,12 @@ public class CardBehaviorTest extends AITest {
     @Test
     public void beledrosPaysForSomethingBig() {
         final SpellAbility sa = ability(creature("Beledros Witherbloom", ai), ApiType.UntapAll);
-        addCards("Swamp", 5, ai).forEach(l -> l.setTapped(true));
+        addCards("Swamp", 6, ai).forEach(l -> l.setTapped(true));
         phase(PhaseType.MAIN2);
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
         addCardToZone("Creakwood Liege", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "not expensive enough for 10 life");
+        addCardToZone("Craw Wurm", ai, ZoneType.Hand);
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
         ai.setLife(24, null);
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
@@ -650,5 +652,26 @@ public class CardBehaviorTest extends AITest {
         creature("Craw Wurm", second);
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
         Assert.assertEquals(sa.getChosenList().size(), 3, "creatures, planeswalkers and graveyards");
+    }
+
+    /** A fix in Forge itself, not card behavior. */
+    @Test
+    public void jaceIsPaidOnlyToAttackHim() {
+        final Card jace = addCard("Jace, Multiverse Architect", first);
+        jace.setCounters(forge.game.card.CounterEnumType.LOYALTY, 4);
+        final SpellAbility sa = jace.getTriggers().get(0).ensureAbility();
+        sa.setActivatingPlayer(first);
+        addCards("Swamp", 5, ai);
+        game.getPhaseHandler().devModeSet(PhaseType.COMBAT_BEGIN, ai);
+        game.getAction().checkStateEffects(true);
+        final forge.game.cost.Cost cost = new forge.game.cost.Cost("2", false);
+        final forge.util.collect.FCollection<Player> payers = new forge.util.collect.FCollection<>(ai);
+        final SpellAbilityAi effect = SpellApiToAi.Converter.get(sa);
+        Assert.assertFalse(effect.willPayUnlessCost(ai, sa, cost, false, payers), "nothing to attack with");
+        creature("Craw Wurm", ai);
+        Assert.assertTrue(effect.willPayUnlessCost(ai, sa, cost, false, payers), "the Wurm attacks Jace");
+        creature("Colossal Dreadmaw", first);
+        creature("Colossal Dreadmaw", first);
+        Assert.assertFalse(effect.willPayUnlessCost(ai, sa, cost, false, payers), "nobody attacks");
     }
 }

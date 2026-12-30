@@ -414,7 +414,8 @@ public class DinaBehaviorTest extends AITest {
     @Test
     public void rule7KeepsManaForDina() {
         dina();
-        final SpellAbility archer = spell("Blossoming Bogbeast");
+        ai.getLandsInPlay().get(0).setTapped(true);
+        final SpellAbility archer = spell("Poison-Tip Archer");
         Assert.assertEquals(behavior.judge(ai, archer), Advice.NONE, "nothing to sacrifice");
         pest();
         Assert.assertEquals(behavior.judge(ai, archer), Advice.HOLD);
@@ -512,5 +513,61 @@ public class DinaBehaviorTest extends AITest {
         creature("Craw Wurm", first);
         creature("Craw Wurm", first);
         Assert.assertEquals(behavior.aimTrigger(ai, sa), Advice.HOLD, "12 damage, with one of the three blocked");
+    }
+
+    @Test
+    public void rule2RibtrussRoasterComesLast() {
+        addCards("Forest", 5, ai);
+        addCardToZone("Ribtruss Roaster", ai, ZoneType.Hand);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        final SpellAbility sa = chosen();
+        Assert.assertNotNull(sa);
+        Assert.assertEquals(sa.getHostCard().getName(), "Ribtruss Roaster");
+        Assert.assertTrue(behavior.priority(ai, sa) < 0);
+    }
+
+    @Test
+    public void rule6TokenMakersStayHome() {
+        final Card dryad = creature("Tendershoot Dryad", ai);
+        final Combat combat = new Combat(ai);
+        Assert.assertNull(behavior.attacks(ai, dryad, first, combat), "nobody can block it");
+        creature("Craw Wurm", first);
+        Assert.assertEquals(behavior.attacks(ai, dryad, first, combat), Boolean.FALSE);
+        Assert.assertNull(behavior.attacks(ai, dryad, second, combat));
+    }
+
+    @Test
+    public void rule13JenovaIsNotUpgraded() {
+        final SpellAbility sa = addCardToZone("Eldritch Evolution", ai, ZoneType.Hand).getFirstSpellAbility();
+        sa.setActivatingPlayer(ai);
+        addCardToZone("Jumbo Cactuar", ai, ZoneType.Library);
+        dina();
+        creature("Jenova, Ancient Calamity", ai);
+        Assert.assertNull(behavior.sacrifice(ai, sa));
+        final Card sengir = creature("Sengir, the Dark Baron", ai);
+        Assert.assertEquals(behavior.sacrifice(ai, sa), sengir);
+    }
+
+    @Test
+    public void rule15BastionBeforeCombat() {
+        addCards("Swamp", 3, ai);
+        addCardToZone("Bastion of Remembrance", ai, ZoneType.Hand);
+        final SpellAbility sa = chosen();
+        Assert.assertNotNull(sa);
+        Assert.assertEquals(sa.getHostCard().getName(), "Bastion of Remembrance");
+    }
+
+    @Test
+    public void rule7AnExpensiveCardGoesFirst() {
+        dina();
+        pest();
+        addCards("Forest", 1, ai).forEach(l -> l.setTapped(true));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        final SpellAbility roaster = spell("Ribtruss Roaster");
+        Assert.assertEquals(behavior.judge(ai, roaster), Advice.PLAY);
+        Assert.assertEquals(behavior.judge(ai, spell("Poison-Tip Archer")), Advice.NONE);
+        ai.getLandsInPlay().stream().filter(l -> !l.isTapped()).limit(1).forEach(l -> l.setTapped(true));
+        Assert.assertEquals(behavior.judge(ai, spell("Poison-Tip Archer")), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, roaster), Advice.PLAY);
     }
 }

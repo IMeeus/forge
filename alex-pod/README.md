@@ -88,9 +88,10 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - `ReplacementEffect`, `SpellAbility`, `StaticAbility`, `Trigger`: hash codes that are the same in every process. Without this games do not repeat.
 - `GameActionUtil`, `GameAction`: no recalculation of the whole board for every spell because of Inspiring Statuary.
 - `ComboPlan`, `AiController`: predicts whether life is in danger only when a play depends on it.
+- `EffectAi`: the opponents of Jace, Multiverse Architect pay {2} at the beginning of combat only when they are going to attack a Jace. Forge always paid.
 - `AmassAi`: no amass for X=0, and X is as large as can be paid.
 - `AiController`: the deck can say what to discard, which land to play, and whether to do something optional, and a card how many to discard when it may be any number.
-- `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker.
+- `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker, and choose which opponent is attacked first.
 - The AI gets 60 seconds per decision instead of 5 (set in `TableWorker`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a land isn't kept for after combat when the commander is waiting for it, also after it has died.
 - `ComputerUtilMana`: filter lands are also used when the other sources have enough mana but not the right colors. They are paid for with mana the rest of the cost has no use for, and not with what another filter land needs.

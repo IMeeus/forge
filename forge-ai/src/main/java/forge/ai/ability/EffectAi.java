@@ -822,7 +822,27 @@ public class EffectAi extends SpellAbilityAi {
                 return false;
             }
         }
+        if (!sa.hasParam("UnlessSwitched") && isAboutAttacksNotPlanned(payer, sa)) {
+            return false; // Jace, Multiverse Architect: pay only to attack a Jace
+        }
         return super.willPayUnlessCost(payer, sa, cost, alreadyPaid, payers);
+    }
+
+    /** Whether not paying only forbids attacks on certain players or planeswalkers, and the payer won't attack those this turn. */
+    private static boolean isAboutAttacksNotPlanned(final Player payer, final SpellAbility sa) {
+        final String statics = sa.getParam("StaticAbilities");
+        if (statics == null || statics.contains(",") || !payer.getGame().getPhaseHandler().isPlayerTurn(payer)) {
+            return false;
+        }
+        final Map<String, String> params = FileSection.parseToMap(sa.getSVar(statics), FileSection.DOLLAR_SIGN_KV_SEPARATOR);
+        if (!"CantAttack".equals(params.get("Mode")) || !params.containsKey("Target")) {
+            return false;
+        }
+        final Combat combat = new Combat(payer);
+        new AiAttackController(payer).declareAttackers(combat);
+        final String[] forbidden = params.get("Target").split(",");
+        return combat.getAttackers().stream().noneMatch(c -> combat.getDefenderByAttacker(c)
+                .isValid(forbidden, sa.getActivatingPlayer(), sa.getHostCard(), sa));
     }
 
     /**

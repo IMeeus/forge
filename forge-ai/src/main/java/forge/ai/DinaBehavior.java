@@ -37,14 +37,15 @@ import forge.game.zone.ZoneType;
  *    Final Act go before all of these.
  * 2. Without anything in play that keeps making small creatures, a card that does goes before other creatures. Smothering
  *    Abomination waits for one of those, or for two small creatures: it eats a creature every turn. Viscera Seer is cast in
- *    our second main phase.
+ *    our second main phase. So is Ribtruss Roaster when nothing better is left to cast, also with nothing to devour: Dina
+ *    can still give it counters.
  *
  * SMALL CREATURES
  *
  * 3. These we sacrifice freely: tokens with 2 power or less, Nested Shambler and Simulacrum Shaper. First what comes back by
  *    itself: the Snake of Ophiomancer, a Pest with Pest Rescuer or Beledros Witherbloom, a Saproling with Tendershoot Dryad,
- *    a Worm with Creakwood Liege. With two or more of those, also when they have grown. Not when we would die next turn without it as
- *    a blocker.
+ *    a Worm with Creakwood Liege. With two or more of those, also when they have grown. Not when we would die next turn
+ *    without it as a blocker.
  * 4. As long as Dina can still draw a card this turn (she does once every turn, also in the turns of the opponents), or
  *    Smothering Abomination is in play, sacrifice one of them at the end of the turn. Viscera Seer, Woe Strider, Umbral
  *    Collar Zealot, Yahenni and High Market do it for free. Grim Backwoods and Erebos do it at the end of the turn before
@@ -55,10 +56,12 @@ import forge.game.zone.ZoneType;
  * DINA'S ABILITY
  *
  * 6. She stays home: attacking would tap her. Only to knock a player out does she attack. Hermit Druid never attacks.
+ *    Tendershoot Dryad, Creakwood Liege, Pest Rescuer and Ophiomancer attack only when they survive it, or to knock a player
+ *    out.
  * 7. She sacrifices the small creature with the most power at the end of the turn before ours. In our own second main phase
  *    if Defiling Daemogoth, Witch of the Moors or Eccentric Pestfinder wants us to gain life this turn, or if a Mutant can
  *    die (rule 10). With six mana or more we keep {2} for this when there is a small creature with power and nothing that
- *    sacrifices for free, except to cast a card of rule 2 or one with mana value 6 or more.
+ *    sacrifices for free, except to cast a card of rule 2 or one with mana value 5 or more.
  * 8. In response, when a creature with power is about to die without killing anything, she takes that one, the biggest. And
  *    any creature but herself when we would die in this combat without the life.
  * 9. The counters go where they do most: Ribtruss Roaster, then Gyre Sage as long as we have fewer than eight lands, Jenova,
@@ -73,8 +76,8 @@ import forge.game.zone.ZoneType;
  *
  * JUMBO CACTUAR
  *
- * 11. It attacks an opponent who has nothing to block it with, if there is one. It attacks when nobody can block it, when it survives the blockers, and always when Dina can use her ability. Before that attack we
- *     keep {2} for her.
+ * 11. It attacks an opponent who has nothing to block it with, if there is one. Otherwise it attacks when it survives the
+ *     blockers, and always when Dina can use her ability. Before that attack we keep {2} for her.
  * 12. When it is blocked, Dina sacrifices it after blocks, and the counters go to an attacker that gets through. When it is
  *     not, she sacrifices it after combat. Those counters never go to Ribtruss Roaster or Nested Shambler, and
  *     Tend the Pests never takes a creature with more than 20 power: thousands of tokens would stop the game.
@@ -83,12 +86,13 @@ import forge.game.zone.ZoneType;
  *
  * 13. Searching for a creature: Jumbo Cactuar when Dina is in play and it can be cast soon; then something that keeps making
  *     small creatures, when we have none; then Forge's choice. Eldritch Evolution puts it into play at once, so there mana
- *     doesn't count. It sacrifices the least valuable creature with mana value 3 or more, never Dina or one with counters.
+ *     doesn't count. It sacrifices the least valuable creature with mana value 3 or more, never Dina, Jenova or one with counters.
  *     Dina's Guidance is cast in our second main phase or at the end of the turn before ours: before other spells when it
  *     finds one of these, otherwise after them.
  * 14. Tend the Pests waits for a creature with 3 or more power that is about to die.
  * 15. When creatures that die drain the opponents (Bastion of Remembrance, Poison-Tip Archer, South Wind Avatar), and enough
  *     of them can be sacrificed for free to knock out a player, do that.
+ *     Bastion of Remembrance is cast before combat, so that it also drains for what dies there.
  * 16. Erebos costs 2 life a card: only with more than 10 life, more than 10 cards in the library, and when we don't die next
  *     turn for want of that life.
  */
@@ -105,6 +109,7 @@ final class DinaBehavior extends DeckBehavior {
     private static final String BACKWOODS = "Grim Backwoods";
     private static final String GUIDANCE = "Dina's Guidance";
     private static final String PLANAR = "Planar Engineering";
+    private static final String BASTION = "Bastion of Remembrance";
     private static final String ABOMINATION = "Smothering Abomination";
     private static final Set<String> WIPES = Set.of("Toxic Deluge", "Culling Ritual", "Final Act");
     private static final Set<String> FREE_OUTLETS = Set.of("Viscera Seer", "Woe Strider", "Umbral Collar Zealot", YAHENNI, "High Market");
@@ -113,6 +118,7 @@ final class DinaBehavior extends DeckBehavior {
     private static final Set<String> RAMP_SPELLS = Set.of("Cultivate", "Cycle of Renewal", "Restorative Technique", PLANAR);
     /** The best first. */
     private static final List<String> MAKERS = List.of("Beledros Witherbloom", "Tendershoot Dryad", "Creakwood Liege", "Pest Rescuer", "Ophiomancer");
+    private static final Set<String> STAY_HOME = Set.of("Tendershoot Dryad", "Creakwood Liege", "Pest Rescuer", "Ophiomancer");
     private static final Set<String> LIKES_TO_DIE = Set.of(SHAMBLER, "Simulacrum Shaper");
     private static final Set<String> WANTS_LIFE_GAIN = Set.of("Defiling Daemogoth", "Witch of the Moors", "Eccentric Pestfinder");
     private static final int FEW_LANDS = 4;
@@ -120,7 +126,7 @@ final class DinaBehavior extends DeckBehavior {
     private static final int CHEAP_DINA = 5;
     private static final int FIRST_DINA = 3;
     private static final int MANA_TO_KEEP_SOME = 6;
-    private static final int EXPENSIVE = 6;
+    private static final int EXPENSIVE = 5;
     private static final int SMALL_POWER = 2;
     private static final int ABILITY_COST = 2;
     private static final int HUGE = 20;
@@ -151,6 +157,8 @@ final class DinaBehavior extends DeckBehavior {
         }
         return switch (name) {
         case "Viscera Seer" -> ai.getGame().getPhaseHandler().is(PhaseType.MAIN2, ai) && isOwnMain(ai) ? Advice.PLAY : Advice.HOLD; // rule 2
+        case ROASTER -> ai.getGame().getPhaseHandler().is(PhaseType.MAIN2, ai) && isOwnMain(ai) ? Advice.PLAY : Advice.NONE; // rule 2
+        case BASTION -> isOwnMain(ai) ? Advice.PLAY : Advice.HOLD; // rule 15
         case ABOMINATION -> has(ai, Set.copyOf(MAKERS)) || CardLists.count(ai.getCreaturesInPlay(), c -> isSmall(ai, c)) >= 2
                 ? Advice.NONE : Advice.HOLD; // rule 2
         case DINA -> isOwnMain(ai) && !dinaWaits(ai) ? Advice.PLAY : Advice.HOLD; // rule 1
@@ -376,7 +384,7 @@ final class DinaBehavior extends DeckBehavior {
 
     /** Rule 15. */
     private static boolean drainKills(final Player ai, final List<Card> able) {
-        final int bastions = CardLists.count(ai.getCardsIn(ZoneType.Battlefield), c -> c.getName().equals("Bastion of Remembrance"));
+        final int bastions = CardLists.count(ai.getCardsIn(ZoneType.Battlefield), c -> c.getName().equals(BASTION));
         final int archers = CardLists.count(ai.getCreaturesInPlay(), c -> c.getName().equals("Poison-Tip Archer"));
         final int avatars = CardLists.count(ai.getCreaturesInPlay(), c -> c.getName().equals("South Wind Avatar"));
         final int each = bastions + archers + avatars * (1 + bastions);
@@ -442,7 +450,7 @@ final class DinaBehavior extends DeckBehavior {
     /** Rule 13: what Eldritch Evolution sacrifices; null when it brings nothing better. */
     private static Card toUpgrade(final Player ai, final SpellAbility sa) {
         return able(ai, sa).stream().filter(c -> !c.isToken() && c.getCMC() >= UPGRADE_FROM && c.getCounters(CounterEnumType.P1P1) == 0
-                && !(c.getName().equals(CACTUAR))).sorted(BY_VALUE).filter(c -> {
+                && !c.getName().equals(CACTUAR) && !c.getName().equals(JENOVA)).sorted(BY_VALUE).filter(c -> {
                     final List<Card> found = CardLists.filter(ai.getCardsIn(ZoneType.Library), o -> o.isCreature() && o.getCMC() <= c.getCMC() + 2);
                     return wanted(ai, found, false) != null || found.stream().anyMatch(o -> ComputerUtilCard.evaluateCreature(o)
                             >= ComputerUtilCard.evaluateCreature(c) + WORTH_UPGRADING);
@@ -511,6 +519,9 @@ final class DinaBehavior extends DeckBehavior {
         if (RAMP_SPELLS.contains(name)) {
             return -8;
         }
+        if (name.equals(ROASTER)) {
+            return -7;
+        }
         return MAKERS.contains(name) && !has(ai, Set.copyOf(MAKERS)) ? 50 : 0;
     }
 
@@ -530,7 +541,7 @@ final class DinaBehavior extends DeckBehavior {
     }
 
     /** Rule 11: of those who can't block Jumbo Cactuar, the one with the most life. */
-    
+    @Override
     protected Player defender(final Player ai) {
         return ai.getCreaturesInPlay().stream().filter(c -> c.getName().equals(CACTUAR) && CombatUtil.canAttack(c)).findFirst()
                 .flatMap(c -> ai.getOpponents().stream().filter(p -> CombatUtil.canAttack(c, p) && TableAttackBehavior.blockersAgainst(c, p).isEmpty())
@@ -542,6 +553,10 @@ final class DinaBehavior extends DeckBehavior {
     protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
         if (attacker.getName().equals(DINA)) {
             return defender instanceof Player p && TableAttackBehavior.finishes(attacker, p);
+        }
+        if (STAY_HOME.contains(attacker.getName()) && !(defender instanceof Player p
+                && (TableAttackBehavior.finishes(attacker, p) || TableAttackBehavior.survives(ai, attacker, p)))) {
+            return false;
         }
         if (!attacker.getName().equals(CACTUAR)) {
             return attacker.getName().equals("Hermit Druid") ? Boolean.FALSE : null;
