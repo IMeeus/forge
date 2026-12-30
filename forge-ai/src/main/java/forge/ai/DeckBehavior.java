@@ -1,19 +1,26 @@
 package forge.ai;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
+import forge.card.MagicColor;
 import forge.game.GameEntity;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CardPredicates;
 import forge.game.combat.Combat;
+import forge.game.combat.CombatUtil;
+import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseHandler;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
@@ -41,6 +48,7 @@ public abstract class DeckBehavior {
             Map.entry("cloud", CloudBehavior::new),
             Map.entry("dina", DinaBehavior::new),
             Map.entry("elementals", ElementalsBehavior::new),
+            Map.entry("jace", JaceBehavior::new),
             Map.entry("nelly-borca", NellyBehavior::new),
             Map.entry("ozai", OzaiBehavior::new),
             Map.entry("sauron", SauronBehavior::new),
@@ -56,6 +64,9 @@ public abstract class DeckBehavior {
     private static final int LAST_PRIORITY = -10;
 
     private int failures;
+    /** The basic lands we searched for this turn: they may still be on their way. */
+    private final List<Card> fetched = new ArrayList<>();
+    private int fetchedOn;
 
     public static boolean exists(final String deck) {
         return BEHAVIORS.containsKey(deck);
@@ -167,6 +178,36 @@ public abstract class DeckBehavior {
         return ph.isPlayerTurn(ai) && ph.getPhase().isMain() && ai.getGame().getStack().isEmpty();
     }
 
+    /** When we search our library for a basic land: one that makes the color we lack most. Null for anything else. */
+    protected GameEntity basicWeLack(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        if (sa.getApi() != ApiType.ChangeZone || !sa.getParamOrDefault("Origin", "").contains("Library")
+                || !options.stream().allMatch(o -> o instanceof Card c && c.isBasicLand() && c.getOwner().equals(ai))) {
+            return null;
+        }
+        final int turn = ai.getGame().getPhaseHandler().getTurn();
+        if (turn != fetchedOn) {
+            fetched.clear();
+            fetchedOn = turn;
+        }
+        final Map<String, Card> byColor = options.stream().map(Card.class::cast).filter(c -> !c.getManaAbilities().isEmpty())
+                .collect(Collectors.toMap(DeckBehavior::colorOf, c -> c, (a, b) -> a, LinkedHashMap::new));
+        final String wanted = CardBehavior.colorWeLack(ai, byColor.keySet(), fetched);
+        final Card land = wanted == null ? null : byColor.get(wanted);
+        if (land != null) {
+            fetched.add(land);
+        }
+        return land;
+    }
+
+    private static String colorOf(final Card basic) {
+        for (final byte color : MagicColor.WUBRG) {
+            if (basic.getManaAbilities().stream().anyMatch(m -> m.canProduce(MagicColor.toShortString(color)))) {
+                return MagicColor.toLongString(color);
+            }
+        }
+        return MagicColor.Constant.COLORLESS;
+    }
+
     static int cost(final SpellAbility sa) {
         return sa.getPayCosts() == null ? 0 : sa.getPayCosts().getTotalMana().getCMC();
     }
@@ -241,6 +282,17 @@ public abstract class DeckBehavior {
     protected static Card hardestHitter(final Collection<Card> creatures) {
         return creatures.stream().max(Comparator.comparingInt(Card::getNetCombatDamage)
                 .thenComparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+    }
+
+    protected static int damage(final Card c) {
+        return c.getNetCombatDamage() * (c.hasKeyword(Keyword.DOUBLE_STRIKE) ? 2 : 1);
+    }
+
+    /** We can knock this player out, also when every creature that can block stops one of our hardest hitters. */
+    protected static boolean breaksThrough(final Player ai, final Player defender) {
+        final long blockers = defender.getCreaturesInPlay().stream().filter(CombatUtil::canBlock).count();
+        return ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, defender)).map(DeckBehavior::damage)
+                .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= defender.getLife();
     }
 
     protected static boolean canAttackAnotherThan(final Player ai, final Card c) {

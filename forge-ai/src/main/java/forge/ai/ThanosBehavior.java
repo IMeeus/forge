@@ -1,17 +1,11 @@
 package forge.ai;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-import forge.card.MagicColor;
 import forge.game.GameEntity;
-import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
@@ -89,10 +83,6 @@ final class ThanosBehavior extends DeckBehavior {
     private static final int ENOUGH_POWER = 3;
     private static final int OUT_OF_REACH = 100;
 
-    /** The basic lands we searched for this turn: they may still be on their way. */
-    private final List<Card> fetched = new ArrayList<>();
-    private int fetchedOn;
-
     private static boolean has(final Player ai, final String name) {
         return ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> c.getName().equals(name));
     }
@@ -106,32 +96,7 @@ final class ThanosBehavior extends DeckBehavior {
     /** Rule 1. */
     @Override
     protected GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
-        if (sa.getApi() != ApiType.ChangeZone || !sa.getParamOrDefault("Origin", "").contains("Library")
-                || !options.stream().allMatch(o -> o instanceof Card c && c.isBasicLand() && c.getOwner().equals(ai))) {
-            return null;
-        }
-        final int turn = ai.getGame().getPhaseHandler().getTurn();
-        if (turn != fetchedOn) {
-            fetched.clear();
-            fetchedOn = turn;
-        }
-        final Map<String, Card> byColor = options.stream().map(Card.class::cast).filter(c -> !c.getManaAbilities().isEmpty())
-                .collect(Collectors.toMap(ThanosBehavior::colorOf, c -> c, (a, b) -> a, LinkedHashMap::new));
-        final String wanted = CardBehavior.colorWeLack(ai, byColor.keySet(), fetched);
-        final Card land = wanted == null ? null : byColor.get(wanted);
-        if (land != null) {
-            fetched.add(land);
-        }
-        return land;
-    }
-
-    private static String colorOf(final Card basic) {
-        for (final byte color : MagicColor.WUBRG) {
-            if (basic.getManaAbilities().stream().anyMatch(m -> m.canProduce(MagicColor.toShortString(color)))) {
-                return MagicColor.toLongString(color);
-            }
-        }
-        return MagicColor.Constant.COLORLESS;
+        return basicWeLack(ai, sa, options);
     }
 
     // Casting
@@ -228,10 +193,6 @@ final class ThanosBehavior extends DeckBehavior {
                         .noneMatch(b -> ComputerUtilCombat.canDestroyAttacker(ai, attacker, b, null, false));
     }
 
-    private static int damage(final Card c) {
-        return c.getNetCombatDamage() * (c.hasKeyword(Keyword.DOUBLE_STRIKE) ? 2 : 1);
-    }
-
     /** Rule 8. */
     private static boolean mayLeave(final Player ai, final Card attacker, final Combat combat) {
         if (attacker.hasKeyword(Keyword.VIGILANCE)) {
@@ -287,7 +248,7 @@ final class ThanosBehavior extends DeckBehavior {
     @Override
     protected Player defender(final Player ai) {
         final Comparator<Player> threat = Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o));
-        final Player dying = ai.getOpponents().stream().filter(o -> canKnockOut(ai, o)).max(threat).orElse(null);
+        final Player dying = ai.getOpponents().stream().filter(o -> breaksThrough(ai, o)).max(threat).orElse(null);
         if (dying != null) {
             return dying;
         }
@@ -296,12 +257,5 @@ final class ThanosBehavior extends DeckBehavior {
                 .max(threat).orElse(null);
         return safe != null || ai.getOpponents().stream().allMatch(o -> isInReach(ai, o)) ? safe
                 : ai.getOpponents().stream().filter(o -> isInReach(ai, o)).max(threat).orElse(null);
-    }
-
-    /** When every creature that can block stops one of our hardest hitters. */
-    private static boolean canKnockOut(final Player ai, final Player defender) {
-        final long blockers = defender.getCreaturesInPlay().stream().filter(CombatUtil::canBlock).count();
-        return ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, defender)).map(ThanosBehavior::damage)
-                .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= defender.getLife();
     }
 }

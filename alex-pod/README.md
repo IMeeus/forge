@@ -59,7 +59,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `jace`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 

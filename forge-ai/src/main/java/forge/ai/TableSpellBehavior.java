@@ -81,9 +81,10 @@ public final class TableSpellBehavior {
             return ComputerUtilCombat.lifeInSeriousDanger(ai, combat)
                     && power(CardLists.filter(combat.getAttackersOf(ai), c -> !lost.contains(c) && !combat.isBlocked(c))) < ai.getLife();
         }
-        return TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null) && ai.getOpponents().stream()
-                .allMatch(o -> power(CardLists.filter(o.getCreaturesInPlay(), c -> !lost.contains(c)
-                        && ComputerUtilCombat.canAttackNextTurn(c, ai))) < ai.getLife());
+        // the prediction comes last: on a large board it takes seconds
+        return ai.getOpponents().stream().allMatch(o -> power(CardLists.filter(o.getCreaturesInPlay(), c -> !lost.contains(c)
+                        && ComputerUtilCombat.canAttackNextTurn(c, ai))) < ai.getLife())
+                && TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null);
     }
 
     private static int power(final List<Card> creatures) {

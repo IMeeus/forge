@@ -3,9 +3,12 @@ package forge.ai;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -133,6 +136,45 @@ import forge.util.AITimeoutTracker;
  * Wondrous Revival: for at least two Heroes, the best three.
  * Stargaze: after combat, for 3 or more, as long as we keep 10 life.
  * The Thriving lands: they get the color that we lack most.
+ *
+ * Trading a creature for what the library has. The creature we give up is always the least one we have, never a land or a commander, nor
+ *     Darksteel Angel with 10 life or less,
+ *     and only when the cards we may find are on average worth clearly more (about a 4/4 more than a 1/1 token):
+ * Polymorph, Proteus Staff: a creature of ours, never one of an opponent, because its controller gets the new one.
+ * Jace, Multiverse Architect, Identity Echo: also a Jace Token with less than 3 loyalty, or another planeswalker with 1 loyalty that we have used.
+ * Mass Polymorph: after combat, with at least two creatures, when what we may expect is worth much more than all of them.
+ * Synthetic Destiny: the same, in the second main phase of the turn before ours, so that the new creatures can attack at once. Also
+ *     in answer to a board wipe.
+ *
+ * Planeswalkers use their best ability in our first main phase, and in the end step of other turns when they may:
+ * Jace, Multiverse Architect: trade a creature (-3) when he keeps loyalty, and with his last loyalty only when we have no strong creature.
+ *     Otherwise draw, also with a full hand, as long as 10 cards are left in the library.
+ * Jace Token: draw a card with 3 loyalty or more. With Way of the Deathbringer it turns a small token into a Beast, unless something of ours
+ *     trades creatures. Otherwise it gains loyalty with Way of the Pyromancer, or surveils.
+ * Ajani Steadfast: not before combat without a creature or another planeswalker. The emblem; counters with at least four other creatures and planeswalkers; otherwise he helps our hardest hitter.
+ * Ajani Unrelenting: 4 damage when that kills at least two creatures of the opponents worth twice what we lose, or saves us. A new
+ *     hand only instead of at most three cards, and when it is at least three cards larger. Otherwise haste.
+ * Chandra, Torch of Defiance: the emblem; 4 damage when that kills a creature that matters (as the table behavior save-removal); mana when it
+ *     lets us cast a permanent; otherwise the top card.
+ * Elspeth, Sun's Champion: destroy the big creatures as Ajani Unrelenting does; the emblem with at least four creatures; otherwise Soldiers.
+ * Garruk, Veiled Butcher: sacrifice when we have nothing or something small to give and at least two opponents have a creature; discard when
+ *     he keeps loyalty and two opponents have two cards; otherwise weaken their hardest hitter.
+ * Kasmina, Enigmatic Mentor: a Wizard, as long as she can.
+ * Teferi, Temporal Archmage: untap lands and mana rocks when that lets us do something more, otherwise a card after combat.
+ * The Eternal Wanderer: each opponent keeps the worst creature and we keep the best one (Darksteel Angel with 10 life or less), when that is worth it as with Ajani Unrelenting.
+ *     Otherwise exile a big token, which does not come back, or make a Samurai.
+ * Vraska, Betrayal's Sting: poison; a Treasure of a creature that matters; otherwise draw, with more than 5 life.
+ *
+ * Martial Coup, White Sun's Twilight: for 5 or more as the table behavior board-wipes. For 3 or 4 when we have a card that trades
+ *     creatures and too few of them.
+ * Secure the Wastes, Grand Crescendo: at the end of the turn before ours for 4 or more, or 2 when we want creatures to trade. Grand
+ *     Crescendo also in answer to a board wipe when we have a strong creature.
+ * United Front: before combat, when we then have at least five creatures, or for 2 when we want creatures to trade; not while we can cast a permanent for 4 or more.
+ * Shark Typhoon: before other spells. Cycle it only for 3 or more at the end of the turn before ours, when we can't make 6 mana.
+ * Return to the Light Realms: for permanents worth two strong creatures.
+ * Dack Fayden, Helping Hand: not with one opponent left: his creature would attack us.
+ * Jace's Machinations: at the end of the turn before ours: our Jaces then act in that turn and again in ours.
+ * Ripples of Potential: in our own end step with at least two planeswalkers, which are then safe until our next turn.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -166,7 +208,7 @@ public final class CardBehavior {
 
     private static final String SCARLETT = "Headliner Scarlett";
     private static final String VOYAGE = "Haunting Voyage";
-    private static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll);
+    static final Set<ApiType> WIPES = Set.of(ApiType.DestroyAll, ApiType.DamageAll, ApiType.SacrificeAll);
     private static final String ENDURANCE = "Endurance";
     private static final int POWER_TO_DRAW = 4;
     private static final int HAND_TO_DRAW = 4;
@@ -226,13 +268,17 @@ public final class CardBehavior {
 
     static GameEntity choose(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
         final GameEntity deck = DeckBehavior.ask(ai, d -> d.choose(ai, sa, options), null);
-        return deck != null ? deck : guarded(ai, () -> chooseCard(sa, options), null);
+        return deck != null ? deck : guarded(ai, () -> chooseCard(ai, sa, options), null);
     }
 
     /** Picks what to sacrifice as a cost; null: no opinion. */
     static Card sacrifice(final Player ai, final SpellAbility sa) {
         final Card deck = DeckBehavior.ask(ai, d -> d.sacrifice(ai, sa), null);
-        return deck != null ? deck : guarded(ai, () -> sa.getHostCard().getName().equals(WIGHT) ? forWight(ai, sa) : null, null);
+        return deck != null ? deck : guarded(ai, () -> switch (sa.getHostCard().getName()) {
+        case WIGHT -> forWight(ai, sa);
+        case PlaneswalkerCards.JACE_TOKEN -> PlaneswalkerCards.toBeast(ai);
+        default -> null;
+        }, null);
     }
 
     /** For "sacrifice any number of permanents"; null: no opinion. */
@@ -306,6 +352,20 @@ public final class CardBehavior {
             return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         }
         return switch (sa.getHostCard().getName()) {
+        case "Polymorph" -> isMain(ai, PhaseType.MAIN1) || isMain(ai, PhaseType.MAIN2) ? DeckBehavior.playOn(sa, PlaneswalkerCards.toTrade(ai, sa, false)) : Advice.HOLD;
+        case PlaneswalkerCards.STAFF -> DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Mass Polymorph" -> isMain(ai, PhaseType.MAIN2) && PlaneswalkerCards.swapIsGood(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Synthetic Destiny" -> PlaneswalkerCards.judgeDestiny(ai);
+        case "Martial Coup", "White Sun's Twilight" -> PlaneswalkerCards.judgeTokensAndWipe(ai, sa);
+        case "Secure the Wastes" -> PlaneswalkerCards.judgeWastes(ai, sa);
+        case "Grand Crescendo" -> PlaneswalkerCards.judgeCrescendo(ai, sa);
+        case "United Front" -> PlaneswalkerCards.judgeFront(ai, sa);
+        case "Shark Typhoon" -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
+        case "Return to the Light Realms" -> PlaneswalkerCards.judgeLightRealms(ai);
+        case "Ajani Steadfast" -> isMain(ai, PhaseType.MAIN1) && ai.getCreaturesInPlay().isEmpty() && ai.getPlaneswalkersInPlay().isEmpty() ? Advice.HOLD : Advice.NONE;
+        case "Dack Fayden, Helping Hand" -> ai.getOpponents().size() < 2 ? Advice.HOLD : Advice.NONE;
+        case "Jace's Machinations" -> isEndBeforeOurs(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Ripples of Potential" -> PlaneswalkerCards.judgeRipples(ai);
         case "Arcane Denial" -> judgeDenial(ai, sa);
         case "Everflowing Chalice" -> judgeChalice(ai);
         case DECREE -> DeckBehavior.isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? Advice.PLAY : Advice.HOLD;
@@ -571,7 +631,7 @@ public final class CardBehavior {
         return Advice.PLAY;
     }
 
-    private static boolean isMain(final Player ai, final PhaseType phase) {
+    static boolean isMain(final Player ai, final PhaseType phase) {
         return DeckBehavior.isOwnMain(ai) && ai.getGame().getPhaseHandler().is(phase);
     }
 
@@ -624,7 +684,13 @@ public final class CardBehavior {
 
     private static Advice judgeAbility(final Player ai, final SpellAbility sa) {
         final Card host = sa.getHostCard();
+        if (sa.isPwAbility()) {
+            return PlaneswalkerCards.judge(ai, sa);
+        }
         return switch (host.getName()) {
+        case PlaneswalkerCards.STAFF, PlaneswalkerCards.ECHO -> !DeckBehavior.isOwnMain(ai) ? Advice.HOLD
+                : DeckBehavior.playOn(sa, PlaneswalkerCards.toTrade(ai, sa, host.getName().equals(PlaneswalkerCards.ECHO)));
+        case "Shark Typhoon" -> sa.isCycling() ? PlaneswalkerCards.cycleTyphoon(ai, sa) : Advice.NONE;
         case "Priest of Fell Rites" -> {
             if (!DeckBehavior.isOwnMain(ai)) {
                 yield Advice.HOLD;
@@ -830,7 +896,7 @@ public final class CardBehavior {
         return asked;
     }
 
-    private static boolean isEndBeforeOurs(final Player ai) {
+    static boolean isEndBeforeOurs(final Player ai) {
         final PhaseHandler ph = ai.getGame().getPhaseHandler();
         return ph.is(PhaseType.END_OF_TURN) && !ph.isPlayerTurn(ai) && ph.isPlayerNextTurn(ai) && ai.getGame().getStack().isEmpty();
     }
@@ -856,10 +922,15 @@ public final class CardBehavior {
         }
         int best = 0;
         int most = Integer.MIN_VALUE;
-        for (int x = 1; x < ai.getLife(); x++) {
-            final int size = x;
-            final List<Card> lost = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && (c.getNetToughness() <= size
-                    || !c.hasKeyword(Keyword.INDESTRUCTIBLE) && ComputerUtilCombat.getDamageToKill(c, false) <= size));
+        final Map<Card, Integer> diesTo = new LinkedHashMap<>();
+        ai.getGame().getCardsIn(ZoneType.Battlefield).stream().filter(Card::isCreature).forEach(c -> diesTo.put(c, Math.max(1, c.hasKeyword(Keyword.INDESTRUCTIBLE)
+                ? c.getNetToughness() : Math.min(c.getNetToughness(), ComputerUtilCombat.getDamageToKill(c, false)))));
+        // only the sizes that take one more creature: with a life total in the thousands, trying every size takes minutes
+        for (final int x : new TreeSet<>(diesTo.values())) {
+            if (x >= ai.getLife()) {
+                break;
+            }
+            final List<Card> lost = diesTo.keySet().stream().filter(c -> diesTo.get(c) <= x).collect(Collectors.toList());
             final boolean saves = TableSpellBehavior.savesUs(ai, lost);
             if (!saves && (ai.getLife() - x < LIFE_TO_KEEP || !TableSpellBehavior.isGoodTrade(ai, lost))) {
                 continue;
@@ -1059,7 +1130,10 @@ public final class CardBehavior {
         return c.getManaCost().countX() == 0;
     }
 
-    private static GameEntity chooseCard(final SpellAbility sa, final Collection<? extends GameEntity> options) {
+    private static GameEntity chooseCard(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        if (sa.getApi() == ApiType.ChooseCard && sa.getHostCard().getName().equals(PlaneswalkerCards.WANDERER)) {
+            return PlaneswalkerCards.keptByWanderer(ai, options.stream().map(Card.class::cast).collect(Collectors.toList()));
+        }
         if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
             return options.stream().findFirst().orElse(null);
         }
