@@ -37,6 +37,16 @@
           "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.diesNextTurn < DinaBehavior.small < DinaBehavior.forOutlet"
         }
       ]
+    },
+    {
+      "look": 2,
+      "run": "thanos-1231",
+      "date": "2026-12-31",
+      "code": "05045fbeb5",
+      "games": [],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -121,7 +131,8 @@
           "turn": 36,
           "seed": 3006
         }
-      ]
+      ],
+      "shared": "targets-ward-it-does-not-pay"
     },
     {
       "id": "r1-4",
@@ -200,6 +211,34 @@
       ],
       "shared": "attacks-who-cannot-lose",
       "fix": "Table behavior skip-unbeatable: who can't lose the game is only attacked when nobody else is left, and never counts as a knockout"
+    },
+    {
+      "id": "r2-1",
+      "run": "thanos-1231",
+      "game": 0,
+      "turn": 37,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "dina had Gideon the Oathless: each creature that enters on jace's side costs him 1 life. At 17 life he cast Secure the Wastes for ten Warriors and fell to 7, and in his own next turn he played on until he was dead. In game 4, at 3 life, he cast his commander into The Frightful Four, which costs a player the mana value of the first noncreature spell, and died.",
+      "better": "Count what the opponents' permanents make a spell or ability cost in life, and never pay the last of it.",
+      "seed": 4001,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "thanos-1231",
+          "game": 4,
+          "turn": 37,
+          "seed": 4005
+        }
+      ]
     }
   ]
 }

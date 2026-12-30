@@ -2,7 +2,8 @@
   "deck": "thanos",
   "tunings": [
     {
-      "started": "2026-12-31T00:05:53"
+      "started": "2026-12-31T00:05:53",
+      "ended": "2026-12-31T00:28:37"
     }
   ],
   "looks": [
@@ -39,6 +40,52 @@
           "seconds": 15,
           "cutOff": false,
           "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.diesNextTurn < DinaBehavior.small < DinaBehavior.forOutlet"
+        }
+      ]
+    },
+    {
+      "look": 2,
+      "run": "thanos-1231",
+      "date": "2026-12-31",
+      "code": "05045fbeb5",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 5,
+          "turn": 28,
+          "player": "jace",
+          "seconds": 10,
+          "cutOff": false,
+          "where": "ComputerUtilCombat.predictDamageTo < ComputerUtilCombat.damageDestroysAttacker < ComputerUtilCombat.canDestroyAttacker < AiAttackController.computeDeathtouchPlan"
+        },
+        {
+          "game": 6,
+          "turn": 27,
+          "player": "ozai",
+          "seconds": 11,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < OzaiBehavior.isNeededAtHome < OzaiBehavior.wantsToAttack"
+        },
+        {
+          "game": 6,
+          "turn": 27,
+          "player": "ozai",
+          "seconds": 11,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < OzaiBehavior.isNeededAtHome < OzaiBehavior.wantsToAttack"
         }
       ]
     }
@@ -129,7 +176,7 @@
         "sauron-dark-lord",
         "thanos"
       ],
-      "status": "fixed",
+      "status": "open",
       "seen": [
         {
           "run": "custom-1230",
@@ -142,10 +189,22 @@
           "game": 4,
           "turn": 28,
           "seed": 3005
+        },
+        {
+          "run": "thanos-1231",
+          "game": 6,
+          "turn": 21,
+          "seed": 4007,
+          "happened": "Now with Stargaze: it stayed in hand the whole game, also on turns 21 and 29 with three or four lands and no land in hand. The new rule skips spells with X, and the rule of the card waits for X=3."
+        },
+        {
+          "run": "thanos-1231",
+          "game": 6,
+          "turn": 29,
+          "seed": 4007
         }
       ],
       "shared": "holds-draw-when-short-of-lands",
-      "reproduced": "yes",
       "fix": "Table behavior find-lands: with at most five lands and none in hand, spells that draw go before other spells. Thanos himself still goes first (rule 2), so the turn of the position is the same; in the whole game played again Stock Up came on turn 24 and found a land"
     },
     {
@@ -219,6 +278,195 @@
       ],
       "reproduced": "yes",
       "fix": "Card: on our best creature that would die in combat or to a spell. Checked with rule tests; the turn of the position had no such moment"
+    },
+    {
+      "id": "r2-1",
+      "run": "thanos-1231",
+      "game": 0,
+      "turn": 26,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "Improvisation Capstone exiled Hour of Revelation, which could be cast for free, and it was not. jace had The Ur-Sphinx, Archfiend of Despair, Nissa and his commander; we had only Spider-Woman and Chromatic Lantern. On turn 29 of game 7 the free Austere Command of Power Pack was not cast either, while we had no permanent but lands and the others had four big creatures. Our rule for free spells allows Hour of Revelation here, but Forge decides after it and said no; Austere Command it never allows.",
+      "better": "Cast a wipe that costs nothing when it takes clearly more from the others than from us, also in our upkeep.",
+      "seed": 4001,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "thanos-1231",
+          "game": 7,
+          "turn": 29,
+          "seed": 4008
+        }
+      ]
+    },
+    {
+      "id": "r2-2",
+      "run": "thanos-1231",
+      "game": 1,
+      "turn": 34,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Emeritus of Ideation was prepared: we could cast Ancestral Recall (one blue mana, draws three cards). Hour of Revelation was cast first and destroyed Emeritus, with three lands left untapped. The three cards were never drawn.",
+      "better": "Cast the prepared spell before the wipe that destroys its creature.",
+      "seed": 4002,
+      "seats": [
+        "dina",
+        "jace",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-3",
+      "run": "thanos-1231",
+      "game": 3,
+      "turn": 21,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "table",
+      "shared": "targets-ward-it-does-not-pay",
+      "happened": "The Coming of Galactus (5 mana) targeted Sauron, the Dark Lord, whose ward asks for a legendary creature or artifact. We did not pay, so nothing was destroyed. Ozai, the Phoenix King (7/7) had no ward.",
+      "better": "Choose the best target whose ward we will pay, here Ozai.",
+      "seed": 4004,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-4",
+      "run": "thanos-1231",
+      "game": 6,
+      "turn": 39,
+      "group": "big",
+      "topic": "mana",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "With 18 life, seven lands and no creatures we cast Timeless Lotus and a Talisman, because mana rocks go first. Thanos could be cast for 5. Jumbo Cactuar attacked in the next turn for 10,000 and nothing could block it.",
+      "better": "Late in the game, with an empty board and creatures against us, a creature goes before a mana rock.",
+      "seed": 4007,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-5",
+      "run": "thanos-1231",
+      "game": 9,
+      "turn": 38,
+      "group": "small",
+      "topic": "commander",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Thanos and his ability cost 8 mana together and we had 10, against Sauron, Ovika, an Orc Army and five tokens. Rule 3 held him back: it assumes that the extra cost of casting him again takes our only colorless mana. On turn 41 he was cast with the same mana rocks, and the ability was paid too.",
+      "better": "Pay the extra cost with other mana, and let Thanos and his ability go first.",
+      "seed": 4010,
+      "seats": [
+        "sauron-dark-lord",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-6",
+      "run": "thanos-1231",
+      "game": 3,
+      "turn": 31,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Spectacular Spider-Man (3/2) attacked jace without the flying that costs one mana, and died in a trade with a 2/2 Wizard token. One land was still untapped at the end of the turn.",
+      "better": "Give him flying first, as in the turns before, or keep him home.",
+      "seed": 4004,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-7",
+      "run": "thanos-1231",
+      "game": 5,
+      "turn": 30,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Arcane Signet was cast and tapped for mana in the same turn, with Treasure Nabber on sauron-dark-lord's side: he took the Signet until the end of his next turn.",
+      "better": "Pay with lands first while an opponent has Treasure Nabber.",
+      "seed": 4006,
+      "seats": [
+        "jace",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-8",
+      "run": "thanos-1231",
+      "game": 8,
+      "turn": 27,
+      "group": "debatable",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "situation": "Thanos was a 6/6 with deathtouch and lifelink, and his ability, which destroys half of all creatures, was used: it works once for each time he is cast. ozai had 29 life and one untapped creature, Avatar Roku (6/6). We had 40 life, seven lands and no other creature.",
+      "choice": "Thanos attacked ozai alone, although Roku could block and kill him.",
+      "result": "Roku blocked and both died. We gained 6 life. Thanos cost 5 mana from then on and was not cast again before we lost on turn 35.",
+      "options": [
+        {
+          "option": "As now: he may attack into a creature that can trade with him.",
+          "gains": "He takes a strong creature along, gains life, and comes back with a fresh ability.",
+          "risks": "He costs 2 more each time, and until he is back we have no blocker with deathtouch."
+        },
+        {
+          "option": "He attacks into such a trade only when his ability is used and we can pay for him again next turn.",
+          "gains": "The trade becomes a way to use his ability twice.",
+          "risks": "He stays home more often, so he deals less damage."
+        },
+        {
+          "option": "He never attacks where a blocker can kill him.",
+          "gains": "He stays as a blocker that nobody likes to attack into.",
+          "risks": "With his ability used he does little else for the rest of the game."
+        }
+      ],
+      "recommendation": "The second option: his ability is the best thing he does, and dying is the only way to get it back.",
+      "better": "Trade him only when his ability is used and we can pay for him again next turn.",
+      "seed": 4009,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "waiting-for-alex"
     }
   ]
 }

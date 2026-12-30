@@ -5,6 +5,7 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 | Look | Date | Run | Code | Games read | New: big | Debatable | Small |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-30 | custom-1230 | 4aafc58f60 | 8 | 0 | 1 | 5 |
+| 2 | 2026-12-31 | thanos-1231 | 05045fbeb5 | 0 | 1 | 0 | 0 |
 
 ## Waiting for Alex
 
@@ -18,7 +19,9 @@ Made by `findings.mjs report`. New are the findings that were first seen in that
 
 ## Open
 
-- **r1-3** (custom-1230 game 4, turn 21; small, removal, missing-rule, card, 2 times in 2 games): Venser targeted Sauron, whose ward we did not pay, so the ability was countered. Better: Choose a target without a ward that we can't or won't pay.
+- **r2-1** (thanos-1231 game 0, turn 37; big, loose-cards, missing-rule, table, 2 times in 2 games): dina had Gideon the Oathless: each creature that enters on jace's side costs him 1 life. At 17 life he cast Secure the Wastes for ten Warriors and fell to 7, and in his own next turn he played on until he was dead. In game 4, at 3 life, he cast his commander into The Frightful Four, which costs a player the mana value of the first noncreature spell, and died. Better: Count what the opponents' permanents make a spell or ability cost in life, and never pay the last of it.
+  - Also: thanos-1231 game 4, turn 37
+- **r1-3** (custom-1230 game 4, turn 21; small, removal, missing-rule, card, shared: targets-ward-it-does-not-pay, 2 times in 2 games): Venser targeted Sauron, whose ward we did not pay, so the ability was countered. Better: Choose a target without a ward that we can't or won't pay.
   - Also: custom-1230 game 5, turn 36
 - **r1-4** (custom-1230 game 4, turn 37; small, wipes, missing-rule, card, 2 times in 2 games): Martial Coup was cast for X=4: four tokens and no wipe, with Serra's Emissary, The Ur-Sphinx and Archon of Cruelty in hand. Ozai took the tokens with Insurrection a turn later. Better: Cast Martial Coup for at least X=5, or cast something else.
   - Also: custom-1230 game 6, turn 22
