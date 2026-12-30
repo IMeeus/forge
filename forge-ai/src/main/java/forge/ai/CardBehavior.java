@@ -159,7 +159,7 @@ import forge.util.AITimeoutTracker;
  * Elspeth, Sun's Champion: destroy the big creatures as Ajani Unrelenting does; the emblem with at least four creatures; otherwise Soldiers.
  * Garruk, Veiled Butcher: sacrifice when we have nothing or something small to give and at least two opponents have a creature; discard when
  *     he keeps loyalty and two opponents have two cards; otherwise weaken their hardest hitter.
- * Kasmina, Enigmatic Mentor: a Wizard, as long as she can.
+ * Kasmina, Enigmatic Mentor: a Wizard, as long as she can and 10 cards are left in the library.
  * Teferi, Temporal Archmage: untap lands and mana rocks when that lets us do something more, otherwise a card after combat.
  * The Eternal Wanderer: each opponent keeps the worst creature and we keep the best one (Darksteel Angel with 10 life or less), when that is worth it as with Ajani Unrelenting.
  *     Otherwise exile a big token, which does not come back, or make a Samurai.

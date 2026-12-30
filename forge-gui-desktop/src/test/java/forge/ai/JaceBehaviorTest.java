@@ -362,7 +362,7 @@ public class JaceBehaviorTest extends AITest {
     }
 
     @Test
-    public void rule9GiantsAttackAndTokensStayHome() {
+    public void rule10GiantsAttackAndTokensStayHome() {
         final Card fiend = creature("Archfiend of Despair", ai);
         final Card soldier = token(SOLDIER, ai);
         Assert.assertEquals(behavior.attacks(ai, fiend, first, new Combat(ai)), Boolean.TRUE);
@@ -401,6 +401,24 @@ public class JaceBehaviorTest extends AITest {
     }
 
     @Test
+    public void rule4InstantTokensForJace() {
+        lands(1);
+        addCard("Plains", ai);
+        spell("Secure the Wastes");
+        Assert.assertEquals(played(), "", "at the end of their turn");
+        final Card jace = jace(4);
+        game.getAction().checkStateEffects(true);
+        Assert.assertEquals(played(), "Secure the Wastes");
+        jace.setCounters(CounterEnumType.LOYALTY, 3);
+        Assert.assertEquals(played(), JACE, "he can't stay");
+        jace.setCounters(CounterEnumType.LOYALTY, 4);
+        addCard("Kher Keep", ai);
+        Assert.assertEquals(played(), "Kher Keep", "the cheapest token");
+        token(SOLDIER, ai);
+        Assert.assertEquals(played(), JACE);
+    }
+
+    @Test
     public void rule8KeepsWhatWeCanCastNextTurn() {
         lands(1);
         addCard("Island", ai);
@@ -411,7 +429,30 @@ public class JaceBehaviorTest extends AITest {
     }
 
     @Test
-    public void rule10WhoIsAttackedFirst() {
+    public void rule9KeepsCardsInTheLibrary() {
+        final Card memnarch = creature("Memnarch, the Warden", ai);
+        final SpellAbility rock = spell("Azorius Signet");
+        addCard("Whirlwind of Thought", ai);
+        Assert.assertEquals(behavior.judge(ai, rock), Advice.NONE);
+        Assert.assertEquals(behavior.attacks(ai, memnarch, first, new Combat(ai)), Boolean.TRUE);
+        final List<Card> library = List.copyOf(ai.getCardsIn(ZoneType.Library));
+        library.subList(0, library.size() - 17).forEach(c -> game.getAction().exile(c, null, null));
+        Assert.assertEquals(behavior.judge(ai, rock), Advice.NONE, "17 cards, and Memnarch is an artifact");
+        addCard("Mind Stone", ai);
+        Assert.assertEquals(behavior.judge(ai, rock), Advice.HOLD, "he draws two");
+        library.subList(library.size() - 17, library.size() - 5).forEach(c -> game.getAction().exile(c, null, null));
+        Assert.assertEquals(behavior.judge(ai, rock), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, spell("Archfiend of Despair")), Advice.NONE);
+        Assert.assertEquals(behavior.attacks(ai, memnarch, first, new Combat(ai)), Boolean.FALSE);
+        first.setLife(1, null);
+        final Combat combat = new Combat(ai);
+        ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, combat);
+        Assert.assertFalse(combat.isAttacking(memnarch), "not for a knockout either");
+        Assert.assertNull(wanted(walker("Kasmina, Enigmatic Mentor", 3)));
+    }
+
+    @Test
+    public void rule11WhoIsAttackedFirst() {
         creature("Archfiend of Despair", ai);
         theirBoard();
         first.setLife(5, null);

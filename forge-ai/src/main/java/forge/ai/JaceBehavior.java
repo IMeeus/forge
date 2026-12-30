@@ -44,7 +44,8 @@ import forge.game.zone.ZoneType;
  *    Return to the Light Realms; what the planeswalkers do that makes tokens; Ajani Unrelenting, who makes a token for every loyalty
  *    ability; what the other planeswalkers do; Jace; the cards that trade creatures; other planeswalkers.
  *    Jace waits with his ability while we have nothing to trade but can still make a token this turn, also with
- *    Martial Coup or White Sun's Twilight. Martial Coup and White Sun's
+ *    Martial Coup or White Sun's Twilight. For him we also make the token now with Kher Keep, or else Secure the Wastes or Grand
+ *    Crescendo, which otherwise wait for the end of the turn before ours. Martial Coup and White Sun's
  *    Twilight that only make tokens come after the other planeswalkers.
  * 5. With Ajani Unrelenting ready to give haste, our creatures come before combat, and he goes after them.
  * 6. Mass Polymorph goes first, right after the tokens of this turn, when none of our creatures is big enough to attack.
@@ -58,28 +59,39 @@ import forge.game.zone.ZoneType;
  *    back, and lands that we don't need. When something can trade a creature in the same turn, Brainstorm and Brainsurge come right
  *    before it, and the best giant goes on top: that is then what we find.
  *    We discard in the same order: lands that we don't need, then the most expensive creature that we can't cast.
+ * 9. We don't draw our whole library. With 15 cards or less in it and Whirlwind of Thought in play we cast only creatures, board wipes
+ *    and cards that trade creatures. Memnarch, the Warden, who draws a card for each artifact when he attacks, stays home when that would
+ *    leave less than 5 cards, also when we go for a knockout. When he is goaded he has to attack, so while he is in play we already stop
+ *    at 15 cards more than we have artifacts.
  *
  * ATTACKING
  *
- * 9. A creature with 4 or more power attacks when it survives any block and isn't needed at home. Tokens with 1 power stay home while we
+ * 10. A creature with 4 or more power attacks when it survives any block and isn't needed at home. Tokens with 1 power stay home while we
  *    have something to trade them with. Niv-Mizzet, Ghost Counsel stays home: he draws a card every turn.
- * 10. Who is attacked first: a player we can knock out, otherwise the biggest threat among those we can attack safely.
+ * 11. Who is attacked first: a player we can knock out, otherwise the biggest threat among those we can attack safely.
  */
 
 /** Jace, Multiverse Architect. The numbers are those of the rules above. */
 final class JaceBehavior extends DeckBehavior {
     private static final String JACE = PlaneswalkerCards.JACE;
+    private static final String MEMNARCH = "Memnarch, the Warden";
     private static final String NIV = "Niv-Mizzet, Ghost Counsel";
     private static final Set<String> DIGS = Set.of("Brainstorm", "Brainsurge");
     private static final Set<String> TOKEN_MAKERS = Set.of("Elspeth, Sun's Champion", "Kasmina, Enigmatic Mentor", PlaneswalkerCards.WANDERER, PlaneswalkerCards.UNRELENTING);
     private static final Set<String> WIPES = Set.of("Ruinous Ultimatum", "Martial Coup", "White Sun's Twilight");
+    private static final String WHIRLWIND = "Whirlwind of Thought";
+    private static final Set<String> TRADES = Set.of("Polymorph", "Mass Polymorph", "Synthetic Destiny");
     private static final Set<String> TOKEN_SPELLS = Set.of("Martial Coup", "White Sun's Twilight");
+    private static final Set<String> INSTANT_TOKENS = Set.of("Secure the Wastes", "Grand Crescendo");
+    private static final String KHER_KEEP = "Kher Keep";
     private static final int EXPENSIVE_JACE = 9;
     private static final int GIANT = 7;
     private static final int GIANT_COSTS_MORE = 2;
     private static final int GIANT_POWER = 4;
     private static final int ENOUGH_LANDS = 7;
     private static final int SOON = 2;
+    private static final int SMALL_LIBRARY = 15;
+    private static final int CARDS_TO_KEEP = 5;
     private static final int MANA_FOR_TOKENS = 5;
     private static final int DESTINY_COSTS = 6;
     private static final int WORTH_WAITING_FOR = 600;
@@ -178,10 +190,27 @@ final class JaceBehavior extends DeckBehavior {
         return !PlaneswalkerCards.hasToTrade(ai, true) && ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> c.getName().equals(JACE) && isReady(c) && c.getCurrentLoyalty() > 3);
     }
 
+    /** Rule 4: this spell or land makes the token that Jace waits for. */
+    private static boolean makesTokenForJace(final Player ai, final SpellAbility sa) {
+        if (!isMain1(ai) || !jaceWaits(ai)) {
+            return false;
+        }
+        if (sa.isSpell() && INSTANT_TOKENS.contains(sa.getHostCard().getName())) {
+            final int x = ComputerUtilCost.setMaxXValue(sa, ai, false);
+            if (x < 1) {
+                return false;
+            }
+            sa.setXManaCostPaid(x);
+            return true;
+        }
+        return sa.getHostCard().getName().equals(KHER_KEEP) && sa.getApi() == ApiType.Token;
+    }
+
     /** Rule 4: a planeswalker in our hand, or one that hasn't acted, still makes a token this turn. */
     private static boolean tokenIsComing(final Player ai) {
         final boolean canMakeArmy = mana(ai) >= MANA_FOR_TOKENS;
-        return ai.getCardsIn(ZoneType.Hand).anyMatch(c -> canMakeArmy && TOKEN_SPELLS.contains(c.getName()) || TOKEN_MAKERS.contains(c.getName()) && !has(ai, c.getName()) && c.getCMC() <= mana(ai))
+        return ai.getCardsIn(ZoneType.Hand).anyMatch(c -> canMakeArmy && TOKEN_SPELLS.contains(c.getName()) || INSTANT_TOKENS.contains(c.getName()) && c.getCMC() < mana(ai)
+                || TOKEN_MAKERS.contains(c.getName()) && !has(ai, c.getName()) && c.getCMC() <= mana(ai))
                 || ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> TOKEN_MAKERS.contains(c.getName()) && isReady(c)
                 && !(c.getName().equals("Kasmina, Enigmatic Mentor") && c.getCurrentLoyalty() < 2));
     }
@@ -216,6 +245,21 @@ final class JaceBehavior extends DeckBehavior {
                 && ai.getCreaturesInPlay().stream().noneMatch(c -> c.getNetPower() >= GIANT_POWER) && PlaneswalkerCards.gainOfSwap(ai) >= WORTH_WAITING_FOR;
     }
 
+    /** Rule 9: a card from Whirlwind of Thought that we can't afford. */
+    private static boolean drawsTooMuch(final Player ai, final SpellAbility sa) {
+        final Card card = sa.getHostCard();
+        return sa.isSpell() && !card.isCreature() && has(ai, WHIRLWIND) && !WIPES.contains(card.getName()) && !TRADES.contains(card.getName())
+                && ai.getCardsIn(ZoneType.Library).size() <= SMALL_LIBRARY + (has(ai, MEMNARCH) ? artifacts(ai) : 0);
+    }
+
+    private static boolean emptiesLibrary(final Player ai, final Card attacker) {
+        return attacker.getName().equals(MEMNARCH) && ai.getCardsIn(ZoneType.Library).size() - artifacts(ai) < CARDS_TO_KEEP;
+    }
+
+    private static int artifacts(final Player ai) {
+        return CardLists.count(ai.getCardsIn(ZoneType.Battlefield), Card::isArtifact);
+    }
+
     /** Rule 7. */
     private static boolean landTakesTooMuch(final Player ai, final SpellAbility sa) {
         final int mana = mana(ai);
@@ -233,6 +277,12 @@ final class JaceBehavior extends DeckBehavior {
                 return Advice.HOLD;
             }
             return Advice.NONE;
+        }
+        if (drawsTooMuch(ai, sa)) { // rule 9
+            return Advice.HOLD;
+        }
+        if (makesTokenForJace(ai, sa)) { // rule 4
+            return Advice.PLAY;
         }
         if (takesDestiny(ai, sa)) { // rule 6
             return Advice.HOLD;
@@ -253,7 +303,7 @@ final class JaceBehavior extends DeckBehavior {
                 && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature() && c.getCMC() > mana(ai))) { // rule 8
             return Advice.PLAY;
         }
-        if (name.equals("Whirlwind of Thought") && isMain1(ai)) { // rule 4
+        if (name.equals(WHIRLWIND) && isMain1(ai)) { // rule 4
             return Advice.PLAY;
         }
         return card.isCreature() && hasteIsComing(ai) && card.getNetPower() >= GIANT_POWER && !(card.getType().isLegendary() && has(ai, name))
@@ -271,6 +321,9 @@ final class JaceBehavior extends DeckBehavior {
         if (sa.isPwAbility()) {
             return priorityOfLoyalty(ai, sa, name);
         }
+        if (makesTokenForJace(ai, sa)) {
+            return name.equals(KHER_KEEP) ? 83 : 48;
+        }
         if (!sa.isSpell()) {
             return name.equals(PlaneswalkerCards.STAFF) || name.equals(PlaneswalkerCards.ECHO) ? 66 : 0;
         }
@@ -283,7 +336,7 @@ final class JaceBehavior extends DeckBehavior {
         return switch (name) {
         case "Ruinous Ultimatum" -> 110;
         case "Martial Coup", "White Sun's Twilight" -> PlaneswalkerCards.isWipe(ai, sa) ? 110 : 45;
-        case "Whirlwind of Thought", "Shark Typhoon" -> 101;
+        case WHIRLWIND, "Shark Typhoon" -> 101;
         case "Return to the Light Realms" -> 90;
         case PlaneswalkerCards.UNRELENTING -> 84;
         case "Brainstorm", "Brainsurge" -> isMain1(ai) ? 70 : 0;
@@ -311,14 +364,14 @@ final class JaceBehavior extends DeckBehavior {
     // Attacking
 
     private static boolean wantsToAttack(final Player ai, final Card attacker, final Player defender, final Combat combat) {
-        return !attacker.getName().equals(NIV) && attacker.getNetCombatDamage() >= GIANT_POWER && TableAttackBehavior.survives(ai, attacker, defender)
+        return !attacker.getName().equals(NIV) && !emptiesLibrary(ai, attacker) && attacker.getNetCombatDamage() >= GIANT_POWER && TableAttackBehavior.survives(ai, attacker, defender)
                 && !TableAttackBehavior.isNeededAtHome(ai, attacker, combat);
     }
 
-    /** Rule 9. */
+    /** Rule 10. */
     private static boolean isToTrade(final Player ai, final Card c) {
         return c.isToken() && c.getNetPower() <= 1 && (has(ai, JACE) || has(ai, PlaneswalkerCards.STAFF) || has(ai, PlaneswalkerCards.ECHO)
-                || ai.getCardsIn(ZoneType.Hand).anyMatch(h -> Set.of("Polymorph", "Mass Polymorph", "Synthetic Destiny").contains(h.getName())));
+                || ai.getCardsIn(ZoneType.Hand).anyMatch(h -> TRADES.contains(h.getName())));
     }
 
     @Override
@@ -326,10 +379,16 @@ final class JaceBehavior extends DeckBehavior {
         if (!attacker.getController().equals(ai)) {
             return null;
         }
-        if (attacker.getName().equals(NIV) || isToTrade(ai, attacker)) {
+        if (attacker.getName().equals(NIV) || emptiesLibrary(ai, attacker) || isToTrade(ai, attacker)) {
             return Boolean.FALSE;
         }
         return defender instanceof Player player && wantsToAttack(ai, attacker, player, combat) ? Boolean.TRUE : null;
+    }
+
+    /** Rule 9. */
+    @Override
+    protected Boolean joinsKnockout(final Player ai, final Card attacker, final Player defender) {
+        return emptiesLibrary(ai, attacker) ? Boolean.FALSE : null;
     }
 
     @Override
@@ -337,7 +396,7 @@ final class JaceBehavior extends DeckBehavior {
         return attacker.getController().equals(ai) && ai.getOpponents().stream().anyMatch(o -> CombatUtil.canAttack(attacker, o) && wantsToAttack(ai, attacker, o, combat));
     }
 
-    /** Rule 10. */
+    /** Rule 11. */
     @Override
     protected Player defender(final Player ai) {
         final Comparator<Player> threat = Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o));

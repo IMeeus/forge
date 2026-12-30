@@ -356,7 +356,7 @@ final class PlaneswalkerCards {
             return new Plan(2, ApiType.Pump, target == null ? List.of() : List.of(target));
         }
         case "Kasmina, Enigmatic Mentor":
-            return loyalty >= 2 ? new Plan(-2, ApiType.Token) : null;
+            return loyalty >= 2 && ai.getCardsIn(ZoneType.Library).size() > LIBRARY_TO_KEEP ? new Plan(-2, ApiType.Token) : null;
         case TEFERI: {
             if (loyalty >= 10) {
                 return new Plan(-10, ApiType.Effect);
