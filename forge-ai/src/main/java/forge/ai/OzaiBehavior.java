@@ -49,7 +49,8 @@ import forge.game.zone.ZoneType;
  *    red mana, what makes nothing but red is tapped at the end of the turn before ours. We also tap when Ozai is about to be
  *    destroyed.
  * 5. Before Ozai attacks, spells leave what he needs to reach six mana. After combat they are free to use everything: opponents
- *    mostly remove him in ways that six mana doesn't stop, and a board helps more. Abilities always leave six.
+ *    mostly remove him in ways that six mana doesn't stop, and a board helps more. Abilities always leave six, and in the
+ *    turns of opponents spells do too. Fists of Flame waits for our own turn.
  *    When Ozai has taken enough damage to die, everything leaves six until the damage wears off: tap first.
  * 6. When Ozai is going to attack, spells that do nothing for this combat wait until after it.
  *
@@ -97,6 +98,7 @@ final class OzaiBehavior extends DeckBehavior {
     private static final String AGNI_KAI = "The Last Agni Kai";
     private static final String BRAINWASHING = "Jet's Brainwashing";
     private static final String RISE = "The Rise of Sozin";
+    private static final String FISTS = "Fists of Flame";
     private static final String ARENA = "Phyrexian Arena";
     private static final String ZUKO = "Zuko, Exiled Prince";
     private static final String DRAGONS = "Ran and Shaw";
@@ -106,7 +108,7 @@ final class OzaiBehavior extends DeckBehavior {
     private static final List<String> SINKS = List.of("Avatar Roku", ZUKO, "Vindictive Warden", "Fire Sages", "Fire Nation Turret");
     private static final Set<String> HELPS_COMBAT = Set.of(ROKU, COMET, FIREPOWER, INSURRECTION, BLASPHEMOUS, "Headliner Scarlett",
             "Iroh, Dragon of the West", "Fire Nation's Conquest", "Fire Nation Turret", "Firebender Ascension", BRAINWASHING,
-            "Iroh's Demonstration", "Erebos's Intervention", AGNI_KAI, "Expedite", "Fists of Flame",
+            "Iroh's Demonstration", "Erebos's Intervention", AGNI_KAI, "Expedite", FISTS,
             "Smellerbee, Rebel Fighter", "Urabrask the Hidden", SUMMONING);
     /** What makes Ozai fly and indestructible. */
     private static final int FLIGHT = 6;
@@ -194,7 +196,7 @@ final class OzaiBehavior extends DeckBehavior {
         final int cost = price(ai, sa);
         final int keep = reserve(ai);
         final int mana = mana(ai);
-        if (cost == 0 || keep == 0 || mana < keep || sa.isSpell() && attackingSoon(ai) == null
+        if (cost == 0 || keep == 0 || mana < keep || sa.isSpell() && ai.getGame().getPhaseHandler().isPlayerTurn(ai) && attackingSoon(ai) == null
                 && !ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_ATTACKERS, ai)) {
             return false;
         }
@@ -282,6 +284,7 @@ final class OzaiBehavior extends DeckBehavior {
         }
         return switch (name) {
         case COMET -> isBeforeCombat(ai) && keepsMana(ai) && (ozais(ai).isEmpty() || attackingSoon(ai) != null) && ableToAttack(ai) >= 2 ? Advice.PLAY : Advice.HOLD;
+        case FISTS -> ai.getGame().getPhaseHandler().isPlayerTurn(ai) ? Advice.NONE : Advice.HOLD;
         case ARENA -> ai.getLife() > LIFE_TO_KEEP ? Advice.NONE : Advice.HOLD; // rule 14
         case FIREPOWER -> judgeFirepower(ai, sa);
         case SOLSTICE -> isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) || usesCombatMana(ai, sa) ? Advice.PLAY : Advice.HOLD;

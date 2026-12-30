@@ -472,6 +472,22 @@ public class OzaiBehaviorTest extends AITest {
     }
 
     @Test
+    public void rule5KeepsSixInTheTurnsOfOpponents() {
+        final SpellAbility fists = spell("Fists of Flame");
+        final SpellAbility conviction = spell("Zuko's Conviction");
+        ozai();
+        floating(6);
+        main2();
+        Assert.assertEquals(behavior.judge(ai, fists), Advice.NONE);
+        Assert.assertEquals(behavior.judge(ai, conviction), Advice.NONE);
+        game.getPhaseHandler().devModeSet(PhaseType.UPKEEP, first);
+        Assert.assertEquals(behavior.judge(ai, conviction), Advice.HOLD);
+        floating(9);
+        Assert.assertEquals(behavior.judge(ai, conviction), Advice.NONE);
+        Assert.assertEquals(behavior.judge(ai, fists), Advice.HOLD);
+    }
+
+    @Test
     public void rule5DamagedOzaiKeepsSix() {
         final Card ozai = ozai();
         floating(7);
