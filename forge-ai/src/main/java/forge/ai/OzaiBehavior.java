@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import forge.card.MagicColor;
 import forge.game.GameEntity;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
@@ -36,14 +37,17 @@ import forge.game.zone.ZoneType;
  * OZAI
  *
  * 1. Cast him as soon as there is mana, before other spells, also after he has died: he has haste and gives four mana back.
- *    A mana rock goes first when there is mana for both. From 12 mana on he comes after the other spells.
+ *    A mana rock goes first when there is mana for both. From 12 mana on he comes after the other spells. Insurrection goes
+ *    before him when it can knock a player out.
  * 2. He attacks when six mana will be floating, counting what attacking gives and what we can still tap, or when nothing can
  *    block him. He stays home if the swing back would otherwise cost more than half of our life, and he then saves as
  *    much life as his attack takes, or we would have less than 10 left. When he knocks a player out, only if that would let
- *    another one kill us. Right after the attack we tap up to six.
+ *    another one kill us; we count what +3/+0 from Avatar Roku, Firebender adds. All creatures that nobody can block attack
+ *    when together they knock a player out, with what Fated Firepower adds to each. Right after the attack we tap up to six.
  * 3. He attacks players, never planeswalkers, because of commander damage: one he knocks out, then one who can't block him,
  *    then the one with the most commander damage from him, then the biggest threat. Without him the others go for a player they
- *    knock out, then one where most of them survive whatever blocks, then the biggest threat.
+ *    knock out, then one where most of them survive whatever blocks, then the biggest threat. They attack a planeswalker only when they
+ *    survive whatever blocks, and so does Avatar Roku, who makes mana and Dragons, for a player too.
  *
  * MANA
  *
@@ -54,13 +58,14 @@ import forge.game.zone.ZoneType;
  *    mostly remove him in ways that six mana doesn't stop, and a board helps more. Abilities always leave six, and in the
  *    turns of opponents spells do too. Fists of Flame waits for our own turn.
  *    When Ozai has taken enough damage to die, everything leaves six until the damage wears off: tap first.
- * 6. When Ozai is going to attack, spells that do nothing for this combat wait until after it.
+ * 6. When Ozai is going to attack, spells that do nothing for this combat wait until after it. Avatar Roku, Firebender comes
+ *    before combat when something can attack: every attack gives six mana, so Ozai needs none for himself.
  *
  * WHAT TO DO WITH FIREBENDING MANA
  *
  * 7. Without Ozai, Electro or Ashling it is gone after combat. So we use it after blocks: Solstice Revelations, Zuko, Exiled
  *    Prince, Fists of Flame, +3/+0 from Avatar Roku and +2/+0 for Dragons on attackers that get through, Vindictive Warden, Fire Sages, and
- *    then Fire Nation Turret.
+ *    then Fire Nation Turret. To knock a player out we also pay for the life that their blockers with lifelink gain.
  * 8. The same abilities take what is left in our second main phase, after all spells; with Ozai only what is left above six
  *    mana. Never in the turn of an opponent, where we could not play what Zuko exiles. Zuko stops with 10 cards in the
  *    library. The Dragons that Avatar Roku makes come first. Solstice Revelations also comes after the other spells.
@@ -80,20 +85,24 @@ import forge.game.zone.ZoneType;
  * 14. With at most five lands and none in hand, cards that draw go first, whatever is in our hand, as long as we keep 10 life.
  *     Phyrexian Arena also needs more than 10 life. With a land in hand they come after the other spells, also with a full hand:
  *     better to discard the worst card than to lose the mana.
+ *     A card that we can only play this turn keeps the place that the table gives it.
  * 15. Smellerbee discards our hand only when that draws more cards.
  * 16. After Insurrection everything attacks, the player with the least life first.
  * 17. What we take with Jet's Brainwashing attacks too: it goes back anyway.
  *
  * NOT BUILT
  *
- * Koh, Electro's damage when he leaves, Firebender Ascension and the choices of Zuko, Conflicted: Forge plays those.
- * Foggy Swamp Visions: Forge casts it for X=0, which does nothing.
+ * Firebender Ascension and the choices of Zuko, Conflicted: Forge plays those.
+ * Foggy Swamp Visions is never cast: Forge only knows X=0, which does nothing.
+ * Canyon Slough: Forge may cycle our last land while Ozai is still too expensive, because it doesn't count what he costs.
  */
 
 /** Ozai, the Phoenix King. The numbers are those of the rules above. */
 final class OzaiBehavior extends DeckBehavior {
     private static final String OZAI = "Ozai, the Phoenix King";
     private static final String ROKU = "Avatar Roku, Firebender";
+    /** The back of The Legend of Roku. */
+    private static final String AVATAR = "Avatar Roku";
     private static final String HALL = "Hall of Echoes";
     private static final String COMET = "Sozin's Comet";
     private static final String FIREPOWER = "Fated Firepower";
@@ -120,6 +129,8 @@ final class OzaiBehavior extends DeckBehavior {
     private static final int FLIGHT = 6;
     private static final int OZAIS_FIRE = 4;
     private static final int ROKU_MANA = 6;
+    private static final int ROKU_PUMP = 3;
+    private static final int ROKU_PUMP_COSTS = 3;
     private static final int COMET_MANA = 5;
     private static final int HALL_COSTS = 5;
     private static final int EXPENSIVE_OZAI = 12;
@@ -200,6 +211,9 @@ final class OzaiBehavior extends DeckBehavior {
 
     /** Rule 5. */
     private static boolean spendsReserve(final Player ai, final SpellAbility sa) {
+        if (isRokuBeforeCombat(ai, sa)) { // the attack gives back what Ozai needs
+            return false;
+        }
         final int cost = price(ai, sa);
         final int keep = reserve(ai);
         final int mana = mana(ai);
@@ -286,6 +300,9 @@ final class OzaiBehavior extends DeckBehavior {
                 || !rock && !HELPS_COMBAT.contains(name) && attackingSoon(ai) != null) { // rules 5 and 6
             return Advice.HOLD;
         }
+        if (isRokuBeforeCombat(ai, sa)) { // rule 6
+            return Advice.PLAY;
+        }
         if (DRAWS.contains(name) && (drawsForLand(ai) || drawsWithSpareMana(ai))) { // rule 14
             return Advice.PLAY;
         }
@@ -303,6 +320,11 @@ final class OzaiBehavior extends DeckBehavior {
 
     private static boolean isBeforeCombat(final Player ai) {
         return isOwnMain(ai) && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1);
+    }
+
+    /** Rule 6. */
+    private static boolean isRokuBeforeCombat(final Player ai, final SpellAbility sa) {
+        return sa.isSpell() && sa.getHostCard().getName().equals(ROKU) && isBeforeCombat(ai) && ableToAttack(ai) > 0;
     }
 
     private static int ableToAttack(final Player ai) {
@@ -411,7 +433,9 @@ final class OzaiBehavior extends DeckBehavior {
         final Player hit = combat.getDefenderPlayerByAttacker(best);
         final int damage = ComputerUtilCombat.sumDamageIfUnblocked(CardLists.filter(combat.getAttackersOf(hit), combat::isUnblocked), hit);
         final int bonus = dragons ? 2 * CardLists.count(through, c -> hit.equals(combat.getDefenderPlayerByAttacker(c))) : 3;
-        final boolean kills = damage < hit.getLife() && damage + times * bonus >= hit.getLife();
+        final int life = hit.getLife() + CardLists.filter(combat.getAllBlockers(), b -> b.getController().equals(hit) && b.hasKeyword(Keyword.LIFELINK)).stream()
+                .mapToInt(Card::getNetCombatDamage).sum(); // they gain that at the same moment
+        final boolean kills = damage < life && damage + times * bonus >= life;
         if (!kills && !usesCombatMana(ai, sa) && (dragons || mana(ai) - price(ai, sa) < FLIGHT)) {
             return Advice.HOLD;
         }
@@ -509,10 +533,15 @@ final class OzaiBehavior extends DeckBehavior {
         if (rockDelaysCommander(ai, sa)) {
             return 85;
         }
+        if (TableSpellBehavior.expiresNow(ai, sa.getHostCard()) && DRAWS.contains(name)) { // rule 14
+            return drawsForLand(ai) ? 70 : 0;
+        }
         return switch (name) {
         case OZAI -> costOfCommander(ai) >= EXPENSIVE_OZAI ? -1 : 90;
         case RISE, BLASPHEMOUS -> isGoodWipe(ai, sa) && !ozaiWinsMore(ai, sa) ? 92 : 0;
         case SUMMONING -> 95;
+        case INSURRECTION -> CardBehavior.judgeInsurrection(ai) == Advice.PLAY ? 93 : 0;
+        case ROKU -> isRokuBeforeCombat(ai, sa) ? 80 : 0;
         case COMET, FIREPOWER -> -2;
         case SOLSTICE -> -3;
         default -> !DRAWS.contains(name) ? 0 : drawsForLand(ai) ? 70 : drawsWithSpareMana(ai) ? -1 : 0;
@@ -542,7 +571,37 @@ final class OzaiBehavior extends DeckBehavior {
     }
 
     private static boolean knocksOut(final Player ai, final Card ozai, final Player defender) {
-        return knocksOut(ai, ozai, defender, 0);
+        return knocksOut(ai, ozai, defender, blockers(ai, ozai, defender).isEmpty() ? pumps(ai, ozai) : 0);
+    }
+
+    /** Rule 2: what +3/+0 from Avatar Roku adds when nobody blocks, paid with all red mana that this attack leaves us. */
+    private static int pumps(final Player ai, final Card ozai) {
+        if (!has(ai, Set.of(ROKU))) {
+            return 0;
+        }
+        final int red = ai.getManaPool().getAmountOfColor(MagicColor.RED) + manaFromAttack(ai, ozai)
+                + CardLists.count(ai.getCardsIn(ZoneType.Battlefield), c -> c.isUntapped() && !c.isCreature()
+                && c.getManaAbilities().stream().anyMatch(m -> m.canProduce("R") && m.getPayCosts().getTotalMana().isZero()));
+        return red / ROKU_PUMP_COSTS * ROKU_PUMP;
+    }
+
+    /** Rule 2: the attackers that this player can't block, when together they knock the player out; empty when they don't. */
+    private static List<Card> team(final Player ai, final Player defender) {
+        final List<Card> team = CardLists.filter(ai.getCreaturesInPlay(), c -> CombatUtil.canAttack(c, defender)
+                && (c.getName().equals(OZAI) ? blockers(ai, c, defender) : TableAttackBehavior.blockersAgainst(c, defender)).isEmpty());
+        final int damage = team.stream().mapToInt(c -> fire(ai) + ComputerUtilCombat.damageIfUnblocked(c, defender, null, false)).sum();
+        final boolean enough = damage >= CardBehavior.lifeToTake(ai, defender) && !defender.cantLoseForZeroOrLessLife();
+        return team.size() > 1 && enough || team.size() == 1 && enough && fire(ai) > 0 ? team : List.of();
+    }
+
+    /** Rule 2. */
+    private static boolean attacksWithTeam(final Player ai, final Card attacker, final Player defender) {
+        final List<Card> team = team(ai, defender);
+        if (!team.contains(attacker)) {
+            return false;
+        }
+        final List<Player> others = ai.getOpponents().stream().filter(o -> !o.equals(defender)).collect(Collectors.toList());
+        return others.isEmpty() || TableAttackBehavior.isWorthTheRisk(ai, others, team);
     }
 
     private static boolean knocksOut(final Player ai, final Card ozai, final Player defender, final int extra) {
@@ -560,7 +619,7 @@ final class OzaiBehavior extends DeckBehavior {
         if (knocksOut(ai, ozai, defender)) {
             return isWorthTheRisk(ai, ozai, defender);
         }
-        return !isNeededAtHome(ai, ozai, combat);
+        return attacksWithTeam(ai, ozai, defender) || !isNeededAtHome(ai, ozai, combat);
     }
 
     /** Rule 2. */
@@ -593,18 +652,22 @@ final class OzaiBehavior extends DeckBehavior {
             return null;
         }
         if (!(defender instanceof Player player)) { // rule 3
-            return attacker.getName().equals(OZAI) ? Boolean.FALSE : null;
+            return attacker.getName().equals(OZAI) || defender instanceof Card walker && !isBorrowed(ai, attacker) && !isInsurrection(ai)
+                    && !TableAttackBehavior.survives(ai, attacker, walker.getController()) ? Boolean.FALSE : null;
         }
         if (isInsurrection(ai) || isBorrowed(ai, attacker)) { // rules 16 and 17
             return Boolean.TRUE;
         }
-        return attacker.getName().equals(OZAI) && wantsToAttack(ai, attacker, player, combat) ? Boolean.TRUE : null;
+        if (attacker.getName().equals(OZAI) ? wantsToAttack(ai, attacker, player, combat) : attacksWithTeam(ai, attacker, player)) {
+            return Boolean.TRUE;
+        }
+        return attacker.getName().equals(AVATAR) && !TableAttackBehavior.survives(ai, attacker, player) ? Boolean.FALSE : null; // rule 3
     }
 
     @Override
     protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
-        return attacker.getController().equals(ai) && (isInsurrection(ai) || isBorrowed(ai, attacker) || attacker.getName().equals(OZAI)
-                && ai.getOpponents().stream().anyMatch(o -> wantsToAttack(ai, attacker, o, combat)));
+        return attacker.getController().equals(ai) && (isInsurrection(ai) || isBorrowed(ai, attacker)
+                || ai.getOpponents().stream().anyMatch(o -> attacker.getName().equals(OZAI) ? wantsToAttack(ai, attacker, o, combat) : attacksWithTeam(ai, attacker, o)));
     }
 
     /** Rules 3 and 16. */
@@ -612,6 +675,11 @@ final class OzaiBehavior extends DeckBehavior {
     protected Player defender(final Player ai) {
         if (isInsurrection(ai)) {
             return ai.getOpponents().stream().min(Comparator.comparingInt(Player::getLife)).orElse(null);
+        }
+        final Player together = ai.getOpponents().stream().filter(o -> team(ai, o).stream().anyMatch(c -> attacksWithTeam(ai, c, o)))
+                .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+        if (together != null) {
+            return together;
         }
         final Card ozai = ozais(ai).stream().filter(CombatUtil::canAttack).max(Comparator.comparing(Card::isCommander)).orElse(null);
         if (ozai == null) {

@@ -674,4 +674,110 @@ public class OzaiBehaviorTest extends PodAITest {
         ai.setLife(10, null);
         Assert.assertEquals(behavior.judge(ai, whisper), Advice.NONE);
     }
+
+    @Test
+    public void rule1InsurrectionBeforeOzai() {
+        final SpellAbility ozai = of(ozaiWaiting());
+        lands(2, 6);
+        final SpellAbility insurrection = spell("Insurrection");
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        Assert.assertTrue(behavior.priority(ai, insurrection) < behavior.priority(ai, ozai), "nobody dies");
+        second.setLife(12, null);
+        Assert.assertTrue(behavior.priority(ai, insurrection) > behavior.priority(ai, ozai));
+    }
+
+    @Test
+    public void rule2TogetherTheyKnockOut() {
+        final Card ozai = ozai();
+        final Card vulture = creature("Lion Vulture", ai);
+        floating(6);
+        for (int i = 0; i < 5; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(31, null);
+        second.setLife(10, null);
+        Assert.assertNull(behavior.attacks(ai, vulture, second, new Combat(ai)));
+        second.setLife(9, null); // 7 and 2
+        Assert.assertEquals(behavior.attacks(ai, ozai, second, new Combat(ai)), Boolean.TRUE);
+        Assert.assertEquals(behavior.attacks(ai, vulture, second, new Combat(ai)), Boolean.TRUE);
+        Assert.assertTrue(behavior.leavesHome(ai, vulture, new Combat(ai)));
+        Assert.assertEquals(behavior.defender(ai), second);
+        creature("Serra Angel", second);
+        Assert.assertNull(behavior.attacks(ai, vulture, second, new Combat(ai)), "it can block both");
+    }
+
+    @Test
+    public void rule2FatedFirepowerCountsForOthers() {
+        final Card vulture = creature("Lion Vulture", ai);
+        second.setLife(12, null);
+        final Card fire = addCard("Fated Firepower", ai);
+        fire.setCounters(forge.game.card.CounterEnumType.FIRE, 9);
+        Assert.assertFalse(behavior.leavesHome(ai, vulture, new Combat(ai)));
+        fire.setCounters(forge.game.card.CounterEnumType.FIRE, 10);
+        Assert.assertTrue(behavior.leavesHome(ai, vulture, new Combat(ai)));
+        Assert.assertEquals(behavior.defender(ai), second);
+    }
+
+    @Test
+    public void rule2CountsRokusPumps() {
+        final Card ozai = ozai();
+        for (int i = 0; i < 6; i++) {
+            creature("Craw Wurm", first);
+        }
+        ai.setLife(40, null);
+        second.setLife(19, null);
+        floating(3);
+        Assert.assertNotEquals(behavior.attacks(ai, ozai, second, new Combat(ai)), Boolean.TRUE, "he is needed at home");
+        creature("Avatar Roku, Firebender", ai); // 13 mana: four times +3
+        Assert.assertEquals(behavior.defender(ai), second);
+        Assert.assertEquals(behavior.attacks(ai, ozai, second, new Combat(ai)), Boolean.TRUE);
+        second.setLife(20, null);
+        Assert.assertNull(behavior.defender(ai), "one too many, so he stays home");
+    }
+
+    @Test
+    public void rule3WhoIsTooGoodToLose() {
+        final Card roku = creature("The Legend of Roku", ai);
+        roku.setState(forge.card.CardStateName.Backside, true);
+        roku.setSickness(false);
+        Assert.assertNull(behavior.attacks(ai, roku, first, new Combat(ai)));
+        creature("Typhoid Rats", first);
+        Assert.assertEquals(behavior.attacks(ai, roku, first, new Combat(ai)), Boolean.FALSE);
+        final Card sages = creature("Fire Sages", ai);
+        final Card walker = addCard("Jace, the Mind Sculptor", first);
+        Assert.assertEquals(behavior.attacks(ai, sages, walker, new Combat(ai)), Boolean.FALSE);
+        Assert.assertNull(behavior.attacks(ai, sages, first, new Combat(ai)));
+        Assert.assertNull(behavior.attacks(ai, sages, addCard("Jace, the Mind Sculptor", second), new Combat(ai)));
+    }
+
+    @Test
+    public void rule6RokuBeforeCombat() {
+        lands(0, 7);
+        final SpellAbility roku = spell("Avatar Roku, Firebender");
+        Assert.assertEquals(behavior.judge(ai, roku), Advice.NONE, "nobody attacks");
+        ozai();
+        Assert.assertEquals(behavior.judge(ai, roku), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, roku) > behavior.priority(ai, spell("Iroh, Dragon of the West")));
+        main2();
+        Assert.assertNotEquals(behavior.judge(ai, roku), Advice.PLAY);
+    }
+
+    @Test
+    public void rule7PaysForLifelinkOfBlockers() {
+        final Card ozai = ozai();
+        final Card sages = creature("Fire Sages", ai);
+        final Card roku = creature("Avatar Roku, Firebender", ai);
+        final Card nighthawk = creature("Vampire Nighthawk", second); // 2 power
+        final SpellAbility pump = ability(roku, ApiType.Pump);
+        final Combat combat = attack(PhaseType.COMBAT_DECLARE_BLOCKERS, second, ozai, sages);
+        combat.addBlocker(sages, nighthawk);
+        combat.setBlocked(sages, true);
+        combat.setBlocked(ozai, false);
+        floating(3);
+        second.setLife(6, null);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.PLAY, "7 damage, and 8 needed");
+        second.setLife(5, null);
+        Assert.assertEquals(behavior.judge(ai, pump), Advice.HOLD, "enough already");
+    }
 }

@@ -45,4 +45,25 @@ public class OzaiPositionTest extends PodAITest {
         Assert.assertTrue(has(log, "ozai cast Harvester of Souls"));
         Assert.assertTrue(has(log, "ozai cast Fang, Roku's Companion"));
     }
+
+    @Test
+    public void insurrectionBeforeOzai() throws Exception {
+        final List<String> log = PodPositions.play(ROUNDS, "r2-1");
+        Assert.assertTrue(has(log, "ozai cast Insurrection"), String.join("\n", log));
+    }
+
+    @Test
+    public void bothOzaisAndTheVultureKnockOut() throws Exception {
+        final List<String> log = PodPositions.play(ROUNDS, "r2-2");
+        // thanos answers with the power-up of Thanos, which kills the vulture: 1 life left
+        Assert.assertTrue(has(log, "assigned Ozai, the Phoenix King (29), Ozai, the Phoenix King (100) and Lion Vulture (42) to attack thanos"), String.join("\n", log));
+    }
+
+    @Test
+    public void rokuComesBeforeCombat() throws Exception {
+        final List<String> log = PodPositions.play(ROUNDS, "r2-5");
+        final int roku = line(log, "ozai cast Avatar Roku, Firebender");
+        Assert.assertTrue(roku >= 0 && roku < line(log, "Combat: ozai assigned Ozai, the Phoenix King"), String.join("\n", log));
+        Assert.assertTrue(has(log, "dina 26 > 0"), "also for the life that Gwenom gains");
+    }
 }

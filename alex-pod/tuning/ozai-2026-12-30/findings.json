@@ -1,7 +1,7 @@
 {
   "deck": "ozai",
   "started": "2026-12-30T20:29:28",
-  "updated": "2026-12-30T21:08:15",
+  "updated": "2026-12-30T21:30:53",
   "rounds": [
     {
       "round": 1,
@@ -26,6 +26,26 @@
           "seconds": 17,
           "cutOff": false,
           "where": "ComputerUtilCombat.canGainKeyword < ComputerUtilCombat.hasKeyword < ComputerUtilCombat.damageDestroysAttacker < ComputerUtilCombat.canDestroyAttacker"
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "code": "3570be383b",
+      "games": 10,
+      "stopped": [
+        9
+      ],
+      "crashed": [],
+      "slowDecisions": [
+        {
+          "game": 9,
+          "turn": 56,
+          "player": "thanos",
+          "seconds": 21,
+          "cutOff": false,
+          "where": "TableAttackBehavior.afterThisTurn < TableAttackBehavior.lifeLostNextTurn < TableAttackBehavior.isNeededAtHome"
         }
       ]
     }
@@ -532,6 +552,366 @@
       ],
       "status": "fixed",
       "fix": "Card: pay all we can when Electro leaves play"
+    },
+    {
+      "id": "r2-1",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 3,
+      "turn": 27,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "With 8 mana and Insurrection in hand, Ozai was cast first (rule 1) and then stayed home. All creatures together had about 55 power, against opponents at 10, 28 and 48 life.",
+      "better": "Cast Insurrection first: it knocks out one or two players this turn. It won the game a round later.",
+      "player": "ozai",
+      "seed": 2014,
+      "seats": [
+        "jace",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Insurrection goes before Ozai when it can knock a player out (rule 1)"
+    },
+    {
+      "id": "r2-2",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 7,
+      "turn": 38,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Hall of Echoes became a second Ozai, mana for flying was there, thanos had 19 life and no flyers. Only Lion Vulture attacked, for 3. The game was lost on turn 41.",
+      "better": "Attack with both Ozais and Lion Vulture: 21 damage that nobody can block. The rules only look at what one Ozai does alone.",
+      "player": "ozai",
+      "seed": 2018,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "jace"
+      ],
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "All attackers that nobody can block attack when together they knock a player out (rule 2)"
+    },
+    {
+      "id": "r2-3",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 7,
+      "turn": 40,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Fated Firepower was cast for X=10 before combat while Ozai was stolen, and then nothing attacked. Lion Vulture flies and would have hit thanos, at 16 life, for at least 16.",
+      "better": "Count the bonus of Fated Firepower for every attacker, and attack when together they knock a player out.",
+      "player": "ozai",
+      "seed": 2018,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "jace"
+      ],
+      "status": "fixed",
+      "reproduced": "no",
+      "fix": "Same as r2-2, with the bonus of Fated Firepower for each attacker (rule 2). The position crashes because Ozai was stolen, so only a rule test checks it"
+    },
+    {
+      "id": "r2-4",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 0,
+      "turn": 37,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Avatar Roku, Firebender was cast after combat and Ozai stayed home. SAU had 17 life, dina 18, and neither had a flyer.",
+      "better": "Cast Roku before combat: an attack then gives ten mana, so with what floated Ozai gets +3/+0 five times or more and knocks a player out this turn.",
+      "player": "ozai",
+      "seed": 2011,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "sauron-dark-lord"
+      ],
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Avatar Roku, Firebender comes before combat, and what +3/+0 adds counts for a knockout (rules 2 and 6)"
+    },
+    {
+      "id": "r2-5",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 8,
+      "turn": 36,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Avatar Roku, Firebender was cast after combat, because rule 5 held it for the mana Ozai needs. dina, at 22 life, survived the attack with 9.",
+      "better": "Cast Roku before combat: the attack itself then gives the six mana Ozai needs, and +3/+0 five times knocks dina out.",
+      "player": "ozai",
+      "seed": 2019,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "dina",
+        "jace"
+      ],
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Avatar Roku, Firebender comes before combat (rule 6); +3/+0 also pays for the life that blockers with lifelink gain (rule 7)"
+    },
+    {
+      "id": "r2-6",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 0,
+      "turn": 40,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Ozai stayed home with Avatar Roku, Firebender in play, six mana floating and SAU at 17 life without flyers. We lost 5 life more before he finally attacked.",
+      "better": "Count what Roku's +3/+0 adds when we ask whether Ozai knocks a player out: here far more than 17.",
+      "player": "ozai",
+      "seed": 2011,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "sauron-dark-lord"
+      ],
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "What +3/+0 from Avatar Roku adds counts for a knockout (rule 2)"
+    },
+    {
+      "id": "r2-7",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 2,
+      "turn": 25,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Koh, the Face Stealer took the abilities of Smothering Abomination, which has to sacrifice a creature every upkeep. A Soldier went on turn 25 and Koh himself on turn 29.",
+      "better": "Koh takes the abilities of a card without such a cost, or of none.",
+      "player": "ozai",
+      "seed": 2013,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "fixed",
+      "reproduced": "no",
+      "fix": "CardBehavior: Koh takes no card that makes us sacrifice something every turn. The choice was made on turn 22 in another player's turn, so a rule test checks it and not the position"
+    },
+    {
+      "id": "r2-8",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 2,
+      "turn": 25,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Avatar Roku (the back of The Legend of Roku) attacked SAU on turn 25 and died to a blocker with deathtouch.",
+      "better": "Avatar Roku makes Dragons and mana; attack only where he survives any block.",
+      "player": "ozai",
+      "seed": 2013,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "fixed",
+      "fix": "Avatar Roku only attacks where he survives any block (rule 3)"
+    },
+    {
+      "id": "r2-9",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 2,
+      "turn": 17,
+      "group": "small",
+      "topic": "turn-order",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Night's Whisper could be played until the end of the turn, but Firebender Ascension and Cursed Mirror went first and it was lost: rule 14 puts it last.",
+      "better": "A card that expires this turn keeps the place that the table gives it.",
+      "player": "ozai",
+      "seed": 2013,
+      "seats": [
+        "dina",
+        "ozai",
+        "sauron-dark-lord",
+        "thanos"
+      ],
+      "status": "fixed",
+      "fix": "A card that expires this turn keeps the place of the table behavior (rule 14)"
+    },
+    {
+      "id": "r2-10",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 8,
+      "turn": 27,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Iroh, Dragon of the West (4/4) attacked planeswalker Jace into an untapped 5/5 Shark and died for nothing, after two mana was paid to be allowed to.",
+      "better": "Creatures attack a planeswalker only where they survive any block.",
+      "player": "ozai",
+      "seed": 2019,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "dina",
+        "jace"
+      ],
+      "status": "fixed",
+      "fix": "Creatures only attack a planeswalker where they survive any block (rule 3)"
+    },
+    {
+      "id": "r2-11",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 9,
+      "turn": 19,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "forge-bug",
+      "layer": "card",
+      "happened": "Foggy Swamp Visions was cast for X=0 and did nothing.",
+      "better": "Keep it, or cast it for the creatures in the graveyards.",
+      "player": "ozai",
+      "seed": 2020,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "fixed",
+      "fix": "CardBehavior: never cast, because Forge only knows X=0"
+    },
+    {
+      "id": "r2-12",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 9,
+      "turn": 31,
+      "group": "small",
+      "topic": "mana",
+      "cause": "forge-bug",
+      "layer": "forge",
+      "happened": "Canyon Slough, the only land in hand, was cycled for two mana while Ozai cost 8 and we had 7 lands. A land came in time, by luck.",
+      "better": "Play it as a land: Forge looks only at the costs in our hand and not at the commander.",
+      "player": "ozai",
+      "seed": 2020,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "not-fixed",
+      "fix": "Nothing tried: this is Forge's own choice of lands, which counts the costs in our hand and not the commander"
+    },
+    {
+      "id": "r2-13",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 1,
+      "turn": 32,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Koh, the Face Stealer paid 1 life to choose a card while none was exiled with him.",
+      "better": "Only when there is a creature to choose.",
+      "player": "ozai",
+      "seed": 2012,
+      "seats": [
+        "dina",
+        "jace",
+        "ozai",
+        "thanos"
+      ],
+      "status": "fixed",
+      "fix": "CardBehavior: Koh only chooses when he exiled a good creature"
+    },
+    {
+      "id": "r2-14",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 6,
+      "turn": 31,
+      "group": "debatable",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Ozai stayed home because of one big creature of an opponent. After combat we cast Cruel Administrator, and Warstorm Surge then killed that creature. The same with Koh in game 1, turn 32.",
+      "better": "Remove the threat first, so that Ozai can attack.",
+      "options": [
+        "As now: spells that do not help the attack wait until after combat (rule 6).",
+        "When Ozai stays home and a card in hand removes the creature he stays home for, cast that card before combat."
+      ],
+      "recommendation": "Option 2: it costs nothing, because when Ozai stays home there is no attack to save mana for.",
+      "player": "ozai",
+      "seed": 2017,
+      "seats": [
+        "ozai",
+        "sauron-dark-lord",
+        "thanos",
+        "dina"
+      ],
+      "status": "waiting-for-alex"
+    },
+    {
+      "id": "r2-15",
+      "round": 2,
+      "run": "ozai-t2-r2",
+      "game": 9,
+      "turn": 39,
+      "group": "debatable",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Heartless Summoning stayed in hand from turn 31 to the end of the game. Ozai cost 8, then 10, and on turn 39 all 9 mana went unused. With it, Ozai would have cost 8 on turn 43, when he could not be cast.",
+      "better": "Cast it late in the game when Ozai has become too expensive.",
+      "options": [
+        "As now (rule 13): only with at most five lands and two creatures to cast.",
+        "Also when Ozai is not in play and costs more than the mana we have, and there is mana left this turn."
+      ],
+      "recommendation": "Option 2: every creature gets -1/-1, but with an empty board that costs little, and Ozai comes back a turn or two earlier.",
+      "player": "ozai",
+      "seed": 2020,
+      "seats": [
+        "ozai",
+        "thanos",
+        "dina",
+        "jace"
+      ],
+      "status": "waiting-for-alex"
     }
   ]
 }

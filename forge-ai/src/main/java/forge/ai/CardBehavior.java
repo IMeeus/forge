@@ -101,6 +101,9 @@ import forge.util.AITimeoutTracker;
  * Archfiend of Despair: what its controller's opponents lose in a turn counts double, in our attacks and in what we expect
  *     from theirs. With it we attack the player that this knocks out.
  * Electro, Assaulting Battery: when he leaves play we pay all we can.
+ * Koh, the Face Stealer: takes the abilities of the best creature he exiled, not of one that makes us sacrifice something every
+ *     turn. Without such a creature he doesn't choose, because every choice costs a life.
+ * Foggy Swamp Visions: never, because Forge only casts it for X=0.
  * Light Up the Stage: for its full cost only after combat and after all other spells.
  * Iroh's Demonstration: 4 damage when that kills a creature that matters (as the table behavior save-removal), otherwise 1 damage
  *     to each when that kills at least two.
@@ -208,6 +211,7 @@ public final class CardBehavior {
     private static final String COIN = "Coin of Fate";
     private static final String CARNARIUM = "Rakdos Carnarium";
     private static final String ARCHFIEND = "Archfiend of Despair";
+    private static final String KOH = "Koh, the Face Stealer";
     private static final String STAGE = "Light Up the Stage";
     private static final String RISE = "The Rise of Sozin";
     private static final String TRIAD = "The Warring Triad";
@@ -459,6 +463,7 @@ public final class CardBehavior {
         case RISE -> DeckBehavior.isOwnMain(ai) && (TableSpellBehavior.isGoodTrade(ai, lostToRise(ai))
                 || TableSpellBehavior.savesUs(ai, lostToRise(ai))) ? Advice.PLAY : Advice.HOLD;
         case "Erebos's Intervention" -> judgeIntervention(ai, sa);
+        case "Foggy Swamp Visions" -> Advice.HOLD;
         case SCARLETT -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         case "Smellerbee, Rebel Fighter", "Urabrask the Hidden" -> !isMain(ai, PhaseType.MAIN1) || hastensAnother(ai, sa) ? Advice.NONE : Advice.HOLD;
         case "Expedite" -> judgeExpedite(ai, sa);
@@ -574,7 +579,7 @@ public final class CardBehavior {
                 || TableSpellBehavior.savesUs(ai, lost)) ? Advice.PLAY : Advice.HOLD;
     }
 
-    private static Advice judgeInsurrection(final Player ai) {
+    static Advice judgeInsurrection(final Player ai) {
         final List<Card> theirs = DeckBehavior.opposingCreatures(ai);
         final int power = theirs.stream().mapToInt(Card::getNetCombatDamage).sum() + ai.getCreaturesInPlay().stream().mapToInt(Card::getNetCombatDamage).sum();
         return isMain(ai, PhaseType.MAIN1) && theirs.size() >= 2 && ai.getOpponents().stream().anyMatch(o -> o.getLife() <= power) ? Advice.PLAY : Advice.HOLD;
@@ -793,6 +798,8 @@ public final class CardBehavior {
         case WIGHT -> isEndBeforeOurs(ai) && forWight(ai, sa) != null ? Advice.PLAY : Advice.HOLD;
         case "Beledros Witherbloom" -> isMain(ai, PhaseType.MAIN2) && ai.getLife() >= LIFE_FOR_BELEDROS && isWorthUntapping(ai)
                 && TableAttackBehavior.lifeLostNextTurn(ai, null) < ai.getLife() - BELEDROS_COSTS ? Advice.PLAY : Advice.HOLD;
+        case KOH -> sa.getApi() != ApiType.ChooseCard ? Advice.NONE : host.getGame().getCardsIn(ZoneType.Exile).anyMatch(c -> isFromKoh(host, c) && isGoodForKoh(c))
+                ? Advice.NONE : Advice.HOLD;
         case COIN -> DeckBehavior.isOwnMain(ai) && strongOnes(ai).size() >= 2 ? Advice.PLAY : Advice.HOLD;
         case "Commander's Sphere", "Mind Stone" -> manaSources(ai) >= ENOUGH_MANA_SOURCES
                 || ComputerUtil.predictThreatenedObjects(ai, sa).contains(host) ? Advice.NONE : Advice.HOLD;
@@ -1227,6 +1234,10 @@ public final class CardBehavior {
         if (sa.getApi() == ApiType.ChooseCard && sa.getHostCard().getName().equals(PlaneswalkerCards.WANDERER)) {
             return PlaneswalkerCards.keptByWanderer(ai, options.stream().map(Card.class::cast).collect(Collectors.toList()));
         }
+        if (sa.getApi() == ApiType.ChooseCard && sa.getHostCard().getName().equals(KOH)) {
+            final List<Card> good = options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(CardBehavior::isGoodForKoh).collect(Collectors.toList());
+            return good.isEmpty() ? null : ComputerUtilCard.getBestAI(good);
+        }
         if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
             return options.stream().findFirst().orElse(null);
         }
@@ -1236,6 +1247,19 @@ public final class CardBehavior {
         }
         return !sa.getHostCard().getName().equals(EXTRACT) ? null : options.stream().filter(Card.class::isInstance).map(Card.class::cast)
                 .max(BEST).orElse(null);
+    }
+
+    private static boolean isFromKoh(final Card koh, final Card c) {
+        return c.isCreature() && koh.equals(c.getExiledWith());
+    }
+
+    /** It has an ability that works in play, and none that makes us sacrifice something every turn. */
+    private static boolean isGoodForKoh(final Card c) {
+        final boolean costs = c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.Phase && t.ensureAbility() != null
+                && t.ensureAbility().getApi() == ApiType.Sacrifice && !t.ensureAbility().hasParam("Optional"));
+        return !costs && (c.getSpellAbilities().stream().anyMatch(a -> a.isActivatedAbility() && a.getRestrictions().getZone() == ZoneType.Battlefield)
+                || c.getTriggers().stream().anyMatch(t -> !"Card.Self".equals(t.getParam("ValidCard")) || t.getMode() != TriggerType.ChangesZone
+                && t.getMode() != TriggerType.SpellCast));
     }
 
     private static Collection<Card> graveyards(final Player ai) {

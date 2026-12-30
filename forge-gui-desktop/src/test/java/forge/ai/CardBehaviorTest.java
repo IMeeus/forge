@@ -1098,4 +1098,33 @@ public class CardBehaviorTest extends PodAITest {
         Assert.assertEquals(CardBehavior.aimTrigger(ai, name), Advice.PLAY);
         Assert.assertEquals(name.getSubAbility().getTargets().getFirstTargetedPlayer(), second);
     }
+
+    @Test
+    public void kohTakesNoUpkeepCosts() {
+        final Card koh = addCard("Koh, the Face Stealer", ai);
+        final SpellAbility choose = koh.getSpellAbilities().stream().filter(s -> s.getApi() == ApiType.ChooseCard).findFirst().orElseThrow();
+        choose.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, choose), Advice.HOLD, "nothing exiled");
+        final Card abomination = addCardToZone("Smothering Abomination", ai, ZoneType.Exile);
+        abomination.setExiledWith(koh);
+        Assert.assertEquals(CardBehavior.judge(ai, choose), Advice.HOLD);
+        final Card sages = addCardToZone("Fire Sages", ai, ZoneType.Exile);
+        sages.setExiledWith(koh);
+        Assert.assertEquals(CardBehavior.judge(ai, choose), Advice.NONE);
+        Assert.assertEquals(CardBehavior.choose(ai, choose, java.util.List.of(abomination, sages)), sages);
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player player, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        });
+        Assert.assertEquals(CardBehavior.judge(ai, choose), Advice.PLAY, "the deck decides first");
+    }
+
+    @Test
+    public void foggySwampVisionsIsKept() {
+        final SpellAbility visions = addCardToZone("Foggy Swamp Visions", ai, ZoneType.Hand).getFirstSpellAbility();
+        visions.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, visions), Advice.HOLD);
+    }
 }
