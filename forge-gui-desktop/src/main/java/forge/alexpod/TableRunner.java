@@ -64,7 +64,7 @@ public final class TableRunner {
         final TablePool pool = TablePool.read(podDir, options.get("pool"));
         final List<String> decks = pool.choose(options.get("decks"));
         final long seed = Long.parseLong(options.getOrDefault("seed", "1"));
-        schedule = new TableSchedule(decks, seed);
+        schedule = new TableSchedule(decks, seed, options.get("with"));
         games = Integer.parseInt(options.getOrDefault("games", "60"));
         table = TableBehavior.parse(options.getOrDefault("table", "none"));
         cards = options.getOrDefault("cards", "none");
@@ -80,7 +80,8 @@ public final class TableRunner {
         resultsFile = runDir.resolve("results.tsv");
 
         final String settings = "code=" + System.getProperty("alexpod.version", "unknown") + "\npool=" + pool.name() + "\ndecks="
-                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\ncards=" + cards + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n";
+                + String.join(",", decks.stream().sorted().toList()) + "\nseed=" + seed + "\ntable=" + table + "\ncards=" + cards + "\nstyles=" + styles + "\ndecks-behavior=" + deckBehaviors + "\ngame-seconds=" + gameSeconds + "\n"
+                + (options.containsKey("with") ? "with=" + options.get("with") + "\n" : "");
         final Path settingsFile = runDir.resolve("settings.txt");
         Files.createDirectories(runDir);
         if (Files.exists(settingsFile)) {

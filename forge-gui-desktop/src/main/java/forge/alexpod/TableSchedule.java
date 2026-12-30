@@ -25,6 +25,11 @@ public final class TableSchedule {
     private final long baseSeed;
 
     public TableSchedule(final List<String> decks, final long baseSeed) {
+        this(decks, baseSeed, null);
+    }
+
+    /** Only the tables with this deck, or all when it is null. */
+    public TableSchedule(final List<String> decks, final long baseSeed, final String with) {
         final List<String> sorted = decks.stream().sorted().distinct().toList();
         if (sorted.size() != decks.size()) {
             throw new IllegalArgumentException("A deck is listed twice: " + decks);
@@ -33,7 +38,11 @@ public final class TableSchedule {
             throw new IllegalArgumentException("A table needs " + SEATS + " decks, got " + sorted);
         }
         this.baseSeed = baseSeed;
+        if (with != null && !sorted.contains(with)) {
+            throw new IllegalArgumentException(with + " is not one of the decks of this run: " + sorted);
+        }
         addTables(sorted, 0, new ArrayList<>());
+        tables.removeIf(table -> with != null && !table.contains(with));
     }
 
     private void addTables(final List<String> decks, final int from, final List<String> chosen) {

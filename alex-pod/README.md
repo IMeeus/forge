@@ -3,9 +3,12 @@
 Plays AI-versus-AI Commander games between the decks of one pool and reports win rates. Forge as of 29 December 2026 (f5f880922e, between 2.0.16 and 2.0.17), except for the changes listed below.
 
     ./build.sh                                  # after every code change
+    ./build.sh quick                            # faster, when only the AI or the simulator changed; not before a commit
     ./test.sh                                   # our own tests
+    ./test.sh changed                           # only those that the changes since the last commit call for
     ./sim.sh run name=baseline pool=precons games=360    # the same name continues a stopped run
     ./sim.sh report name=baseline
+    ./sim.sh run name=ozai pool=custom with=ozai games=10    # only games with this deck in them
     ./sim.sh log name=look pool=precons game=12          # one game again, with its full log
     ./sim.sh turn name=look game=12 turn=23     # one turn of a run with positions=yes again, from its start
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
@@ -98,6 +101,7 @@ Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge
 - Unfinished and crashed games count for nobody and are shown apart.
 - A decision of more than 10 seconds is noted in the run's `slow-decisions.tsv` and in the report, with the rule that was being worked out. At 60 seconds Forge cuts it off, and from there on that game does not repeat.
 - `positions=yes` saves the start of every turn in `positions/` of the run, and `sim.sh turn` plays it with the code of now. It is Forge's own text format plus our lines with `#`, such as commander tax. The AI's memory is not in it, nor is what a card copies or an effect that lasts; the command names what it knows to be missing. Of 531 loaded turns (five custom decks) 92% had the same plays as the game. So see the old code repeat a mistake before trusting a fix.
+- `build.sh`, `test.sh` and `sim.sh` write down when they started, how long they took and how it went, in `.tools/times.tsv`.
 
 ## Changes to Forge's own code
 

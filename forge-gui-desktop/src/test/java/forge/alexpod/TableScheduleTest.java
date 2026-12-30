@@ -13,6 +13,16 @@ public class TableScheduleTest {
     private static final List<String> SIX = List.of("cloud", "elementals", "nelly-borca", "sauron", "terra", "teval");
 
     @Test
+    public void onlyTablesWithADeck() {
+        final TableSchedule schedule = new TableSchedule(List.of("a", "b", "c", "d", "e"), 7, "c");
+        Assert.assertEquals(schedule.tableCount(), 4);
+        for (int n = 0; n < 20; n++) {
+            Assert.assertTrue(schedule.game(n).seats().contains("c"));
+        }
+        Assert.assertThrows(IllegalArgumentException.class, () -> new TableSchedule(List.of("a", "b", "c", "d"), 7, "x"));
+    }
+
+    @Test
     public void everyTableAndEverySeatEquallyOften() {
         final TableSchedule schedule = new TableSchedule(SIX, 1);
         Assert.assertEquals(schedule.tableCount(), 15);

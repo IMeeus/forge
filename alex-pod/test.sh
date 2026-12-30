@@ -1,12 +1,45 @@
 #!/bin/bash
-# Run tests (after build.sh): the simulator's own, or the Forge test classes you name. Spread over a few processes.
-#   test.sh [class ...]
+# Run tests (after build.sh). Spread over a few processes.
+#   test.sh              all of our own
+#   test.sh changed      those that the changes since the last commit call for: only a deck's own tests when nothing but
+#                        its behavior changed, otherwise all of our own
+#   test.sh class ...    the Forge test classes you name
 set -eo pipefail
 . "$(dirname "$0")/env.sh"
-if [ $# = 0 ]; then
-  set -- $(cd "$ROOT/forge-gui-desktop/src/test/java" && ls forge/alexpod/*Test.java forge/ai/*BehaviorTest.java | sed 's#/#.#g; s#\.java$##')
+timed "test.sh $*"
+tests=$ROOT/forge-gui-desktop/src/test/java
+
+# Prints the test classes for the changed files, "all", or nothing.
+tests_for() {
+  local f deck found=
+  while read -r f; do
+    case "$f" in
+      *.md|*.sh|*.json|*.txt|alex-pod/tuning/*|.claude/*|'') continue ;;
+      */DeckBehavior.java|*/CardBehavior*.java|*/Table*Behavior*.java) echo all; return ;;
+      forge-ai/src/main/java/forge/ai/*Behavior.java|forge-gui-desktop/src/test/java/forge/ai/*BehaviorTest.java) ;;
+      *) echo all; return ;;
+    esac
+    deck=$(basename "$f" .java); deck=${deck%Test}
+    # another deck may build on this one
+    if grep -rlw "$deck" "$ROOT/forge-ai/src/main/java" "$ROOT/forge-gui-desktop/src/main/java" | grep -qvE "/($deck|DeckBehavior)\.java$" \
+      || [ ! -e "$tests/forge/ai/${deck}Test.java" ]; then echo all; return; fi
+    found="$found forge.ai.${deck}Test"
+  done
+  [ -z "$found" ] || printf '%s\n' $found | sort -u
+}
+
+if [ "$1" = changed ]; then
+  set -- $(cd "$ROOT" && { git -c core.safecrlf=false diff HEAD --name-only; git ls-files -o --exclude-standard; } | tests_for)
+  if [ $# = 0 ]; then echo "No change needs a test"; detail="none needed"; exit 0; fi
+  echo "For the changed files: $*"
+  [ "$1" != all ] || set --
 fi
-PROCESSES=${PROCESSES:-6}
+all=
+if [ $# = 0 ]; then
+  all=yes
+  set -- $(cd "$tests" && ls forge/alexpod/*Test.java forge/ai/*BehaviorTest.java | sed 's#/#.#g; s#\.java$##')
+fi
+PROCESSES=${PROCESSES:-3}
 out=$POD/.tools/test-output
 groups=() pids=()
 i=0; for c in "$@"; do g=$((i++ % PROCESSES)); groups[g]="${groups[g]:+${groups[g]},}$c"; done
@@ -27,5 +60,12 @@ for g in "${!groups[@]}"; do
   n=$(grep -oE '<testng-results[^>]*' "$xml" | grep -oE 'passed="[0-9]+"' | grep -oE '[0-9]+'); total=$((total + n))
   grep -A4 'status="FAIL"' "$xml" | grep -oE ' name="[^"]*"|CDATA.*' || true
 done
-echo "$total tests passed"
+seconds=$(($(date +%s) - timed_start))
+echo "$total tests passed in $seconds s"
+detail="${all:+all: }$total passed"
+# Tests that become slow are worth a word, not a cut.
+if [ -n "$all" ] && [ -s "$TIMES" ]; then
+  last=$(awk -F'\t' '$4 == 0 && $6 ~ /^all: / {s = $3} END {print s}' "$TIMES")
+  if [ -n "$last" ] && [ $((seconds * 4)) -gt $((last * 5)) ]; then echo "Slower than last time, when all tests took $last s"; fi
+fi
 exit $status

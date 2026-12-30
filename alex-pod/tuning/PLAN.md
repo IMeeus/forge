@@ -47,7 +47,7 @@ Deck, card and table behavior, and hooks: a few lines in Forge's code that only 
 
 ## Speed
 
-Only in our own scripts and classes, not in Forge's code. Each improvement is measured, and one that gains little is left out: compile only changed classes, skip the first start when the data folders exist, fewer test processes or only the needed cards. The full build stays for the last check before a commit.
+Only in our own scripts and classes, not in Forge's code. Each improvement is measured, and one that gains little is left out. `build.sh quick` compiles only the AI and our own classes; the full build stays for the last check before a commit.
 
 Later, if starting still takes a noticeable share: a Forge on standby that has loaded the cards but not our classes, does one job with the newest build, and stops. It is thrown away when anything but deck, card or table behavior changed.
 
@@ -56,7 +56,7 @@ Later, if starting still takes a noticeable share: a Forge on standby that has l
 1. [x] Find the cause of the two versions of game 1. It was the 60-second limit, hit twice without a trace: the Toxic Deluge rule tried every life payment, up to 20,027. How far it got changed the number of random draws. Fixed since 5ac3754157; other decisions can still hit the limit (`ozai-base`, `jace-r3`). 
 2. [x] Flag slow decisions, start without the data for random decks, a fixed seed in all our tests. Alex: seeds work well enough and positions check the fixes, so the limit of 60 seconds stays, as long as a slow decision is visible (`slow-decisions.tsv`).
 3. [x] Save and load positions (`positions=yes`, `sim.sh turn`). Saving takes 0.3-0.4% of the time and changes no log; 491 of 531 loaded turns had the same plays as the game.
-4. [ ] Scripts: only games with one deck, automatic times, choosing tests, speed.
+4. [x] Scripts: only games with one deck (`with=`), automatic times (`.tools/times.tsv`), choosing tests (`test.sh changed`), speed: `build.sh quick` takes 21 s instead of 58 s, and tests run in 3 processes, as fast as 6.
 5. [ ] The findings file and its script.
 6. [ ] Rewrite the tune-deck skill.
 7. [ ] Trial on Ozai, without showing the agent the list of what is still wrong in his class comment. Go through the findings with Alex and adjust the skill.
