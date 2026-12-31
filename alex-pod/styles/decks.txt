@@ -10,3 +10,6 @@ jace=control
 ozai=aggro
 sauron-dark-lord=control
 thanos=midrange
+black-panther=aggro
+nelly-upgraded=politics
+terra-upgraded=aggro

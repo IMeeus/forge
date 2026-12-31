@@ -50,10 +50,12 @@ public abstract class DeckBehavior {
             Map.entry("elementals", ElementalsBehavior::new),
             Map.entry("jace", JaceBehavior::new),
             Map.entry("nelly-borca", NellyBehavior::new),
+            Map.entry("nelly-upgraded", NellyBehavior::new),
             Map.entry("ozai", OzaiBehavior::new),
             Map.entry("sauron", SauronBehavior::new),
             Map.entry("sauron-dark-lord", SauronDarkLordBehavior::new),
             Map.entry("terra", TerraBehavior::new),
+            Map.entry("terra-upgraded", TerraBehavior::new),
             Map.entry("teval", TevalBehavior::new),
             Map.entry("thanos", ThanosBehavior::new));
 
