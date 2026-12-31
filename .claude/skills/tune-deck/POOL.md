@@ -1,6 +1,6 @@
 # Tuning a pool
 
-The same tuning for every deck of `alex-pod/pools/<pool>.txt`: Alex decides everything up front, the looks are shared, and the fixes go deck by deck. The step numbers are those of `SKILL.md`; here is only what differs.
+The same tuning for every deck of `alex-pod/pools/<pool>.txt`: Alex decides the waiting plays up front, the looks are shared, and the fixes go deck by deck. The step numbers are those of `SKILL.md`; here is only what differs.
 
 ## 1. Where each deck stands
 
@@ -8,18 +8,16 @@ The same tuning for every deck of `alex-pod/pools/<pool>.txt`: Alex decides ever
 
 | State | What it gets |
 |---|---|
-| No behavior class | its topics with Alex, and its rules built, before any look |
+| No `strategy.md` | its strategy first, by steps 3 and 4 of `/import-deck` |
 | `none of its games were read` | the first look |
 | Read, nothing open | nothing until the last look |
 | Open or waiting | Alex's decisions, and then its fix |
 
 ## 2. Start with Alex
 
-Give the table above, filled in, and one warning for the whole pool: how much is open per deck, and that this takes hours. Then go deck by deck: its waiting plays, and its topics when it has no behavior. Get to know a deck (step 1) before you put its plays to Alex. Once the last deck is settled you work without Alex.
+Give the table above, filled in, and one warning for the whole pool: how much is open per deck, and that this takes hours. Then go deck by deck through the waiting plays. Get to know a deck (step 1) before you put its plays to Alex. Once the last play is settled, or when none waits, you work without Alex.
 
 `node findings.mjs start <deck>` for every deck. When it says that a tuning goes on, an earlier session stopped halfway: the commits and the lists tell what is done, so go on from there.
-
-Build the rules of the topics (step 3), one commit per deck.
 
 ## 3. The first look, only when needed
 

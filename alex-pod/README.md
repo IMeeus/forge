@@ -25,6 +25,7 @@ Decks only play against decks of the same pool, so every run names one with `poo
 
 - `precons`: precons as they come out of the box.
 - `custom`: our own decks.
+- `upgraded`: upgraded precons, and other decks of about that strength.
 
 All decks are in `decks/`, each under a name of its own, and a deck can be in several pools. Its style and deck behavior go with it. `decks=` plays only some decks of the pool, at least four. Table and card behavior are the same for every pool.
 
@@ -52,7 +53,7 @@ Each layer only speaks up where it has something to say, and the first one that 
 3. **Table behavior**: how we play in general.
 4. **Forge**, with the deck's style.
 
-The `/run-sims` skill plays games and adds every odd play to the findings of its deck, in `tuning/<deck>/`. The `/tune-deck` skill teaches a deck to play: it fixes what is open there, and then looks again. It also takes a whole pool: `/tune-deck custom`.
+The `/import-deck` skill brings in decks and writes the strategy of each, `tuning/<deck>/strategy.md`: half a page on how it wants to play, for Alex to tweak. The `/run-sims` skill plays games and adds every odd play to the findings of its deck, in `tuning/<deck>/`. The `/tune-deck` skill teaches a deck to play: it fixes what is open there, and then looks again. It also takes a whole pool: `/tune-deck custom`.
 
 ## Table behavior
 
@@ -88,7 +89,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `jace`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `jace`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`. `nelly-upgraded` plays by the rules of `nelly-borca`, and `terra-upgraded` by those of `terra`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
@@ -98,9 +99,11 @@ The `/showcase-sims` skill makes a web page about a run, for friends. Each one h
 
 ## New decks
 
-    ./import.sh https://archidekt.com/decks/123/name my-deck
+    ./import.sh https://archidekt.com/decks/123/name my-deck    # more links and names may follow
+    node cards.mjs my-deck                                      # the text of all its cards, as Forge has them
+    node cards.mjs compare my-deck                              # which decks look like it?
 
-Saves a fixed copy in `decks/`, or says what is wrong, and lists the cards Forge's AI plays badly. Then add the deck to a pool in `pools/` and give it a style in `styles/decks.txt`.
+The `/import-deck` skill does all of it: a fixed copy in `decks/`, the strategy, a pool in `pools/` and a style in `styles/decks.txt`.
 
 ## Notes
 

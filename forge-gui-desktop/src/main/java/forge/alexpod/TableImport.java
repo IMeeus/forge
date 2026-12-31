@@ -42,27 +42,51 @@ public final class TableImport {
     }
 
     public static void main(final String[] args) throws Exception {
-        if (args.length < 2 || !args[1].matches("[a-z0-9][a-z0-9-]*")) {
-            throw new IllegalArgumentException("Usage: import.sh LINK NAME [replace]   (NAME: small letters, digits, dashes)");
+        final boolean replace = args.length > 0 && args[args.length - 1].equals("replace");
+        final int count = args.length - (replace ? 1 : 0);
+        if (count < 2 || count % 2 != 0) {
+            throw new IllegalArgumentException("Usage: import.sh LINK NAME [LINK NAME ...] [replace]");
         }
-        final Path file = Path.of(System.getProperty("alexpod.dir"), "decks", args[1] + ".dck");
-        if (Files.exists(file) && !(args.length > 2 && args[2].equals("replace"))) {
-            throw new IllegalArgumentException(file + " exists; add 'replace' to overwrite it, and don't mix old and new results");
+        final Path folder = Path.of(System.getProperty("alexpod.dir"), "decks");
+        for (int i = 1; i < count; i += 2) {
+            if (!args[i].matches("[a-z0-9][a-z0-9-]*")) {
+                throw new IllegalArgumentException(args[i] + " is not a name: use small letters, digits and dashes");
+            }
+            if (!replace && Files.exists(folder.resolve(args[i] + ".dck"))) {
+                throw new IllegalArgumentException(args[i] + " exists; add 'replace' to overwrite it, and don't mix old and new results");
+            }
         }
         TableWorker.initialize();
-        final DeckList deck = read(DeckUrlLoader.loadImportText(args[0]));
-        System.out.println();
-        final List<String> problems = problems(deck);
-        if (!problems.isEmpty()) {
-            problems.forEach(p -> System.out.println("PROBLEM: " + p));
-            System.out.println("Nothing saved.");
-            System.exit(1);
+        boolean allSaved = true;
+        for (int i = 0; i < count; i += 2) {
+            allSaved &= save(args[i], args[i + 1], folder);
         }
-        Files.writeString(file, deck.toDck(args[1]));
-        TableWorker.loadDeck(file.getParent().toFile(), args[1]);
-        System.out.println("Saved " + file);
-        System.out.println(summary(deck));
-        System.exit(0);
+        System.exit(allSaved ? 0 : 1);
+    }
+
+    /** Says what the link leads to, so that a wrong link stands out, and saves the deck when nothing is wrong with it. */
+    private static boolean save(final String link, final String name, final Path folder) {
+        System.out.println("\n== " + name + ": " + link);
+        try {
+            final var remote = DeckUrlLoader.fetch(link);
+            final DeckList deck = read(remote.importText());
+            System.out.println("Name on " + remote.providerName() + ": " + remote.name());
+            final List<String> problems = problems(deck);
+            if (!problems.isEmpty()) {
+                problems.forEach(p -> System.out.println("PROBLEM: " + p));
+                System.out.println("Not saved.");
+                return false;
+            }
+            Files.writeString(folder.resolve(name + ".dck"), deck.toDck(name));
+            TableWorker.loadDeck(folder.toFile(), name);
+            System.out.println(summary(deck));
+            System.out.println("Saved decks/" + name + ".dck");
+            return true;
+        } catch (final Exception e) {
+            System.out.println("PROBLEM: " + e);
+            System.out.println("Not saved.");
+            return false;
+        }
     }
 
     static DeckList read(final String importText) {
@@ -124,7 +148,6 @@ public final class TableImport {
                 spells.stream().mapToInt(c -> c.getManaCost().getCMC()).average().orElse(0)));
         sb.append(deck.badForAi.isEmpty() ? "No cards that Forge's AI is known to play badly." : "Played badly by Forge's AI: "
                 + String.join("; ", deck.badForAi));
-        sb.append("\nNext: add the deck to a pool in alex-pod/pools, and give it a style in alex-pod/styles/decks.txt.");
         return sb.toString();
     }
 }

@@ -23,7 +23,7 @@ Before a run that was stopped: `node findings.mjs unread <run> <who>` names the 
 
 ## 2. Know the decks you read
 
-For each: the rules in its class comment (`forge-ai/.../<Deck>Behavior.java`), the decklist, the text of its key cards, and `node findings.mjs list <deck> all`. Done when you can say how a good player wins with it, and which mistakes are known already.
+For each: its strategy (`tuning/<deck>/strategy.md`), the rules in its class comment (`forge-ai/.../<Deck>Behavior.java`), the decklist, the text of its key cards, and `node findings.mjs list <deck> all`. Done when you can say how a good player wins with it, and which mistakes are known already.
 
 ## 3. Play and read, a batch of 10 at a time
 
@@ -48,7 +48,7 @@ A later batch gets the same reading as the first: the number of games asked for 
 
 ### Judge
 
-Find out whether the play was a mistake or the right call. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. Then:
+Find out whether the play was a mistake or the right call. The measure is the strategy of the deck: a play that works against it is a mistake, and an unusual play that serves it is not. Look at what forced it (goaded creatures must attack), what mana and cards were there, and what else was on the board. Then:
 
 - `big`: surely wrong, and it mattered.
 - `debatable`: a good player could defend it, or changing it means changing Forge's own logic or what Alex agreed to. Give the options and your recommendation.

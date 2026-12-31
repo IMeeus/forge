@@ -32,7 +32,7 @@ tests_for() {
 }
 
 if [ $# = 0 ] || [ "$1" = changed ]; then
-  node --test "$(winpath "$POD/findings.test.mjs")" "$(winpath "$POD/view.test.mjs")" > "$POD/.tools/findings-test.txt" 2>&1 || { cat "$POD/.tools/findings-test.txt"; exit 1; }
+  node --test "$(winpath "$POD/cards.test.mjs")" "$(winpath "$POD/findings.test.mjs")" "$(winpath "$POD/view.test.mjs")" > "$POD/.tools/findings-test.txt" 2>&1 || { cat "$POD/.tools/findings-test.txt"; exit 1; }
 fi
 # Tests run what was built, so forgetting to build gives an answer about older code.
 built=$QUICK/.built; [ -e "$built" ] || built=$POD/.tools/full-build

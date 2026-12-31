@@ -5,9 +5,11 @@ description: Teach Forge's AI to play a deck of the table simulator (alex-pod) s
 
 The goal is **sensible play**: the deck plays the way a good player of that deck would. Win rates are not measured and prove nothing, because a deck can genuinely be terrible.
 
+What is sensible for a deck is in its **strategy**, `alex-pod/tuning/<deck>/strategy.md`: half a page that `/import-deck` wrote and Alex tweaks. It outranks the rules in the code. It belongs to Alex: where the games contradict it, say so in the report.
+
 `alex-pod/README.md` holds the commands, the table behavior, who decides first and where the hooks are. Read it first. Run its commands from `alex-pod`.
 
-**Forge is the only source for Magic** cards, rules and rulings. A card's text is the `Oracle:` line of its script in `forge-gui/res/cardsfolder/<first letter>/` (find it by its `Name:` line); the lines above it are what Forge does with the card. For a rules question or ruling, read those lines and the engine code in `forge-game`: the simulator plays by them.
+**Forge is the only source for Magic** cards, rules and rulings. A card's text is the `Oracle:` line of its script in `forge-gui/res/cardsfolder/<first letter>/` (`node cards.mjs <deck>` prints those of a whole deck); the lines above it are what Forge does with the card. For a rules question or ruling, read those lines and the engine code in `forge-game`: the simulator plays by them.
 
 The findings of a deck are one lasting list, `tuning/<deck>/`; `findings.mjs` keeps it, and its top has the commands and values. A tuning is one or more **rounds**. A round is a **fix** of what is open in the list, and then a **look**: 10 new games that are only read, by the `run-sims` skill. So each round starts from what the look before it found, whether that was a tuning or a simulation.
 
@@ -17,25 +19,24 @@ To fix a single play that Alex points out, use only the parts of steps 3 to 5 th
 
 ## 1. Know the deck
 
-Read the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and `node findings.mjs list <deck> all`. Done when you can say how a good player wins with this deck, and what Forge gets in the way of.
+Read the strategy (a deck without one gets it first, by steps 3 and 4 of `/import-deck`), the current code and `git log` (another session may have changed rules), the decklist, the text of its cards, and `node findings.mjs list <deck> all`. Done when you can say how a good player wins with this deck, and what Forge gets in the way of.
 
 ## 2. Start with Alex
 
-Look at the list, and take what applies, in this order:
+Only plays from games need Alex. When the list has findings that are open or wait for Alex, give a warning first: all of it is fixed in one go, so say how many are open and that many make a long session. Then put every play that waits to Alex, one at a time: what happened, the options, your recommendation. Record each answer with `set`: `decision=` with `status=open` when the play changes, or `status=decided` when it stays. What Alex leaves for later keeps waiting and holds nothing up.
 
-1. **It has findings that are open or wait for Alex.** Warn Alex first: all of it is fixed in one go, so say how many are open and that many make a long session. Then put every play that waits to Alex, one at a time: what happened, the options, your recommendation. Record each answer with `set`: `decision=` with `status=open` when the play changes, or `status=decided` when it stays. What Alex leaves for later keeps waiting and holds nothing up.
-2. **The deck has no behavior yet, or Alex wants its plan changed.** Settle the topics, below.
+When Alex wants the deck to play differently, change the strategy to say so.
 
 Alex may ask for more than one round ("3 rounds"), or for a part of the list ("only the attacking mistakes"): the rest then stays open.
 
-From here on you work without Alex, up to the report. `node findings.mjs start <deck>` begins the tuning. When topics were settled, build them first (step 3). Then:
+From here on you work without Alex, up to the report. `node findings.mjs start <deck>` begins the tuning. Then:
 
-- no game of this deck was read yet, or nothing is open: a look (step 5), and then the first round;
+- no game of this deck was read yet, or nothing is open: a look (step 5), and then the first round. A new deck plays that look as Forge does, with the table and card behavior;
 - otherwise: the first round, from step 4.
 
-### Topics
+### Rules
 
-One topic at a time, each with a recommendation: goal, casting the commander, engine or equipment, attacking, turn order, protection, wipes, removal, big cards, graveyard, loose cards. Skip what the deck doesn't have.
+A rule comes from a mistake that was seen in a game, or from a decision of Alex. It says what the deck is after, fits the strategy, and is **as broad as what was seen**: the condition that made the play wrong, and nothing more. Forge decides the rest. A play whose answer depends on the game becomes a finding for Alex, with its board.
 
 Give every rule its **layer**, by the first question that gets a yes:
 
@@ -49,20 +50,19 @@ Give every rule its **layer**, by the first question that gets a yes:
 - A rule can split: "Reanimate waits for a strong creature" is the card's, "discard big creatures for Sauron" is the deck's.
 - The comment in the class is the only place a rule is written out. Say in it which rules are not built.
 - Everything in `forge-ai`. `forge-game` gets only what changes the game itself, such as free mulligans.
-- Table and card behavior also change the other decks, in every pool: name those decks when you put the rule to Alex.
+- Table and card behavior also change the other decks, in every pool: name those decks in the report.
+- The first deck rule of a deck makes its class, its line in `BEHAVIORS` of `DeckBehavior`, its tests, and its name in the README. Decks can share a class. A rule that fits only one of them goes into a class of its own that extends the shared one.
 - Before adding a rule, look for it in the other decks' classes. The second deck that needs a deck rule moves it up a layer.
 
-Done when Alex has agreed to every topic, and every rule has a layer.
-
-**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what was agreed here: both become a finding with `status=waiting-for-alex`, with the fields that `run-sims` gives for a play for Alex to decide (`set` takes them from a JSON file). Making an agreed rule more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
+**What you decide alone:** deck, card and table behavior, and hooks: a few lines in Forge's code that only ask our behavior and change nothing without an answer. Changed logic in Forge's own code waits for Alex, as does a change to what Alex decided before: both become a finding with `status=waiting-for-alex`, with the fields that `run-sims` gives for a play for Alex to decide (`set` takes them from a JSON file). Making a rule that Alex agreed to more exact is yours when its text led to a plain mistake ("the wipe goes first" also when Ozai would win this turn). When a good player could defend the rule as it was, it is a change.
 
 Alex or another session may be working in the same folder: commit only your own files, and leave other changes as they are.
 
-## 3. Build what was agreed
+## 3. Build a rule
 
-Start with a full `./build.sh`: another session may have changed code since the last one.
+How the rules of a fix (step 4) are built. Start with a full `./build.sh`: another session may have changed code since the last one.
 
-Everything that was agreed, in one go: first the rules in the class comments, then the code, and a **rule test** for each: a board you set up, and the decision checked. Card and table behavior also get a test that the deck can overrule them. A new test must first show up in the test count.
+All rules of the batch in one go: first the rules in the class comments, then the code, and a **rule test** for each: a board you set up, and the decision checked. Card and table behavior also get a test that the deck can overrule them. A new test must first show up in the test count.
 
 `./build.sh quick`, then `./test.sh changed`. While tests fail, repeat only those: `./build.sh quick`, `./test.sh failed`. Once they pass, `./test.sh changed` again. When a rule test fails for a reason you can't name, print the values it depends on before you change anything.
 
@@ -72,7 +72,7 @@ Done when the tests pass and every rule in the comments has a test, or is noted 
 
 ## 4. Fix
 
-Every finding that is `open` is fixed now, in one batch, whichever look found it. `not-fixed` ones were tried or judged not worth it before: take one along when you now see how.
+Every finding that is `open` is fixed now, in one batch, whichever look found it. So is every rule that no longer fits the strategy (`git log` of `strategy.md` shows what changed since the last tuning). `not-fixed` ones were tried or judged not worth it before: take one along when you now see how.
 
 Start with a full `./build.sh` if the code changed since the last one. Leave the build alone while games are being played: it replaces the classes they use.
 
@@ -103,6 +103,6 @@ Rounds left: back to step 4. Stop early when a look adds no `big` mistake. New p
 2. `node findings.mjs end <deck>`, then `report everyone`: a look may have added to other decks.
 3. Bring the class comments, the README and the code in line, and commit on `alex-pod` with the tuning folder. Alex decides when anything is pushed.
 
-Tell Alex what plays differently, which fixes the last look saw at work and which it did not, what the last look found and is open for the next tuning, what waits for a decision, what is known and not fixed, which rules were not built, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
+Tell Alex what plays differently, which fixes the last look saw at work and which it did not, what the last look found and is open for the next tuning, what waits for a decision, what is known and not fixed, which rules were not built, where the games did not match the strategy, and where the deck itself falls short. Name the other decks that a table or card change affects, and a rise in test time if `test.sh` reported one.
 
 When Alex decides on a waiting play right away, record it as in step 2.
