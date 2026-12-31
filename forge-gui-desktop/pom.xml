@@ -301,6 +301,7 @@ try {
                 <configuration>
                     <systemPropertyVariables>
                         <user.home>${project.build.directory}/test-home</user.home>
+                        <alexpod.dir>${project.basedir}/../alex-pod</alexpod.dir>
                     </systemPropertyVariables>
                     <environmentVariables>
                         <APPDATA>${project.build.directory}/test-home</APPDATA>
