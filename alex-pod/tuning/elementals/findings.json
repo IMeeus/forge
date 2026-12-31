@@ -1,0 +1,154 @@
+{
+  "deck": "elementals",
+  "tunings": [
+    {
+      "started": "2026-12-31T02:37:08"
+    }
+  ],
+  "looks": [
+    {
+      "look": 1,
+      "run": "upgraded-1231",
+      "date": "2026-12-31",
+      "code": "fe2248b956",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "upgraded-1231",
+      "game": 0,
+      "turn": 36,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Cast Risen Reef in the second main phase and then destroyed it with its own Shatter the Sky.",
+      "better": "Cast the wipe first, and the creature after it or next turn.",
+      "shared": "casts-creatures-before-its-own-wipe",
+      "seed": 5001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-2",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 39,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Flamekin Village gave Shriekmaw haste and Mass of Mysteries gave it myriad, but only Mass attacked, although Black Panther had no creature left to block. In game 5, turn 45, Risen Reef got myriad and stayed home while Omnath attacked; in game 9 it was Mulldrifter.",
+      "better": "Give myriad to a creature that will attack, and then let it attack.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 7,
+          "turn": 42,
+          "seed": 5008
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 5,
+          "turn": 45,
+          "seed": 5006
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 9,
+          "turn": 31,
+          "seed": 5010
+        }
+      ]
+    },
+    {
+      "id": "r1-3",
+      "run": "upgraded-1231",
+      "game": 2,
+      "turn": 19,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "With Ashling in play it evoked Endurance for {4}, though Endurance costs {1}{G}{G}. The creature was sacrificed, and its copy left at the end of the turn.",
+      "better": "Evoke with Ashling only what costs more than {4}; cast the cheaper ones.",
+      "seed": 5003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-4",
+      "run": "upgraded-1231",
+      "game": 9,
+      "turn": 36,
+      "group": "big",
+      "topic": "goal",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "With 19 lands and 16 Elementals it cast nothing for two turns, with Kindred Summons in hand. Rule 13 held it to save the library: with Yarok in play it counts two extra cards for each creature, although nothing in play draws cards. When it was cast on turn 38 it won the game.",
+      "better": "Count the extra cards only while Risen Reef or Garruk's Uprising is in play: Kindred Summons puts the rest back on the bottom.",
+      "seed": 5010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-5",
+      "run": "upgraded-1231",
+      "game": 3,
+      "turn": 24,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "forge-bug",
+      "layer": "forge",
+      "happened": "Cream of the Crop stayed in hand all game in games 3, 5 and 7: its script says that the AI can't play it.",
+      "better": "Nothing that is worth building: the card does little for the AI.",
+      "seed": 5004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    }
+  ]
+}

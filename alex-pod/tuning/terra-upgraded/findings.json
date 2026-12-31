@@ -1,0 +1,350 @@
+{
+  "deck": "terra-upgraded",
+  "tunings": [
+    {
+      "started": "2026-12-31T02:37:09"
+    }
+  ],
+  "looks": [
+    {
+      "look": 1,
+      "run": "upgraded-1231",
+      "date": "2026-12-31",
+      "code": "fe2248b956",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "upgraded-1231",
+      "game": 8,
+      "turn": 26,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Put Coral Sword on Alexios, a borrowed creature that leaves in the next upkeep.",
+      "better": "Put equipment on a creature that stays.",
+      "seed": 5009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-2",
+      "run": "upgraded-1231",
+      "game": 9,
+      "turn": 12,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Rakdos Carnarium stayed in hand from turn 12 to 28 with two other lands in play and no other land to play, and we discarded for nine turns. Forge only plays it with a basic land in play.",
+      "better": "Play it when there is any other land that it can return, also when that is no basic.",
+      "seed": 5010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-3",
+      "run": "upgraded-1231",
+      "game": 1,
+      "turn": 27,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Crackling Doom stayed in hand all game. On turn 27, with eight mana, the opponents would have lost Horde of Notions or Muldrotha, Nelly, and Sphinx of the Second Sun; the AI cast Solemn Simulacrum and Gogo. Forge never sees a reason to cast it.",
+      "better": "Cast it when it takes a creature that matters from at least one opponent, or when its damage knocks someone out.",
+      "seed": 5002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-4",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 14,
+      "group": "big",
+      "topic": "graveyard",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Vile Entomber put Rise of the Dark Realms into the graveyard, and later Ruinous Ultimatum: cards that do nothing there.",
+      "better": "Fetch the creature that Terra or a reanimation spell can bring back and that is worth most.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 7,
+          "turn": 22,
+          "seed": 5008
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 1,
+          "turn": 31,
+          "seed": 5002
+        }
+      ]
+    },
+    {
+      "id": "r1-5",
+      "run": "upgraded-1231",
+      "game": 5,
+      "turn": 28,
+      "group": "big",
+      "topic": "engine",
+      "cause": "rule-ignored",
+      "layer": "deck",
+      "happened": "Terra connected with Venat, Shadow and Pitiless Plunderer in the graveyard, and {2} was not paid, though there were eight mana and nothing in hand cost enough for rule 3.",
+      "better": "Pay {2} when there is a creature worth returning.",
+      "seed": 5006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-6",
+      "run": "upgraded-1231",
+      "game": 6,
+      "turn": 22,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Gogo copied Terra, had to attack with her, and died to King T'Challa, who has first strike. In game 2 a 5/5 token killed it the same way, and in game 3 it copied Siegfried, whose size comes from counters that a copy does not get.",
+      "better": "Copy only when Gogo itself survives the attack, with the power and toughness that the copy really gets.",
+      "seed": 5007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 2,
+          "turn": 24,
+          "seed": 5003
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 3,
+          "turn": 41,
+          "seed": 5004
+        }
+      ]
+    },
+    {
+      "id": "r1-7",
+      "run": "upgraded-1231",
+      "game": 1,
+      "turn": 15,
+      "group": "big",
+      "topic": "graveyard",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Joshua, Phoenix's Dominant entered and discarded nothing, four times, with cards in hand that we could not cast.",
+      "better": "Discard up to two cards that are worth more in the graveyard or that we can't cast soon, and draw as many.",
+      "seed": 5002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 1,
+          "turn": 23,
+          "seed": 5002
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 1,
+          "turn": 31,
+          "seed": 5002
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 1,
+          "turn": 37,
+          "seed": 5002
+        }
+      ]
+    },
+    {
+      "id": "r1-8",
+      "run": "upgraded-1231",
+      "game": 6,
+      "turn": 28,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "With seven creatures of which five had counters it spent all mana before combat, and could then not pay for an attack through Windborn Muse. Nobody attacked, and we were knocked out the next turn.",
+      "better": "When attacking a player costs mana and our attack matters, cast what does nothing for combat afterwards.",
+      "seed": 5007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-9",
+      "run": "upgraded-1231",
+      "game": 8,
+      "turn": 11,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Kept Demolition Field in play from turn 11 to 29 while it lacked a color for the cards in hand.",
+      "better": "Use it on a nonbasic land of an opponent to fetch the basic land that we lack.",
+      "seed": 5009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-10",
+      "run": "upgraded-1231",
+      "game": 4,
+      "turn": 7,
+      "group": "small",
+      "topic": "mana",
+      "cause": "rule-ignored",
+      "layer": "card",
+      "happened": "Kept Night's Whisper in hand for four turns with two lands and Rakdos Carnarium, which it could not play. The table rule find-lands counts Carnarium as a land in hand, so it saw no need.",
+      "better": "Cast it as soon as there is mana when we are short of lands.",
+      "shared": "holds-draw-when-short-of-lands",
+      "seed": 5005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 11,
+          "seed": 5005
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 15,
+          "seed": 5005
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 19,
+          "seed": 5005
+        }
+      ]
+    },
+    {
+      "id": "r1-11",
+      "run": "upgraded-1231",
+      "game": 2,
+      "turn": 13,
+      "group": "small",
+      "topic": "turn-order",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Cast Coral Sword after combat damage, because rule 2 holds it until then: its +1/+0 and first strike did nothing.",
+      "better": "Cast it before blocks or before damage, on an attacker that it saves or that then kills.",
+      "seed": 5003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 3,
+          "turn": 13,
+          "seed": 5004
+        }
+      ]
+    },
+    {
+      "id": "r1-12",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 22,
+      "group": "small",
+      "topic": "graveyard",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Reanimate brought back The Warring Triad, which is no creature with so few cards in the graveyard.",
+      "better": "Count The Warring Triad only with eight other cards in the graveyard, also after Reanimate has left the hand.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
+    }
+  ]
+}

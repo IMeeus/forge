@@ -1,0 +1,273 @@
+{
+  "deck": "black-panther",
+  "tunings": [
+    {
+      "started": "2026-12-31T02:37:08"
+    }
+  ],
+  "looks": [
+    {
+      "look": 1,
+      "run": "upgraded-1231",
+      "date": "2026-12-31",
+      "code": "fe2248b956",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 40,
+      "group": "debatable",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "situation": "We were at 27 life with three pieces of equipment and no creature. King T'Challa cost 10 mana as Black Panther, after dying twice, and that was all we had. Our hand had Martial Coup (for ten mana it destroys all creatures and leaves us eight Soldiers), Master Piandao, Stock Up, Katara and Water Whip. The others had two and three creatures.",
+      "choice": "The AI cast T'Challa as Black Panther for all ten mana. No mana was left to equip him.",
+      "result": "The others attacked past him and we fell to 15 life by our next turn. He was gone again by turn 46, when the AI cast him once more for all its mana.",
+      "options": [
+        {
+          "option": "T'Challa always goes first, whatever he costs (as now)",
+          "gains": "The deck is built around him, and as Black Panther no damage kills him.",
+          "risks": "A whole turn for one creature on an empty board, without the mana to equip him or to defend ourselves."
+        },
+        {
+          "option": "When he takes all our mana, a board wipe that is a good trade, or two other spells, go first",
+          "gains": "The board recovers, and he arrives when there is mana to equip him too.",
+          "risks": "One or more turns without the creature that wins the game."
+        }
+      ],
+      "recommendation": "The second option, from about 9 mana as in Terra's rule 1: the cards in hand did more for ten mana here.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "waiting-for-alex"
+    },
+    {
+      "id": "r1-2",
+      "run": "upgraded-1231",
+      "game": 4,
+      "turn": 30,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Paid all its mana ({7}) to put Blackblade Reforged on Alexios, a creature that goes to the next player in the next upkeep. King T'Challa, who is legendary too, could have carried it for {3}. It knocked Terra out all the same, but nothing else was cast and four cards were discarded. In game 8 Terra put Coral Sword on Alexios.",
+      "better": "Equip a legendary creature for {3}, and prefer a creature that stays with us.",
+      "seed": 5005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-3",
+      "run": "upgraded-1231",
+      "game": 4,
+      "turn": 27,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Blackblade Reforged stayed off Black Panther, who would have knocked Terra out with it. Biorganic Carapace went to Ty Lee and Shadowspear and the Boots to Aang while Black Panther was in play, and at 4 life Shadowspear was cast but not equipped with two mana left.",
+      "better": "Equipment goes on T'Challa first, before combat; on another creature only when he is not there.",
+      "seed": 5005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 0,
+          "turn": 27,
+          "seed": 5001
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 9,
+          "turn": 26,
+          "seed": 5010
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 9,
+          "turn": 30,
+          "seed": 5010
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 3,
+          "turn": 34,
+          "seed": 5004
+        }
+      ]
+    },
+    {
+      "id": "r1-4",
+      "run": "upgraded-1231",
+      "game": 8,
+      "turn": 17,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Katara, Waterbending Master discarded a card without drawing one, because we had no experience counters.",
+      "better": "Use her trigger only when we have experience counters.",
+      "seed": 5009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 8,
+          "turn": 21,
+          "seed": 5009
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 8,
+          "turn": 25,
+          "seed": 5009
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 3,
+          "turn": 18,
+          "seed": 5004
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 3,
+          "turn": 26,
+          "seed": 5004
+        }
+      ]
+    },
+    {
+      "id": "r1-5",
+      "run": "upgraded-1231",
+      "game": 3,
+      "turn": 26,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Spent the turn on turning T'Challa into Black Panther before combat, and then attacked with Katara, Ty Lee and Geist of Saint Thalia but not with him.",
+      "better": "Black Panther takes no damage: he attacks every turn that he can.",
+      "seed": 5004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-6",
+      "run": "upgraded-1231",
+      "game": 9,
+      "turn": 35,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Hakoda attacked alone into about fifteen untapped blockers and died.",
+      "better": "An Ally attacks only when it survives, or when the attack knocks someone out.",
+      "seed": 5010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-7",
+      "run": "upgraded-1231",
+      "game": 2,
+      "turn": 18,
+      "group": "debatable",
+      "topic": "mana",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "situation": "We had five lands, 24 life and one creature: King T'Challa with Shadowspear. Our hand had Aang, Air Nomad, who costs five and is a 5/4 flyer, and the mana rocks Patchwork Banner and Herald's Horn, three mana each. Nelly's deck forced T'Challa to attack, so he could not block.",
+      "choice": "The AI cast Patchwork Banner before combat and Herald's Horn after it, and discarded two cards.",
+      "result": "We had no blocker for two turns: Nelly's creatures took us from 25 to 15 life, and Terra's knocked us out in turn 21.",
+      "options": [
+        {
+          "option": "Mana rocks always go first (as now)",
+          "gains": "More mana for every later turn.",
+          "risks": "Without blockers the later turns may not come."
+        },
+        {
+          "option": "With five or more mana and no creature that can block, a creature goes before a mana rock",
+          "gains": "A blocker when it is needed; the rock can wait a turn.",
+          "risks": "The expensive cards come one turn later."
+        }
+      ],
+      "recommendation": "The second option: from five mana on, one more mana changes little, and an open board is what the others attack.",
+      "seed": 5003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "waiting-for-alex"
+    },
+    {
+      "id": "r1-8",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 19,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Cast Fancy Footwork on the attacking King, whom nobody could block anyway, for two damage. It then discarded two cards.",
+      "better": "Keep a trick for a creature that is blocked or in danger.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
+    }
+  ]
+}

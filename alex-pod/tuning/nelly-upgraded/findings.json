@@ -1,0 +1,256 @@
+{
+  "deck": "nelly-upgraded",
+  "tunings": [
+    {
+      "started": "2026-12-31T02:37:08"
+    }
+  ],
+  "looks": [
+    {
+      "look": 1,
+      "run": "upgraded-1231",
+      "date": "2026-12-31",
+      "code": "fe2248b956",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "r1-1",
+      "run": "upgraded-1231",
+      "game": 4,
+      "turn": 25,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Agrus Kos, Spirit of Justice entered and attacked four times, and never chose a target for his trigger, though opponents had creatures.",
+      "better": "Always choose: a suspected creature of an opponent is exiled, the best one first; without one, suspect the best creature of an opponent.",
+      "seed": 5005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 28,
+          "seed": 5005
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 31,
+          "seed": 5005
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 4,
+          "turn": 33,
+          "seed": 5005
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 7,
+          "turn": 41,
+          "seed": 5008
+        }
+      ]
+    },
+    {
+      "id": "r1-2",
+      "run": "upgraded-1231",
+      "game": 8,
+      "turn": 27,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Cast Kazuul before combat, attacked, and then exiled Kazuul, Nelly and Alexios with its own Beyond the Quiet.",
+      "better": "Decide on the wipe first, and cast creatures only after it. A wipe that exiles counts as a wipe too.",
+      "shared": "casts-creatures-before-its-own-wipe",
+      "seed": 5009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-3",
+      "run": "upgraded-1231",
+      "game": 7,
+      "turn": 24,
+      "group": "big",
+      "topic": "protection",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Rite of the Raging Storm stayed in hand from turn 24 to 47 with the mana for it, while the others could attack us. In game 8 Ghostly Prison was held from turn 12 to 33.",
+      "better": "Cast what makes attacking us unattractive as soon as there is mana; it is what this deck wants in its middle turns.",
+      "seed": 5008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 0,
+          "turn": 17,
+          "seed": 5001
+        },
+        {
+          "run": "upgraded-1231",
+          "game": 8,
+          "turn": 12,
+          "seed": 5009
+        }
+      ]
+    },
+    {
+      "id": "r1-4",
+      "run": "upgraded-1231",
+      "game": 5,
+      "turn": 26,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Sacrificed Throne of the High City, its fifth land, and spent the whole turn's mana to become the monarch without a creature to defend that. Frontier Warmonger and Vengeful Ancestor stayed in hand, and the monarchy was lost the next turn.",
+      "better": "Use the Throne only with mana that nothing in hand needs, with enough lands, and with creatures to keep the monarchy.",
+      "seed": 5006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-5",
+      "run": "upgraded-1231",
+      "game": 3,
+      "turn": 16,
+      "group": "big",
+      "topic": "graveyard",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Immortal Obligation brought back a 1/2 Geist of Saint Thalia. In game 9 it brought back Flayer of the Hatebound, whose arrival killed our own Bastion Protector.",
+      "better": "Wait for a strong creature in an opponent's graveyard, and not one that hurts us when it enters.",
+      "seed": 5004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-1231",
+          "game": 9,
+          "turn": 17,
+          "seed": 5010
+        }
+      ]
+    },
+    {
+      "id": "r1-6",
+      "run": "upgraded-1231",
+      "game": 3,
+      "turn": 32,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "With twelve cards in hand it played Temple of the False God and discarded four cards, Reliquary Tower among them.",
+      "better": "Play Reliquary Tower when we would otherwise discard.",
+      "seed": 5004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-7",
+      "run": "upgraded-1231",
+      "game": 8,
+      "turn": 24,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Scavenger Grounds sacrificed itself to exile graveyards with little in them, while we were short of lands.",
+      "better": "Only when a graveyard holds strong creatures and we can miss the land.",
+      "seed": 5009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r1-8",
+      "run": "upgraded-1231",
+      "game": 3,
+      "turn": 36,
+      "group": "debatable",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "situation": "Nelly Borca cost 8 mana, after dying twice, of the 11 we had. We were at 18 life with only artifacts on the board, against Terra (8 life, two creatures) and the Elementals (32 life, Mass of Mysteries and Shriekmaw). In hand were Fiendish Duo, Brash Taunter, Geode Rager, Agrus Kos, Alexios and Beyond the Quiet, which exiles all creatures.",
+      "choice": "The AI cast Nelly for 8, put Swiftfoot Boots on her, and discarded Brash Taunter at the end of the turn.",
+      "result": "Nelly was the only creature between us and the two others, and we were knocked out two turns later.",
+      "options": [
+        {
+          "option": "Nelly always goes first, whatever she costs (as now)",
+          "gains": "The engine of the deck is back as soon as possible.",
+          "risks": "A whole turn goes to one creature that has died before, while a full hand waits."
+        },
+        {
+          "option": "From about 8 mana on, a strong creature, a needed wipe or two other spells go first",
+          "gains": "The board recovers faster, and Nelly comes back when there is mana for both.",
+          "risks": "Several turns without the cards and forced attacks that she brings."
+        }
+      ],
+      "recommendation": "The second option: Terra's rule 1 already works like this from 9 mana, and Nelly alone on an empty board neither lives long nor protects us.",
+      "seed": 5004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "waiting-for-alex"
+    }
+  ]
+}
