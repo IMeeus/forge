@@ -11,7 +11,6 @@ Turn (`t`) is the turn number in the log; the page shows rounds. Links (`w`) are
 | Title and intro | | `h1`, `intro` |
 | The decks, large | all | `order` (by wins), `decks`: `name`, `card` (the commander), `color`; optional `short` for a long name, `focus:'78%'` when the art's subject is not in the middle |
 | Note | one line | `note`: no ranking, and how few games it is |
-| The decks in short | all | per deck `plan` and `went`, one to three sentences each |
 | Moments of the night | 5, the first one large | `momentsTitle`, `moments`: `{p:key, c:card for the art, num:'77 damage', h, x, w}`, `x` at most 260 characters |
 | The games | all with a page | `games`: `ko`, `end`, `out` |
 
@@ -54,7 +53,7 @@ Choices and mistakes belong to a deck, so they are on its page only.
 
 **How it currently plays** is only about this run: each point holds a part of the plan next to what happened. `{k, h, x, w}`, with `k` `works`, `sometimes` or `not`. Each has evidence from at least two games, or from one that it decided, with 1 to 3 links. Bad luck and weak spots of the deck itself can be a point too. When a mistake was fixed after the run, say "(fixed since)".
 
-**Choices** come from the findings, boards included. Give each a title that is a question, with the dilemma in it, and read the prefilled text as a friend would: the situation, what the AI did, how it ended, the options with their gain and risk, and our idea (`pick`), which stays closed until someone opens it. Each has its own link: `#deck-<key>-<id>`.
+**Choices** come from the findings, boards included. Give each a title that is a question, with the dilemma in it, and read the prefilled text as a friend would: the situation, what the AI did and how that ended (`ai:{x,end,g,r}`), next to what we would do and why (`ours:{x,why,g,r}`), each with its gain and risk. `ours` is the recommended option of the finding; say in it what the AI would have done here, and let `why` add something to the gain. When the finding recommends to keep the play, leave `ai.g` and `ai.r` empty and let `ours` say so. The list on the page opens each choice in a popup with its own address, `#deck-<key>-<id>`: first the situation, then the board, then the two plays.
 
 **Mistakes** are the big open ones: those of this run first, then those in the most games. Give each a title that says what goes wrong, and a card. Small ones and fixed ones are not on the page.
 

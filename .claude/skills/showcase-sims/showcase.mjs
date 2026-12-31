@@ -71,9 +71,12 @@ new(run,dir,...pairs){
  fs.writeFileSync(dir+'/games.js','// Made by showcase.mjs. turns: [player, round, life of each seat at the end of the turn]; cmd: turns in which the commander was cast; left: turns in which it left the board; hit: most life lost at once\nconst DATA={\n'+Object.entries(data).map(([i,d])=>i+':'+JSON.stringify(d)).join(',\n')+'};\n');
  const wins=n=>Object.values(data).filter(d=>d.winner===key[n]).length,q=JSON.stringify;
  const order=names.toSorted((a,b)=>wins(b)-wins(a));
- fs.writeFileSync(dir+'/showcase.js',`const SHOW={\nh1:'',\nintro:'',\nnote:'',\nmomentsTitle:'Moments of the night',\norder:${q(order.map(n=>key[n]))},\ndecks:{\n${order.map(n=>`${key[n]}:{name:'',card:${q(cmdr[n][0])},color:'',plan:'',went:''}`).join(',\n')}},\nmoments:[],\n// ko is a guess: whoever's turn it was. Check each one in the log.\ngames:{\n${Object.keys(data).map(i=>`${i}:{ko:'${hints[i].known}',end:''}`+(hints[i].not.length?', // turn not in the life totals, add it to ko and out: '+hints[i].not.join(', '):',')).join('\n')}\n}};\n`);
+ fs.writeFileSync(dir+'/showcase.js',`const SHOW={\nh1:'',\nintro:'',\nnote:'',\nmomentsTitle:'Moments of the night',\norder:${q(order.map(n=>key[n]))},\ndecks:{\n${order.map(n=>`${key[n]}:{name:'',card:${q(cmdr[n][0])},color:''}`).join(',\n')}},\nmoments:[],\n// ko is a guess: whoever's turn it was. Check each one in the log.\ngames:{\n${Object.keys(data).map(i=>`${i}:{ko:'${hints[i].known}',end:''}`+(hints[i].not.length?', // turn not in the life totals, add it to ko and out: '+hints[i].not.join(', '):',')).join('\n')}\n}};\n`);
  fs.appendFileSync(dir+'/games.js',`// the turns that always get a text in stories.js: a player out, ${SWING} or more life lost in one turn, ${WIPE} or more permanents gone\nconst MUST={\n`+Object.entries(must).map(([i,m])=>i+':'+q(m)).join(',\n')+'};\n');
  fs.writeFileSync(dir+'/stories.js','const STORIES={\n'+Object.entries(must).map(([i,m])=>`${i}:{lead:'',a:[''],s:[\n${m.map(m=>` {t:${m.t},c:'',h:'',x:''}`).join(',\n')}]}`).join(',\n')+'};\n');
+ // option 1 is what the AI does now; the other side is what the finding recommends
+ const compared=(f,say)=>{const m=f.recommendation.match(/^(?:the )?(?:option (\d)|(first|second|third|fourth)(?: option)?)[:.,]?\s*/i),n=m?m[1]?+m[1]-1:['first','second','third','fourth'].indexOf(m[2].toLowerCase()):1,o=f.options[n]||f.options[1],why=f.recommendation.slice(m?.[0].length||0),now=f.options[0];
+  return{ai:{x:say(f.choice,f),end:say(f.result,f),g:n?say(now.gains,f):'',r:n?say(now.risks,f):''},ours:{x:say(o.option,f),why:say(why[0]?.toUpperCase()+why.slice(1),f),g:say(o.gains,f),r:say(o.risks,f)}}};
  // what is known about each deck, with the words of the tuning still in it: the texts are to be rewritten for friends
  const boards={},open={},decks={};
  for(const n of order){const k=key[n],F=findingsOf(n,run),say=(s,f)=>forReaders(s,{names:key,round:t=>f.run===run?rounds[f.game]?.[t-1]:undefined,run:f.run,game:f.game});
@@ -81,7 +84,7 @@ new(run,dir,...pairs){
   for(const f of F.choices)if(f.position)boards[k+'-'+f.id]=boardOf(f.position,n,key);
   const w=f=>f.here.map(s=>`${s.game+1}:${s.turn}`);
   decks[k]={lead:'',plan:{intro:'',early:'',commander:'',fight:'',cards:[],save:''},now:[],
-   choices:F.choices.map(f=>({id:f.id,h:'',situation:say(f.situation,f),choice:say(f.choice,f),result:say(f.result,f),options:f.options.map(o=>({o:say(o.option,f),g:say(o.gains,f),r:say(o.risks,f)})),pick:say(f.recommendation,f),w:w(f)})),
+   choices:F.choices.map(f=>({id:f.id,h:'',situation:say(f.situation,f),...compared(f,say),w:w(f)})),
    bad:F.big.slice(0,TOP).map(f=>({id:f.id,h:'',c:'',x:say(f.happened,f),better:say(f.better,f),also:f.also.filter(d=>key[d]).map(d=>key[d]),w:w(f)}))}}
  fs.writeFileSync(dir+'/boards.js','// Made by showcase.mjs from the findings of each deck\n// the board before each choice, and the open findings: choices, and big mistakes with the ones of this run first\nconst BOARDS={\n'+Object.entries(boards).map(([i,b])=>q(i)+':'+q(b)).join(',\n')+'};\nconst OPEN='+q(open)+';\n');
  fs.writeFileSync(dir+'/decks.js','const DECKS='+JSON.stringify(decks,null,1)+';\n');fs.writeFileSync(dir+'/artists.js','const ARTISTS={};\n');
@@ -121,7 +124,7 @@ async check(dir){
  if(!dir)stop('check <folder>');
  const {DATA,MUST,BOARDS,OPEN,SHOW,STORIES,DECKS}=load(dir,...FILES),bad=[],no=(c,m)=>c||bad.push(m),keys=new Set(SHOW.order);
  for(const f of ['h1','intro','note'])no(SHOW[f],'SHOW.'+f+' is empty');
- for(const k of SHOW.order){const d=SHOW.decks[k];for(const f of ['name','color','plan','went'])no(d[f],`deck ${k}: ${f} is empty`);no(DECKS[k],`deck ${k}: no page in decks.js`)}
+ for(const k of SHOW.order){const d=SHOW.decks[k];for(const f of ['name','color'])no(d[f],`deck ${k}: ${f} is empty`);no(DECKS[k],`deck ${k}: no page in decks.js`)}
  for(const [i,g] of Object.entries(SHOW.games)){const D=DATA[i];if(!D){bad.push(`game ${i}: not in the run`);continue}
   no(g.end,`game ${i}: end is empty`);no(STORIES[i],`game ${i}: no page in stories.js`);
   const ko=g.ko.split(' ').filter(Boolean).map(x=>x.split('>')),lost=ko.map(x=>x[1]);
@@ -142,7 +145,7 @@ async check(dir){
   count(D.plan.cards,3,6,at+', key cards');count(D.now,4,6,at+', points of how it plays');
   for(const e of D.now){no(['works','sometimes','not'].includes(e.k),`${at}, "${e.h}": unknown sign ${e.k}`);no(e.h&&e.x,at+': a point is incomplete');count(e.w,1,3,`${at}, "${e.h}", links`);long(e.x,360,`${at}, "${e.h}"`)}
   const same=(a,b)=>[...a].sort().join()===[...b].sort().join();no(same(D.choices.map(c=>c.id),OPEN[k].choices),at+': every play that waits for a decision belongs on the page: '+OPEN[k].choices.join(', '));
-  for(const c of D.choices){const a=`${at}, ${c.id}`;no(c.h?.endsWith('?'),a+': the title is a question');no(c.situation&&c.choice&&c.result&&c.pick,a+': incomplete');count(c.options,2,4,a+', options');for(const o of c.options)no(o.o&&o.g&&o.r,a+': an option is incomplete')}
+  for(const c of D.choices){const a=`${at}, ${c.id}`;no(c.h?.endsWith('?'),a+': the title is a question');no(c.situation&&c.ai?.x&&c.ai.end&&c.ours?.x&&c.ours.why&&c.ours.g&&c.ours.r&&!c.ai.g===!c.ai.r,a+': incomplete')}
   count(D.bad,Math.min(TOP,OPEN[k].big.length),TOP,at+', big mistakes');const known=new Map(OPEN[k].big.map(b=>[b.id,b]));for(const e of D.bad)no(known.has(e.id),`${at}: ${e.id} is not an open big mistake`);
   no(OPEN[k].big.filter(b=>b.here).slice(0,TOP).every(b=>D.bad.some(e=>e.id===b.id)),at+': the big mistakes of this run come first');for(const e of D.bad)no(e.h&&e.c&&e.x&&e.better,`${at}, ${e.id}: incomplete`);
   for(const e of [...D.now,...D.choices,...D.bad])for(const w of e.w||[])where(w,`${at}, "${e.h||e.id}"`,k);
@@ -157,7 +160,7 @@ async check(dir){
  const T=path.resolve(dir,'work/test.html'),routes=['','games',...Object.keys(STORIES).map(i=>'game-'+i),...SHOW.order.map(k=>'deck-'+k),...SHOW.order.flatMap(k=>DECKS[k].choices.map(c=>'deck-'+k+'-'+c.id))];
  fs.writeFileSync(T,`<body><pre id=o></pre><script>(async()=>{const o=[],Z=ms=>new Promise(r=>setTimeout(r,ms)),W=+location.hash.slice(1);let n=0,ok=0;try{
 const f=document.createElement('iframe');f.style='width:'+W+'px;height:800px;border:0';f.src='../index.html';document.body.append(f);await new Promise(r=>f.onload=r);const w=f.contentWindow,d=f.contentDocument;w.onerror=m=>{o.push('script error on '+w.location.hash+': '+m)};const links=new Set();
-for(const h of ${JSON.stringify(routes)}){w.location.hash=h;await Z(120);if(h.split('-').length>2&&h.startsWith('deck-')&&!d.getElementById(h)?.open)o.push('#'+h+': the choice is not open');for(const e of d.querySelectorAll('details'))e.open=true;await Z(20);const m=d.getElementById('main'),t=m.innerText;if(!t.trim())o.push('#'+h+': empty');if(d.documentElement.scrollWidth>W)o.push('#'+h+': wider than the screen');const x=t.match(/\\[\\[|\\]\\]|\\*\\*|\\{\\w+\\}|undefined|NaN/);if(x)o.push('#'+h+': '+x[0]+' on the page');for(const a of m.querySelectorAll('a[href^="#"]'))links.add(a.getAttribute('href'))}
+for(const h of ${JSON.stringify(routes)}){w.location.hash=h;await Z(120);if(h.split('-').length>2&&h.startsWith('deck-')){const q=d.querySelector('dialog.choice'),a=q?.querySelector('.ask');if(!q?.open)o.push('#'+h+': the choice is not open');else if(a.scrollWidth>a.clientWidth)o.push('#'+h+': the choice is wider than its window')}for(const e of d.querySelectorAll('details'))e.open=true;await Z(20);const m=d.getElementById('main'),t=m.innerText;if(!t.trim())o.push('#'+h+': empty');if(d.documentElement.scrollWidth>W)o.push('#'+h+': wider than the screen');const x=t.match(/\\[\\[|\\]\\]|\\*\\*|\\{\\w+\\}|undefined|NaN/);if(x)o.push('#'+h+': '+x[0]+' on the page');for(const a of m.querySelectorAll('a[href^="#"]'))links.add(a.getAttribute('href'))}
 for(const l of links){n++;const m=l.match(/^#game-(\\d+)(?:-(\\d+))?$/);w.location.hash=l;await Z(120);const h=d.querySelector('h1')?.textContent||'',b=d.querySelector('.rail button.on')?.textContent;if(m?!h.startsWith('Game '+m[1]+':')||(m[2]&&b!==m[2]):l.startsWith('#deck-')&&h!==w.eval('SHOW').decks[l.split('-')[1]].name)o.push('link '+l+' lands on '+h+' '+b);else ok++}}catch(e){o.push(e.stack)}
 document.body.innerHTML='<pre id=o></pre>';document.getElementById('o').textContent='RESULT '+ok+' of '+n+' links right\\n'+o.join('\\n')+'\\nEND'})()</script>`);
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'showcase-'));

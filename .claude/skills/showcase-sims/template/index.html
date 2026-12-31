@@ -72,10 +72,6 @@ footer p{max-width:95ch}
 .big img{min-height:0;height:230px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-.short{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 28px}
-.short h3{color:var(--a);margin-bottom:8px}.short p+p{margin-top:8px}
-@media(max-width:900px){.short{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.short{grid-template-columns:minmax(0,1fr)}}
 .alt{background:var(--panel)}
 .top{display:flex;justify-content:space-between;gap:12px;padding-block:14px}.top a{color:var(--ink);min-height:44px;display:flex;align-items:center}
 .lead{font-size:21px;line-height:1.4;max-width:46ch}
@@ -146,10 +142,13 @@ button.pic{all:unset;cursor:pointer}button.pic:focus-visible{outline:3px solid v
 .fold>summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center;margin-top:-5px}.fold[open]>summary::after{transform:rotate(225deg);margin-top:5px}
 .fold>summary b{font:600 25px/1.1 Grenze,serif}.fold>summary:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .wrong{display:grid;grid-template-columns:140px minmax(0,1fr);gap:26px;padding:4px 0 30px}.wrong img{width:140px;border-radius:8px}.wrong p+p{margin-top:10px}
-.ask{padding:8px 0 44px;display:grid;gap:34px}.told{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}.ask h4{font:600 23px/1.1 Grenze,serif;color:var(--a);margin:0 0 6px}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.opts article{background:var(--panel);border-radius:8px;padding:20px 22px 22px;display:grid;gap:12px;align-content:start}.opts h5{margin:0;font:600 20px/1.1 Grenze,serif;color:var(--soft)}.opts article>p{font-size:19px;line-height:1.4}
+.asks{border-top:1px solid var(--line)}.asks a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;min-height:62px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 25px/1.1 Grenze,serif}.asks a::after{content:"→";color:var(--a);font:700 20px/1 "Alegreya Sans",sans-serif}.asks a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.choice{width:min(1080px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 48px);margin:auto;padding:0;border:1px solid #57483e;border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}.choice[open]{display:flex;flex-direction:column}.choice::backdrop{background:#080605d9}
+.choice header{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:18px;align-items:center;padding:16px 20px 16px 32px;background:var(--panel);border-bottom:1px solid var(--line)}.choice header h2{margin:0;font-size:30px;line-height:1.1;color:var(--a)}
+.choice header button{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:6px}.choice header button:hover{background:#43372f}.choice header button:focus-visible{outline:3px solid var(--a)}
+.ask{overflow:auto;overscroll-behavior:contain;padding:26px 32px 36px;display:grid;gap:30px}.ask h3{font:600 23px/1.1 Grenze,serif;margin:0 0 8px}.ask>div>p{max-width:72ch}
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.versus article{background:var(--panel);border-radius:8px;padding:22px 24px 24px;display:grid;gap:14px;align-content:start}.versus h3{margin:0;color:var(--soft)}.versus .ours{outline:2px solid var(--a);outline-offset:-2px}.versus .ours h3{color:var(--a)}.versus article>p:first-of-type{font-size:19px;line-height:1.4}
 .pm{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.pm b{font-size:21px;line-height:1.2}
-.idea{border:1px solid var(--line);border-radius:8px;padding:0 22px}.idea summary{cursor:pointer;font-weight:700;padding:14px 0;color:var(--a);font-size:19px}.idea p{padding-bottom:18px;font-size:19px}
 .table{display:grid;gap:22px}.side{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:start}.side+.side{border-top:1px solid var(--line);padding-top:22px}
 .pw{display:flex;gap:12px;align-items:center}.pw img{width:48px;height:48px;border-radius:50%;object-fit:cover;outline:2px solid var(--a)}.pw b{display:block;font:700 28px/1 Grenze,serif;color:var(--a);white-space:nowrap}
 .side p{color:var(--soft);font-size:16px;margin-bottom:8px}.side .row+p{margin-top:16px}.row{display:flex;flex-wrap:wrap;gap:10px}
@@ -164,7 +163,7 @@ button.pic{all:unset;cursor:pointer}button.pic:focus-visible{outline:3px solid v
 .dgames{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .dgames li{position:relative;display:grid;grid-template-columns:90px 60px minmax(0,1fr) auto;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
 .dgames a::after{content:"";position:absolute;inset:0}.dgames .pos{font:600 24px/1 Grenze,serif}
-@media(max-width:760px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero img{height:300px}.lines,.told,.side{grid-template-columns:minmax(0,1fr)}.side{gap:12px}.now li{grid-template-columns:minmax(0,1fr)}.mine .cd,.mine .tk{width:70px;height:98px}.wrong{grid-template-columns:92px minmax(0,1fr);gap:16px}.wrong img{width:92px}.fold>summary b{font-size:22px}.fold>summary{gap:12px}
+@media(max-width:760px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero img{height:300px}.lines,.side,.versus{grid-template-columns:minmax(0,1fr)}.side{gap:12px}.now li{grid-template-columns:minmax(0,1fr)}.mine .cd,.mine .tk{width:70px;height:98px}.wrong{grid-template-columns:92px minmax(0,1fr);gap:16px}.wrong img{width:92px}.fold>summary b{font-size:22px}.fold>summary{gap:12px}.asks a{font-size:22px}.choice{width:100%;height:100dvh;max-height:none;border:0;border-radius:0}.choice header{padding:10px 8px 10px 16px}.choice header h2{font-size:24px}.ask{padding:20px 16px 32px}.versus article{padding:18px 18px 20px}
 .dgames li{grid-template-columns:auto auto minmax(0,1fr);gap:4px 14px}.dgames .what{grid-column:1/-1}.dgames .soft{text-align:right}}
 </style>
 </head>
@@ -206,7 +205,6 @@ const front=()=>`
 <p>${txt(SHOW.intro)}</p><p><a class="btn" href="#games">See ${ids.length<all.length?'':'all '}${ids.length} games ↓</a></p></div>
 <div class="five">${order.map(k=>{const d=decks[k];return`<figure data-deck="${k}"><img src="${art(d.card)}" alt="${d.card}"><div><b>${d.won}</b><span>won of ${d.played} games</span><span class="n">${d.name}</span>${pips(d)}${DECKS[k]?`<span class="go" aria-hidden="true">How ${nm(k)} plays →</span>`:''}</div>${DECKS[k]?`<a href="#deck-${k}" aria-label="How ${nm(k)} plays"></a>`:''}</figure>`}).join('')}</div>
 <div class="wrap"><p class="note">${txt(SHOW.note)}</p></div>
-<section class="wrap"><h2>The ${word(order.length)} decks in short</h2><div class="short">${order.map(k=>`<article data-deck="${k}"><h3>${decks[k].name}</h3><p><b>Plan:</b> ${txt(decks[k].plan)}</p><p><b>How it went:</b> ${txt(decks[k].went)}</p>${DECKS[k]?`<p><a class="more" href="#deck-${k}">How ${nm(k)} plays →</a></p>`:''}</article>`).join('')}</div></section>
 <section class="wrap"><h2>${SHOW.momentsTitle}</h2>
 ${SHOW.moments.map((m,i)=>`${i===1?'<div class="trio">':''}<article${i?'':' class="big"'} data-deck="${m.p}"><img src="${art(m.c)}" alt="${m.c}"><div><span class="num">${m.num}</span><h3>${txt(m.h)}</h3><p>${txt(m.x)}</p>${m.w?`<p><a class="more" href="#${to(m.w)}">See game ${m.w.split(':')[0]} →</a></p>`:''}</div></article>`).join('\n')}
 </div></section>
@@ -252,11 +250,11 @@ const points=l=>'<ol class="now">'+l.map(e=>'<li><span class="sign '+e.k+'"><svg
 // a choice: the board and the hand before the options, our own idea closed
 const card=c=>{const u=c.pt||c.b?'<u>'+(c.pt||c.b)+'</u>':'',q=c.q?'<s>'+c.q+'×</s>':'',x=c.x?' x':'';return c.t?'<div class="tk'+x+'">'+c.t+u+q+'</div>':'<button class="cd'+x+'" data-card="'+slug(c.n)+'" aria-label="Show card: '+c.n+'"><img src="cards/'+slug(c.n)+'.jpg" alt="'+c.n+'" loading="lazy">'+u+q+'</button>'};
 const side=s=>'<div class="side'+(s.hand?' mine':'')+'" data-deck="'+s.p+'"><div class="pw"><img src="'+art(decks[s.p].card)+'" alt=""><div>'+nm(s.p)+'<b>'+num(s.life)+' life</b></div></div><div><p>'+(s.board.length?'In play, with ':'Nothing in play but ')+s.lands+' lands'+(s.ground?.length?': '+s.ground.join(', '):'')+'</p>'+(s.board.length?'<div class="row">'+s.board.map(card).join('')+'</div>':'')+(s.hand?.length?'<p'+(s.board.length?'':' style="margin-top:16px"')+'>In hand</p><div class="row">'+s.hand.map(card).join('')+'</div>':'')+'</div></div>';
-const choice=(k,c)=>{const B=BOARDS[k+'-'+c.id];return '<details class="fold" id="deck-'+k+'-'+c.id+'"><summary><b>'+c.h+'</b><span></span></summary><div class="ask"><div class="told"><div><h4>The situation</h4><p>'+txt(c.situation)+'</p></div><div><h4>What the AI did</h4><p>'+txt(c.choice)+'</p></div></div>'
- +(B?'<div><h4>The board</h4><p class="soft" style="margin-bottom:18px">At the start of that turn, so before the card and the land of the turn. Faded cards are tapped.</p><div class="table">'+B.map(side).join('')+'</div></div>':'')
- +'<div><h4>How it ended</h4><p>'+txt(c.result)+'</p>'+(c.w.length?links(c.w):'<p class="soft" style="margin-top:6px">From another series of games.</p>')+'</div>'
- +'<div><h4>What should it do next time?</h4><div class="opts" style="margin-top:12px">'+c.options.map((o,i)=>'<article><h5>'+(i?'Option '+(i+1):'Option 1: keep it like this')+'</h5><p>'+txt(o.o)+'</p><div class="pm"><b class="works" role="img" aria-label="Gains">+</b><span>'+txt(o.g)+'</span><b class="not" role="img" aria-label="Risks">−</b><span>'+txt(o.r)+'</span></div></article>').join('')+'</div></div>'
- +'<details class="idea"><summary>Made up your mind? See our idea</summary><p>'+txt(c.pick)+'</p></details><p class="soft">Link to this choice: <a style="color:inherit" href="#deck-'+k+'-'+c.id+'">'+c.h+'</a></p></div></details>'};
+const even=o=>o.g?'<div class="pm"><b class="works" role="img" aria-label="Good">+</b><span>'+txt(o.g)+'</span><b class="not" role="img" aria-label="Bad">−</b><span>'+txt(o.r)+'</span></div>':'';
+const choice=(k,c)=>{const B=BOARDS[k+'-'+c.id];return '<header><h2 id="asked">'+c.h+'</h2><button data-close aria-label="Close"><svg width="20" height="20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" stroke-width="2.5"/></svg></button></header><div class="ask"><div><h3>The situation</h3><p>'+txt(c.situation)+'</p></div>'
+ +(B?'<div><h3>The board</h3><p class="soft" style="margin-bottom:18px">At the start of that turn, so before the card and the land of the turn. Faded cards are tapped.</p><div class="table">'+B.map(side).join('')+'</div></div>':'')
+ +'<div class="versus"><article><h3>What the AI did</h3><p>'+txt(c.ai.x)+'</p><p>'+txt(c.ai.end)+'</p>'+even(c.ai)+'</article><article class="ours"><h3>What we would do</h3><p>'+txt(c.ours.x)+'</p><p>'+txt(c.ours.why)+'</p>'+even(c.ours)+'</article></div>'
+ +(c.w.length?links(c.w):'<p class="soft">From another series of games.</p>')+'</div>'};
 const wrong=e=>'<details class="fold"><summary><b>'+txt(e.h)+'</b><span></span></summary><div class="wrong">'+pic(e.c)+'<div><p>'+txt(e.x)+'</p><p><b>Better:</b> '+txt(e.better)+'</p>'+(e.also.length?'<p class="soft">'+both(e.also.map(nm))+(e.also.length>1?' do':' does')+' this too.</p>':'')+(e.w.length?links(e.w):'<p class="soft">From another series of games.</p>')+'</div></div></details>';
 const deckPage=k=>{const d=decks[k],P=DECKS[k],mine=Object.entries(games).map(([i,g])=>[g,+i]).filter(([g])=>g[0].split(' ').includes(k));
  const more=OPEN[k].big.length-P.bad.length;
@@ -264,7 +262,7 @@ const deckPage=k=>{const d=decks[k],P=DECKS[k],mine=Object.entries(games).map(([
  +'<div data-deck="'+k+'"><div class="dhero"><img src="'+art(d.card)+'" alt="'+d.card+'"><div><h1>'+d.name+'</h1>'+pips(d)+'<p><b>Won '+d.won+' of '+d.played+' games</b></p><p class="lead">'+txt(P.lead)+'</p></div></div>'
  +'<section class="wrap"><h2>The plan</h2>'+planOf(P.plan)+'</section>'
  +'<section class="alt"><div class="wrap"><h2>How it currently plays</h2>'+numbers(k)+points(P.now)+'</div></section>'
- +(P.choices.length?'<section class="wrap"><h2>What would you do?</h2><p class="hint">There is something to say for each side here. Pick one before you open our idea, and tell us when you see it differently.</p>'+P.choices.map(c=>choice(k,c)).join('')+'</section>':'')
+ +(P.choices.length?'<section class="wrap"><h2>What would you do?</h2><p class="hint">There is something to say for both sides here. See what the AI did and what we would do, and tell us when you see it differently.</p><div class="asks">'+P.choices.map(c=>'<a href="#deck-'+k+'-'+c.id+'" data-ask="'+c.id+'" aria-haspopup="dialog">'+c.h+'</a>').join('')+'</div></section><dialog class="choice" data-deck="'+k+'" aria-labelledby="asked"></dialog>':'')
  +(P.bad.length?'<section class="wrap"><h2>What it still gets wrong</h2>'+P.bad.map(wrong).join('')+(more>0?'<p class="soft" style="margin-top:18px">'+more+' more big mistake'+(more>1?'s are':' is')+' on our list.</p>':'')+'</section>':'')
  +'<section class="wrap"><h2>'+(mine.length<d.played?mine.length+' of '+d.played:'All '+word(d.played))+' games</h2><ol class="dgames">'+mine.map(([g,i])=>{const F=facts(i),pl=F.rank.indexOf(k)+1,by=F.by[k];
   return '<li><a href="#game-'+i+'">Game '+i+'</a><span class="pos">'+ordinal[pl]+'</span><span class="what">'+txt(pl===1?'Won with '+F.D.turns.at(-1)[2+F.D.seats.indexOf(k)]+' life':by===k?'Knocked itself out':'Knocked out by {'+by+'}')+'</span><span class="soft">'+(pl===1?'':'round ')+(pl===1?g[2]+' rounds':F.round(F.out[k]))+'</span></li>'}).join('')+'</ol></section></div>'};
@@ -314,9 +312,15 @@ addEventListener('resize',()=>redraw&&redraw());
 const pop=document.getElementById('pop');let was=0;
 // going back to a deck page returns to where the reader was; a new visit starts at the top
 const spot={};addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a)return;spot[location.hash]=scrollY;delete spot[a.getAttribute('href')]});
-const show=()=>{const m=location.hash.match(/^#game-(\d+)(?:-(\d+))?$/),i=m&&STORIES[m[1]]?+m[1]:0,[,dk,ask]=location.hash.match(/^#deck-(\w+?)(?:-(r\d+-\d+))?$/)||[],main=document.getElementById('main');pop.hidden=true;document.getElementById('tip').hidden=true;redraw=follow=null;
- if(DECKS[dk]){main.innerHTML=deckPage(dk);const q=ask&&document.getElementById('deck-'+dk+'-'+ask);if(q){q.open=true;q.scrollIntoView()}else scrollTo(0,spot[location.hash]||0);was=0;return}
- main.innerHTML=i?gamePage(i):front();if(i){draw(i);scrollTo(0,0);const b=m[2]&&document.querySelector('.rail [data-go="'+(m[2]-1)+'"]');if(b){jump=true;b.click();jump=false;follow()}}else{const li=location.hash==='#games'&&document.querySelectorAll('.cards li')[Math.max(0,ids.indexOf(was))];li?li.scrollIntoView({block:'center'}):scrollTo(0,0)}was=i};
+// a choice opens over its deck page and has its own address; closing it goes back to the page as it was
+let came=false;const ask=(k,id)=>{const box=document.querySelector('dialog.choice'),c=id&&DECKS[k].choices.find(c=>c.id===id);if(!box)return;if(!c){box.close();came=false;return}
+ box.innerHTML=choice(k,c);box.append(pop);if(!box.open)box.showModal();
+ box.onclick=e=>{if(e.target===box||e.target.closest('[data-close]'))box.close()};
+ box.onclose=()=>{document.body.append(pop);if(location.hash!=='#deck-'+k+'-'+id)return;const back=came;came=false;if(back)history.back();else history.replaceState(null,'','#deck-'+k)}};
+addEventListener('click',e=>{if(e.target.closest?.('.asks a'))came=true});
+const show=()=>{const m=location.hash.match(/^#game-(\d+)(?:-(\d+))?$/),i=m&&STORIES[m[1]]?+m[1]:0,[,dk,id]=location.hash.match(/^#deck-(\w+?)(?:-(r\d+-\d+))?$/)||[],main=document.getElementById('main');pop.hidden=true;document.getElementById('tip').hidden=true;redraw=follow=null;const here=main.dataset.deckPage;delete main.dataset.deckPage;
+ if(DECKS[dk]){main.dataset.deckPage=dk;if(here!==dk){document.body.append(pop);main.innerHTML=deckPage(dk);came=false;const q=id&&document.querySelector('[data-ask="'+id+'"]');q?q.scrollIntoView({block:'center'}):scrollTo(0,spot[location.hash]||0)}ask(dk,id);was=0;return}
+ document.body.append(pop);main.innerHTML=i?gamePage(i):front();if(i){draw(i);scrollTo(0,0);const b=m[2]&&document.querySelector('.rail [data-go="'+(m[2]-1)+'"]');if(b){jump=true;b.click();jump=false;follow()}}else{const li=location.hash==='#games'&&document.querySelectorAll('.cards li')[Math.max(0,ids.indexOf(was))];li?li.scrollIntoView({block:'center'}):scrollTo(0,0)}was=i};
 addEventListener('hashchange',show);show();
 const open=e=>{const r=e.getBoundingClientRect(),w=250,h=349;pop.src=`cards/${e.dataset.card}.jpg`;
  pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
@@ -326,7 +330,7 @@ addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){const c=at(e);c?o
 addEventListener('click',e=>{const c=at(e);c?open(c):pop.hidden=true});
 addEventListener('focusin',e=>{const c=at(e);if(c&&c.matches(':focus-visible'))open(c)});
 addEventListener('focusout',()=>pop.hidden=true);
-addEventListener('scroll',()=>pop.hidden=true,{passive:true});
+addEventListener('scroll',()=>pop.hidden=true,{passive:true,capture:true});
 addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true});
 }
 </script>
