@@ -35,7 +35,7 @@ The logs of kept positions have only the id in their name, and two decks can bot
 
 **Then one look at the pool**: `run-sims` for 10 games of the pool, reading `everyone`.
 
-Rounds left: again from the shared mistakes. Stop early when a look adds no `big` mistake to any deck. The last look also gets its highlights.
+Rounds left: again from the shared mistakes. Stop early when a look adds no `big` mistake to any deck.
 
 ## 5. Report and record
 

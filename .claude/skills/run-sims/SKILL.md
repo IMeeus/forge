@@ -41,9 +41,8 @@ For each batch:
 2. **Read** every turn of whoever is read: `node view.mjs <run> <game> <deck>` shows the hands and the board at the start of each of their turns, and then what happened. It leaves out what only concerns the others; the whole log is `game-N.log` in the run. A stopped game has its log up to where it stopped: read it too.
 3. **Judge** each odd play, as below.
 4. **Add** all plays of the batch in one go: `node findings.mjs add <run> 0-9 <who> <file>`. Do this also when there are none, because it records which games were read. Write the file in the scratchpad.
-5. **Highlights**, when they are wanted (below).
 
-A batch is done when its ten games are read, `add` has accepted them, and the highlights are in when they are wanted. Only then start the next. What was added is safe, so a look can stop or lose its context between batches: `unread` and `list` tell where it was.
+A batch is done when its ten games are read and `add` has accepted them. Only then start the next. What was added is safe, so a look can stop or lose its context between batches: `unread` and `list` tell where it was.
 
 A later batch gets the same reading as the first: the number of games asked for is the number read in full.
 
@@ -74,24 +73,10 @@ A decision that hit the time limit is a mistake with cause `time-limit`: `slow-d
 
 When the choice was made in an earlier turn than where it hurt, the finding is about the turn of the choice.
 
-### Highlights
-
-What was worth seeing, for a showcase: a story of two or three sentences for each game (how it went, what decided it) and its best moments, at most three. `highlights.mjs` keeps them with the run; its top has the fields and kinds.
-
-| Look | Wanted |
-|---|---|
-| Asked for by Alex | yes, for each batch |
-| By tune-deck, the last look of a tuning | yes |
-| By tune-deck, any other look | no: what it saw is fixed right after |
-
-Read for one deck, only that deck gets highlights, and there are no stories.
-
-Write them right after the batch, from the games you just read: `node highlights.mjs add <run> 0-9 <who> <file>`. Check numbers and card names in the view of that turn. Name cards in a hand where they explain the play. Judge a player by what that player could know: its own hand, not the hands of others or the libraries.
-
 ## 4. Finish
 
 For tune-deck: go back to its step. Otherwise:
 
 1. `node findings.mjs check everyone`, then `report everyone`.
 2. Commit `alex-pod/tuning` on `alex-pod`, only your own files. Alex decides when anything is pushed.
-3. Tell Alex how many games were played and read, and per deck: what is new, what came back after a fix, what happens most, and how many plays wait for a decision. Name the two or three best highlights. Name stopped and crashed games. A deck with much open is worth a `/tune-deck`.
+3. Tell Alex how many games were played and read, and per deck: what is new, what came back after a fix, what happens most, and how many plays wait for a decision. Name stopped and crashed games. A deck with much open is worth a `/tune-deck`.

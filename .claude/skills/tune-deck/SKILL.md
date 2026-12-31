@@ -97,8 +97,6 @@ While you read, note for each fix of this tuning whether its situation came up, 
 
 Rounds left: back to step 4. Stop early when a look adds no `big` mistake. New plays that wait for Alex keep waiting; they don't stop the rounds.
 
-Once it is clear that no round follows, this was the last look: record its highlights, as `run-sims` says, so that a showcase can be made of it.
-
 ## 6. Report and record
 
 1. When code changed after the last full test: `./build.sh` and `./test.sh`, everything.

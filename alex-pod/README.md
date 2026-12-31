@@ -15,7 +15,6 @@ Plays AI-versus-AI Commander games between the decks of one pool and reports win
     ./sim.sh turn name=look turns=12:23,14:31    # these turns (game:turn) of a run with positions=yes again, from their start
     node view.mjs look 12 ozai                  # a game as one deck saw it: hands, boards and what happened; more at the top of the file
     node findings.mjs                           # the lasting findings of each deck: usage at the top of the file
-    node highlights.mjs list custom-1230        # the story and the best moments of each game of a run, for a showcase
     ./repeat.sh "2 5" pool=precons              # do games still repeat exactly?
     ./play.sh deck=elementals pool=precons      # play against the AI yourself, in Forge's window
     ./play.sh watch pool=precons                # or watch four AI players
