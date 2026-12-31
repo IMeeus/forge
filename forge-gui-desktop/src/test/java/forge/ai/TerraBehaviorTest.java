@@ -426,4 +426,22 @@ public class TerraBehaviorTest extends PodAITest {
         phase(PhaseType.MAIN2);
         free("Mortify");
     }
+
+    @Test
+    public void rule2KeepsWhatHerAttackCosts() {
+        table(7);
+        free("Mortify"); // 3 of 7
+        addCard("Ghostly Prison", first);
+        addCard("Ghostly Prison", second);
+        addCards("Swamp", 0, ai);
+        ai.getLandsInPlay().getFirst().setTapped(true);
+        held("Mortify"); // 3 of 6: {2} to attack and {2} for her
+        final Card bear = creature("Runeclaw Bear", ai);
+        final Combat combat = new Combat(ai);
+        Assert.assertNull(behavior.attacks(ai, bear, first, combat));
+        combat.addAttacker(terra, first);
+        Assert.assertNull(behavior.attacks(ai, bear, first, combat), "6 mana is enough for all");
+        ai.getLandsInPlay().get(1).setTapped(true);
+        Assert.assertEquals(behavior.attacks(ai, bear, first, combat), Boolean.FALSE);
+    }
 }

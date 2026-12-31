@@ -198,7 +198,7 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -206,7 +206,9 @@
           "turn": 30,
           "seed": 6001
         }
-      ]
+      ],
+      "reproduced": "no",
+      "fix": "Card behavior for Hoofprints of the Stag: make the 4/4 after combat with spare mana. In the kept turn all mana goes to Greenwarden of Murasa"
     },
     {
       "id": "r2-2",
@@ -226,7 +228,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "New rule 14: Incandescent Soulstoke is cast. Forge itself never casts it"
     },
     {
       "id": "r2-3",
@@ -246,7 +250,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Ashling: evoke only what does something when it enters or leaves; the sacrifice of evoke itself no longer counts as that"
     },
     {
       "id": "r2-4",
@@ -266,7 +272,7 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -274,7 +280,9 @@
           "turn": 35,
           "seed": 6006
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Table rule safe-knockouts: whoever we can knock out safely is attacked, rather than a bigger threat"
     },
     {
       "id": "r2-5",
@@ -294,7 +302,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: with Rite of the Raging Storm in play every opponent has 5 more damage for us, so a wipe does not save us then"
     },
     {
       "id": "r2-6",
@@ -314,7 +324,7 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -322,7 +332,9 @@
           "turn": 14,
           "seed": 6007
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "New table rule tapped-lands"
     },
     {
       "id": "r2-7",
@@ -342,7 +354,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Fury: its damage never goes to Brash Taunter or Boros Reckoner of an opponent"
     }
   ]
 }

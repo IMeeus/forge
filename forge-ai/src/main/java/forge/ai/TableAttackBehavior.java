@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -16,6 +18,8 @@ import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.Cost;
 import forge.game.keyword.Keyword;
+import forge.game.phase.PhaseHandler;
+import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.zone.ZoneType;
@@ -47,6 +51,60 @@ final class TableAttackBehavior {
         }
         return ai.getOpponents().stream().filter(o -> !isUnbeatable(ai, o) && canPayToAttack(ai, o))
                 .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(opponent);
+    }
+
+    /**
+     * The rule safe-knockouts: the opponent whom our creatures can knock out this turn without one of the others killing us next turn, the
+     * biggest threat of them; null without any, or when it is too late for it.
+     */
+    static Player knockout(final Player ai) {
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        if (!TableBehavior.has(ai, TableBehavior.Rule.SAFE_KNOCKOUTS) || !ph.isPlayerTurn(ai) || ph.getPhase().isAfter(PhaseType.COMBAT_DECLARE_ATTACKERS)) {
+            return null;
+        }
+        // asked for every attack that Forge thinks about, and on a large board one answer takes a second
+        final int board = boardOf(ai, ph);
+        final Knockout known = KNOCKOUTS.get(ai);
+        if (known != null && known.board == board) {
+            return known.victim;
+        }
+        final Player victim = ai.getOpponents().stream().filter(o -> canKnockOut(ai, o)).max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(null);
+        KNOCKOUTS.put(ai, new Knockout(board, victim));
+        return victim;
+    }
+
+    private record Knockout(int board, Player victim) { }
+
+    private static final Map<Player, Knockout> KNOCKOUTS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Changes with everything that decides who can be knocked out. */
+    private static int boardOf(final Player ai, final PhaseHandler ph) {
+        int hash = 31 * ph.getTurn() + ph.getPhase().ordinal();
+        for (final Player p : ai.getGame().getPlayers()) {
+            hash = 31 * hash + 1009 * p.getId() + p.getLife();
+            for (final Card c : p.getCardsIn(ZoneType.Battlefield)) {
+                hash = 31 * hash + c.getId();
+                hash = 31 * hash + (c.isTapped() ? 1 : 0) + (c.isCreature() ? 2 + 4 * (c.isSick() ? 1 : 0) + 8 * c.getNetPower() + 1024 * c.getNetToughness() : 0);
+            }
+            hash = 31 * hash + p.getCardsIn(ZoneType.Command).size();
+        }
+        return hash;
+    }
+
+    private static boolean canKnockOut(final Player ai, final Player opponent) {
+        final List<Card> needed = DeckBehavior.hittersNeeded(ai, opponent, ai.getCreaturesInPlay(), null);
+        if (needed.isEmpty() || needed.stream().mapToInt(c -> attackTax(c, opponent)).sum() > ComputerUtilMana.getAvailableManaEstimate(ai)) {
+            return false;
+        }
+        final List<Player> survivors = new ArrayList<>(ai.getOpponents());
+        survivors.remove(opponent);
+        return survivors.isEmpty() || isWorthTheRisk(ai, survivors, needed);
+    }
+
+    /** These attackers knock the player out because the deck's attack takes a blocker away, which Forge doesn't know. */
+    static boolean deckKnocksOut(final Player ai, final Player opponent, final List<Card> attackers) {
+        return TableBehavior.has(ai, TableBehavior.Rule.SAFE_KNOCKOUTS) && DeckBehavior.ask(ai, d -> d.blockersTakenOut(ai, opponent, attackers), 0) > 0
+                && DeckBehavior.breaksThrough(ai, opponent, attackers, null);
     }
 
     private static boolean canPayToAttack(final Player ai, final Player opponent) {

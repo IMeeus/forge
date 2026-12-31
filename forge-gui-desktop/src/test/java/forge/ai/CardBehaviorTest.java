@@ -1374,4 +1374,143 @@ public class CardBehaviorTest extends PodAITest {
         cheaper.setActivatingPlayer(ai);
         Assert.assertEquals(CardBehavior.judge(ai, cheaper), Advice.PLAY);
     }
+
+    @Test
+    public void ashlingOnlyEvokesWhatDoesSomething() {
+        creature("Ashling, the Limitless", ai);
+        addCards("Forest", 8, ai);
+        final Card muldrotha = addCardToZone("Muldrotha, the Gravetide", ai, ZoneType.Hand);
+        game.getAction().checkStateEffects(true);
+        final SpellAbility evoke = muldrotha.getSpellAbilities().stream().filter(SpellAbility::isEvoke).findFirst().orElseThrow();
+        evoke.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, evoke), Advice.HOLD);
+    }
+
+    @Test
+    public void avatarsWrathWhenTheyLoseMore() {
+        final Card angel = creature("Serra Angel", ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        Assert.assertEquals(judge("Avatar's Wrath"), Advice.HOLD);
+        creature("Craw Wurm", second);
+        final SpellAbility sa = spell("Avatar's Wrath");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), angel, "she stays");
+        deckSays(Advice.HOLD);
+        Assert.assertEquals(judge("Avatar's Wrath"), Advice.HOLD, "the deck goes first");
+    }
+
+    @Test
+    public void briberyTakesNoSleepingGod() {
+        final SpellAbility sa = spell("Bribery");
+        final Card triad = addCardToZone("The Warring Triad", first, ZoneType.Library);
+        final Card bear = addCardToZone("Runeclaw Bear", first, ZoneType.Library);
+        Assert.assertEquals(CardBehavior.choose(ai, sa, java.util.List.of(triad, bear)), bear);
+        inGraveyard(ai, "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp");
+        Assert.assertEquals(CardBehavior.choose(ai, sa, java.util.List.of(triad, bear)), triad);
+    }
+
+    @Test
+    public void flawlessManeuverForWhatMatters() {
+        addCards("Plains", 3, ai);
+        Assert.assertEquals(judge("Flawless Maneuver"), Advice.HOLD);
+        final Combat combat = new Combat(first);
+        final Card wurm = creature("Craw Wurm", first);
+        combat.addAttacker(wurm, ai);
+        final Card memnite = creature("Memnite", ai);
+        combat.addBlocker(wurm, memnite);
+        game.getPhaseHandler().devModeSet(PhaseType.COMBAT_DECLARE_BLOCKERS, first);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(judge("Flawless Maneuver"), Advice.HOLD, "only a 1/1");
+        combat.addBlocker(wurm, creature("Serra Angel", ai));
+        combat.removeFromCombat(memnite);
+        Assert.assertEquals(judge("Flawless Maneuver"), Advice.PLAY);
+    }
+
+    @Test
+    public void furyNeverHitsTheTaunter() {
+        final SpellAbility sa = trigger(creature("Fury", ai), ApiType.DealDamage);
+        creature("Brash Taunter", first);
+        creature("Boros Reckoner", second);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargets().size(), 0);
+        final Card giant = creature("Hill Giant", first);
+        final Card memnite = creature("Memnite", second);
+        creature("Craw Wurm", first).addCounterInternal(CounterEnumType.P1P1, 3, ai, false, null, null);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(new java.util.HashSet<>(new CardCollection(sa.getTargets().getTargetCards())), Set.of(giant, memnite));
+        Assert.assertEquals((int) sa.getDividedValue(giant) + sa.getDividedValue(memnite), 4);
+    }
+
+    @Test
+    public void hoofprintsMakeAFlyerAfterCombat() {
+        final Card hoofprints = addCard("Hoofprints of the Stag", ai);
+        final SpellAbility sa = ability(hoofprints, s -> true);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void aRiteKeepsHittingAfterAWipe() {
+        lobby().setTableBehavior(TableBehavior.ALL);
+        ai.setLife(5, null);
+        creature("Craw Wurm", first);
+        final SpellAbility wipe = spell("Day of Judgment");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.TRUE, "it saves us");
+        addCard("Rite of the Raging Storm", second);
+        Assert.assertEquals(CardBehavior.damageComing(ai), 5);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.FALSE);
+    }
+
+    @Test
+    public void unblockableForAKnockout() {
+        addCards("Plains", 5, ai);
+        final SpellAbility passage = ability(addCard("Rogue's Passage", ai), s -> true);
+        final Card wurm = creature("Craw Wurm", ai);
+        creature("Hill Giant", first);
+        Assert.assertFalse(CardBehavior.knocksOut(ai, passage));
+        first.setLife(6, null);
+        Assert.assertTrue(CardBehavior.knocksOut(ai, passage));
+        Assert.assertEquals(CardBehavior.judge(ai, passage), Advice.PLAY);
+        Assert.assertEquals(passage.getTargetCard(), wurm);
+        final SpellAbility cloak = spell("Whispersilk Cloak");
+        Assert.assertTrue(CardBehavior.knocksOut(ai, cloak), "3 to cast and 2 to equip");
+        ai.getLandsInPlay().getFirst().setTapped(true);
+        ai.getLandsInPlay().get(1).setTapped(true);
+        Assert.assertFalse(CardBehavior.knocksOut(ai, cloak));
+    }
+
+    @Test
+    public void tauntNeedsCreatures() {
+        Assert.assertEquals(judge("Taunt from the Rampart"), Advice.HOLD);
+        creature("Hill Giant", first);
+        creature("Hill Giant", second);
+        Assert.assertEquals(judge("Taunt from the Rampart"), Advice.PLAY);
+    }
+
+    @Test
+    public void theTokenAttacksWhoItKnocksOut() {
+        final Card claws = addCard("Captain's Claws", ai);
+        final Card wurm = creature("Craw Wurm", ai);
+        claws.attachToEntity(wurm, null);
+        final SpellAbility sa = trigger(claws, ApiType.Token);
+        final Combat combat = new Combat(ai);
+        combat.addAttacker(wurm, first);
+        game.getPhaseHandler().devModeSet(PhaseType.COMBAT_DECLARE_ATTACKERS, ai);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(CardBehavior.choose(ai, sa, java.util.List.of(first, second)), first, "along with the wurm");
+        second.setLife(1, null);
+        Assert.assertEquals(CardBehavior.choose(ai, sa, java.util.List.of(first, second)), second);
+    }
+
+    @Test
+    public void waterWhipOnlyOnTheirs() {
+        creature("Shivan Dragon", ai);
+        Assert.assertEquals(judge("Water Whip"), Advice.HOLD);
+        final Card giant = creature("Hill Giant", first);
+        final SpellAbility sa = spell("Water Whip");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(new CardCollection(sa.getTargets().getTargetCards()), new CardCollection(giant));
+    }
 }

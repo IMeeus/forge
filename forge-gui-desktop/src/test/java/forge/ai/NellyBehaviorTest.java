@@ -247,4 +247,82 @@ public class NellyBehaviorTest extends PodAITest {
             Assert.assertTrue(((PlayerControllerAi) ai.getController()).getAi().canPlaySa(sa) == AiPlayDecision.WillPlay, name);
         }
     }
+
+    @Test
+    public void rule5ImpetusOnOneOfOursThatSurvives() {
+        table();
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        creature("Nelly Borca, Impulsive Accuser", ai);
+        creature("Craw Wurm", first);
+        eliminate(second);
+        Assert.assertEquals(judge("Martial Impetus"), DeckBehavior.Advice.HOLD, "she would have to attack and die");
+        final Card wurm = creature("Darksteel Colossus", ai);
+        final SpellAbility sa = spell("Martial Impetus");
+        Assert.assertEquals(behavior.judge(ai, sa), DeckBehavior.Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), wurm);
+    }
+
+    @Test
+    public void rule7NellyTakesABlockerOutForAKnockout() {
+        table();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setTableBehavior(TableBehavior.ALL);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        second.setLife(40, null);
+        creature("Nelly Borca, Impulsive Accuser", ai);
+        final Card giant = creature("Hill Giant", ai);
+        creature("Runeclaw Bear", first);
+        first.setLife(4, null);
+        Assert.assertTrue(DeckBehavior.breaksThrough(ai, first));
+        Assert.assertEquals(TableAttackBehavior.knockout(ai), first);
+        Assert.assertFalse(DeckBehavior.breaksThrough(ai, first, List.of(giant), null), "not without her");
+        final Combat combat = new Combat(ai);
+        ((PlayerControllerAi) ai.getController()).getAi().declareAttackers(ai, combat);
+        Assert.assertEquals(combat.getAttackersOf(first).size(), 2, "both attack");
+        creature("Craw Wurm", second);
+        game.getPhaseHandler().setCombat(combat);
+        final SpellAbility suspect = combat.getAttackers().stream().filter(c -> c.getName().startsWith("Nelly")).findFirst().orElseThrow().getTriggers().stream()
+                .map(t -> t.ensureAbility()).filter(s -> s.getApi() == forge.game.ability.ApiType.AlterAttribute).findFirst().orElseThrow();
+        suspect.setActivatingPlayer(ai);
+        behavior.aimTrigger(ai, suspect);
+        Assert.assertEquals(suspect.getTargetCard().getName(), "Runeclaw Bear", "the blocker, not the hardest hitter");
+    }
+
+    @Test
+    public void rule8ATrickAlsoWhenFewLifeIsLeft() {
+        table();
+        ai.setLife(10, null);
+        attack(ai, "Hill Giant");
+        Assert.assertEquals(judge("Comeuppance"), DeckBehavior.Advice.HOLD, "3 of 10");
+        ai.setLife(8, null);
+        Assert.assertEquals(judge("Comeuppance"), DeckBehavior.Advice.PLAY, "it leaves 5");
+    }
+
+    @Test
+    public void rule11NothingElseTakesTheManaOnOtherTurns() {
+        table();
+        addCards("Plains", 5, ai);
+        final SpellAbility castle = addCard("Castle Ardenvale", ai).getSpellAbilities().stream().filter(s -> s.isActivatedAbility() && !s.isManaAbility())
+                .findFirst().orElseThrow();
+        castle.setActivatingPlayer(ai);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, first);
+        Assert.assertEquals(behavior.judge(ai, castle), DeckBehavior.Advice.NONE);
+        addCardToZone("Comeuppance", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, castle), DeckBehavior.Advice.HOLD);
+    }
+
+    @Test
+    public void rule11AWipeGoesFirst() {
+        table();
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setTableBehavior(TableBehavior.ALL);
+        addCards("Plains", 7, ai);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        for (int i = 0; i < 3; i++) {
+            creature("Serra Angel", first);
+        }
+        addCardToZone("Comeuppance", ai, ZoneType.Hand);
+        Assert.assertEquals(judge("Martial Impetus"), DeckBehavior.Advice.PLAY);
+        final SpellAbility wipe = spell("Day of Judgment");
+        Assert.assertEquals(behavior.judge(ai, wipe), DeckBehavior.Advice.NONE, "the table behavior plays it");
+        Assert.assertEquals(judge("Martial Impetus"), DeckBehavior.Advice.HOLD);
+    }
 }

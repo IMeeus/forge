@@ -46,7 +46,8 @@ import forge.game.zone.ZoneType;
  *    waiting: lands, mana rocks, removal, creatures with haste, Swiftfoot Boots, Coral Sword, Key to the City, Gogo, Umaro, Flayer of
  *    the Hatebound and Celes. Those leave {2} for her, unless they cost more than twice the mana value of the best creature she
  *    can return. Without one yet, removal and mana rocks may use everything, and for the rest we count on one of mana value
- *    2. A mana rock counts as giving back one mana.
+ *    2. A mana rock counts as giving back one mana. When attacking costs mana, what she has to pay for that is kept as well, and no
+ *    other creature attacks with her {2}.
  * 3. Pay {2} only when there is something to return, and not when we would rather cast a permanent that costs more than
  *    twice as much with that mana. What counts is what it costs us now: Cyan gets cheaper with creatures in our graveyard.
  * 4. Key to the City goes on Terra, when there is something worth discarding (rule 8). Rogue's Passage goes on her only when
@@ -168,7 +169,24 @@ final class TerraBehavior extends DeckBehavior {
         }
         final Card host = sa.getHostCard();
         final int ownMana = sa.isActivatedAbility() && sa.getPayCosts().hasTapCost() && !host.getManaAbilities().isEmpty() ? 1 : 0;
-        return ComputerUtilMana.getAvailableManaEstimate(ai) - ownMana - cost + (isManaRock(sa) ? 1 : 0) < TRIGGER_COST;
+        return ComputerUtilMana.getAvailableManaEstimate(ai) - ownMana - cost + (isManaRock(sa) ? 1 : 0) < TRIGGER_COST + herTax(ai);
+    }
+
+    /** What it costs her to attack where she connects; nothing once she attacks. */
+    private static int herTax(final Player ai) {
+        final Combat combat = ai.getGame().getCombat();
+        return combat != null && !combat.getAttackers().isEmpty() ? 0 : terras(ai).stream().flatMapToInt(t -> ai.getOpponents().stream()
+                .filter(o -> CombatUtil.canAttack(t, o) && !canBlockFlyer(o)).mapToInt(o -> TableAttackBehavior.attackTax(t, o))).min().orElse(0);
+    }
+
+    /** Rule 2: this creature would attack with the {2} for Terra, who attacks as well. */
+    private static boolean attacksWithHerMana(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        final int tax = TableAttackBehavior.attackTax(attacker, defender);
+        if (tax == 0 || attacker.getName().equals(TERRA) || bestToReturn(ai) == 0 || combat == null || terras(ai).stream().noneMatch(combat::isAttacking)) {
+            return false;
+        }
+        final int taxes = combat.getAttackers().stream().mapToInt(c -> TableAttackBehavior.attackTax(c, combat.getDefenderByAttacker(c))).sum();
+        return ComputerUtilMana.getAvailableManaEstimate(ai) - taxes - tax < TRIGGER_COST;
     }
 
     /** Rule 2: does nothing for this combat. */
@@ -297,6 +315,9 @@ final class TerraBehavior extends DeckBehavior {
     /** Rule 11. */
     @Override
     protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        if (attacker.getController().equals(ai) && attacksWithHerMana(ai, attacker, defender, combat)) {
+            return false;
+        }
         if (defender instanceof Player player && attacker.getController().equals(ai) && attacker.getName().equals(GOGO) && attacker.isCloned()) { // rule 6
             return !gogoSurvives(attacker, attacker, player) && ai.getOpponents().stream().anyMatch(o -> !o.equals(player) && CombatUtil.canAttack(attacker, o)
                     && gogoSurvives(attacker, attacker, o)) ? Boolean.FALSE : null;

@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import forge.game.GameEntity;
 import forge.game.ability.AbilityUtils;
@@ -38,7 +39,8 @@ import forge.game.zone.ZoneType;
  * 3. Disrupt Decorum: when the opponents together have at least two creatures and 5 power.
  * 4. Spectacular Showdown for its overload cost: when the opponents together have at least four creatures.
  * 5. With one opponent left a goaded creature attacks us. Then keep Disrupt Decorum, Spectacular Showdown and
- *    Immortal Obligation in hand. The Vows and Redemption Arc still go on the opponent's best creature.
+ *    Immortal Obligation in hand. The Vows and Redemption Arc still go on the opponent's best creature. Martial Impetus goes
+ *    on a creature of ours that survives attacking them every turn, or stays in hand; Bloodthirsty Blade stays where it is.
  *
  * NELLY'S ATTACK
  *
@@ -46,13 +48,14 @@ import forge.game.zone.ZoneType;
  *    she stays home.
  * 7. She suspects the strongest creature that could block her if that blocker could hurt her. Otherwise the
  *    hardest hitter of all opponents that is not suspected yet. One of our own only when the opponents have no
- *    creatures at all, and then the least valuable one.
+ *    creatures at all, and then the least valuable one. When our attack knocks a player out with one blocker less, she
+ *    suspects the best of those blockers.
  *
  * TRICKS
  *
  * 8. Keep Deflecting Palm, Comeuppance, Take the Bait, Selfless Squire and Gideon's Sacrifice for an opponent's
  *    attack on us, and use one per combat:
- *    - always when the attack would kill us;
+ *    - always when the attack would kill us, or leave us 5 life or less;
  *    - Comeuppance also when it kills an unblocked attacker with 5 or more power;
  *    - Take the Bait also when at least two creatures attack for 6 or more, while two or more opponents are left;
  *    - Deflecting Palm also against 5 or more damage from one creature, or when it kills the attacking player.
@@ -61,8 +64,9 @@ import forge.game.zone.ZoneType;
  * 9. Gideon's Sacrifice goes on Brash Taunter or Boros Reckoner if we have one, and is then also worth it against
  *    5 or more damage.
  * 10. Ancient Stone Idol: only during an opponent's combat, when attackers make it cheap.
- * 11. With six or more mana, keep enough open for the cheapest trick in hand, except to cast Nelly or goad
- *     effects.
+ * 11. With six or more mana, keep enough open for the cheapest trick in hand, except to cast Nelly, goad
+ *     effects, or a board wipe that is worth it. On the turns of the others nothing else takes the mana for that trick.
+ *     A goad effect that stays on a creature waits when such a wipe can be cast this turn.
  *
  * OTHER CARDS
  *
@@ -88,6 +92,7 @@ final class NellyBehavior extends DeckBehavior {
     private static final Set<String> LIKES_DAMAGE = Set.of("Brash Taunter", "Boros Reckoner");
     private static final Set<String> KEEPS_THEM_AWAY = Set.of("Ghostly Prison", "Windborn Muse", "Rite of the Raging Storm");
     private static final int MANA_TO_HOLD_TRICKS = 6;
+    private static final int LOW_LIFE = 5;
 
     @Override
     protected Advice judge(final Player ai, final SpellAbility sa) {
@@ -129,10 +134,15 @@ final class NellyBehavior extends DeckBehavior {
         if (!sa.usesTargeting()) {
             return opposingCreatures(ai).size() >= 4 ? Advice.PLAY : Advice.HOLD;
         }
-        if (oneLeft && !ALWAYS_ON_OPPONENTS.contains(name)) {
-            return Advice.NONE;
-        }
         final Card host = sa.getHostCard();
+        if (oneLeft && !ALWAYS_ON_OPPONENTS.contains(name)) { // rule 5
+            final Player last = ai.getOpponents().getFirst();
+            return host.isEquipment() || !isOwnMain(ai) ? Advice.HOLD : playOn(sa, hardestHitter(CardLists.filter(ai.getCreaturesInPlay(), c -> sa.canTarget(c)
+                    && c.getNetCombatDamage() > 0 && TableAttackBehavior.survives(ai, c, last))));
+        }
+        if (!host.isEquipment() && TableSpellBehavior.wipeIsComing(ai)) { // rule 11
+            return Advice.HOLD;
+        }
         if (host.isAttachedToEntity() && host.getEntityAttachedTo() instanceof Card now && now.getController().isOpponentOf(ai)) {
             return Advice.HOLD; // the Blade is where it should be
         }
@@ -166,7 +176,7 @@ final class NellyBehavior extends DeckBehavior {
             if (combat != null && combat.isAttacking(sa.getHostCard())) {
                 final Card nelly = sa.getHostCard();
                 final List<Card> blockers = TableAttackBehavior.blockersAgainst(nelly, combat.getDefenderPlayerByAttacker(nelly));
-                if (!TableAttackBehavior.survives(ai, nelly, blockers)) {
+                if (!TableAttackBehavior.survives(ai, nelly, blockers) || opensTheWay(ai, combat, combat.getDefenderPlayerByAttacker(nelly))) {
                     target = hardestHitter(CardLists.filter(blockers, sa::canTarget));
                 }
             }
@@ -187,6 +197,14 @@ final class NellyBehavior extends DeckBehavior {
         return target == null ? Advice.NONE : playOn(sa, target);
     }
 
+    /** Rule 7: this attack knocks the player out when one creature less can block. */
+    private static boolean opensTheWay(final Player ai, final Combat combat, final Player defender) {
+        final int blockers = CardLists.count(defender.getCreaturesInPlay(), CombatUtil::canBlock);
+        final List<Integer> hits = combat.getAttackersOf(defender).stream().map(DeckBehavior::damage).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+        return blockers > 0 && hits.stream().skip(blockers).mapToInt(i -> i).sum() < CardBehavior.lifeToTake(ai, defender)
+                && hits.stream().skip(blockers - 1).mapToInt(i -> i).sum() >= CardBehavior.lifeToTake(ai, defender);
+    }
+
     /** Rule 6. */
     @Override
     protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
@@ -199,6 +217,13 @@ final class NellyBehavior extends DeckBehavior {
         }
         blockers.remove(hardestHitter(blockers));
         return TableAttackBehavior.survives(ai, attacker, blockers);
+    }
+
+    /** Rule 7. */
+    @Override
+    protected int blockersTakenOut(final Player ai, final Player defender, final Collection<Card> attackers) {
+        return attackers.stream().anyMatch(c -> c.getName().equals(NELLY) && CombatUtil.canAttack(c, defender)
+                && Boolean.TRUE.equals(attacks(ai, c, defender, null))) ? 1 : 0;
     }
 
     /** Rules 8 and 9. */
@@ -219,7 +244,7 @@ final class NellyBehavior extends DeckBehavior {
         }
         final int most = hit(biggest, ai, combat);
         final int total = unblocked.stream().mapToInt(c -> hit(c, ai, combat)).sum();
-        final boolean lethal = ComputerUtilCombat.lifeInSeriousDanger(ai, combat);
+        final boolean lethal = ComputerUtilCombat.lifeInSeriousDanger(ai, combat) || ComputerUtilCombat.lifeThatWouldRemain(ai, combat) <= LOW_LIFE;
         final boolean worthIt = switch (name) {
             case "Deflecting Palm" -> lethal && total - most < ai.getLife() || most >= 5
                     || most >= biggest.getController().getLife();
@@ -261,15 +286,16 @@ final class NellyBehavior extends DeckBehavior {
 
     /** Rule 11. */
     private static Advice keepManaForTrick(final Player ai, final SpellAbility sa) {
-        final PhaseHandler ph = ai.getGame().getPhaseHandler();
-        if (!ph.isPlayerTurn(ai) || sa.isManaAbility() || sa.isLandAbility() || sa.getPayCosts() == null
+        final boolean ourTurn = ai.getGame().getPhaseHandler().isPlayerTurn(ai);
+        if (sa.isManaAbility() || sa.isLandAbility() || !sa.isSpell() && !sa.isActivatedAbility() || sa.getPayCosts() == null
                 || sa.getHostCard().getName().equals(NELLY) || isGoadEffect(sa.getHostCard().getName())) {
             return Advice.NONE;
         }
         final int trick = cheapestTrick(ai.getCardsIn(ZoneType.Hand));
         final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
         final int cost = sa.getPayCosts().getTotalMana().getCMC();
-        return trick > 0 && cost > 0 && mana >= MANA_TO_HOLD_TRICKS && mana - cost < trick ? Advice.HOLD : Advice.NONE;
+        final boolean takesIt = trick > 0 && cost > 0 && mana >= (ourTurn ? MANA_TO_HOLD_TRICKS : trick) && mana - cost < trick;
+        return takesIt && !(sa.isSpell() && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa))) ? Advice.HOLD : Advice.NONE;
     }
 
     private static int cheapestTrick(final CardCollectionView hand) {

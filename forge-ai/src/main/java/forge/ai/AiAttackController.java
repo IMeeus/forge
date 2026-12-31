@@ -106,7 +106,8 @@ public class AiAttackController {
 
     public AiAttackController(final Player ai, boolean nextTurn) {
         this.ai = ai;
-        final Player wanted = nextTurn ? null : CardBehavior.defender(ai);
+        final Player decided = nextTurn ? null : CardBehavior.defender(ai);
+        final Player wanted = nextTurn || decided != null ? decided : TableAttackBehavior.knockout(ai);
         final Player beatable = TableAttackBehavior.beatable(ai, wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true));
         defendingOpponent = nextTurn ? beatable : TableAttackBehavior.affordable(ai, beatable);
         myList = ai.getCreaturesInPlay();
@@ -1266,7 +1267,7 @@ public class AiAttackController {
 
     /** Whether to knock out the defending player with everything it takes; the creatures that stay out of it go to spare. */
     private boolean knocksOut(final Combat combat, final List<Card> spare) {
-        if (!doAssault()) {
+        if (!knocksOutDefender()) {
             return false;
         }
         final List<Card> all = this.attackers;
@@ -1278,7 +1279,7 @@ public class AiAttackController {
             this.attackers.removeAll(unwilling);
         }
         try {
-            if (!unwilling.isEmpty() && !doAssault() || !tableAllowsKnockout(combat, spare)) {
+            if (!unwilling.isEmpty() && !knocksOutDefender() || !tableAllowsKnockout(combat, spare)) {
                 return false;
             }
             spare.addAll(unwilling);
@@ -1286,6 +1287,10 @@ public class AiAttackController {
         } finally {
             this.attackers = all;
         }
+    }
+
+    private boolean knocksOutDefender() {
+        return doAssault() || !nextTurn && TableAttackBehavior.deckKnocksOut(ai, defendingOpponent, this.attackers);
     }
 
     /** Whether the table behavior allow this knockout, and which of the attackers it can do without. */
@@ -1299,7 +1304,7 @@ public class AiAttackController {
         final List<Card> all = this.attackers;
         final List<Card> needed = TableAttackBehavior.fewestNeeded(all, some -> {
             this.attackers = some;
-            return doAssault();
+            return knocksOutDefender();
         });
         this.attackers = all;
         final List<Card> attacking = new ArrayList<>(combat.getAttackers());

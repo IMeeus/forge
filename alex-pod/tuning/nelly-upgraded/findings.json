@@ -339,7 +339,9 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table rule board-wipes: a wipe waits until after combat when our attack can knock someone out; Promise of Loyalty counts as a wipe. Rule 7: Nelly suspects the blocker that stands between us and a knockout"
     },
     {
       "id": "r2-2",
@@ -359,7 +361,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: a spell that goads doesn't go on a creature of someone we knock out this turn"
     },
     {
       "id": "r2-3",
@@ -379,7 +383,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Taunt from the Rampart: only with creatures of opponents, before combat"
     },
     {
       "id": "r2-4",
@@ -399,7 +405,7 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -407,7 +413,9 @@
           "turn": 32,
           "seed": 6003
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Whispersilk Cloak: first of all when it knocks a player out, with the mana to equip. In the kept turn Nelly now opens the way instead"
     },
     {
       "id": "r2-5",
@@ -427,7 +435,7 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -435,7 +443,9 @@
           "turn": 37,
           "seed": 6009
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 11: on other turns nothing else takes the mana for a trick. Rule 8: also when the attack leaves us 5 life or less"
     },
     {
       "id": "r2-6",
@@ -446,8 +456,8 @@
       "topic": "attacking",
       "cause": "wrong-rule",
       "layer": "deck",
-      "happened": "Nelly attacked Terra with two untapped blockers, suspected one of them, and died to the other, Celes 5/5. Black Panther and the Elementals had fewer blockers.",
-      "better": "Rule 6: Nelly attacks only a player who has no second blocker that can kill her.",
+      "happened": "With only Terra's player left, the AI put Martial Impetus on our own Nelly. That goaded her, so she had to attack into two untapped blockers, and died to Celes 5/5.",
+      "better": "With one opponent left, Martial Impetus goes on a creature of ours that survives attacking, or stays in hand.",
       "seed": 6005,
       "seats": [
         "black-panther",
@@ -455,7 +465,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 5: with one opponent left Martial Impetus only goes on a creature of ours that survives attacking"
     },
     {
       "id": "r2-7",
@@ -475,7 +487,7 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -489,7 +501,9 @@
           "turn": 25,
           "seed": 6010
         }
-      ]
+      ],
+      "reproduced": "no",
+      "fix": "New table rule airbent-commander: it stays in exile while it can be cast from there for less. The kept turn comes after the choice, so only a rule test covers it"
     },
     {
       "id": "r2-8",
@@ -510,7 +524,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 11 no longer holds a wipe that is worth it, and auras that goad wait for such a wipe"
     }
   ]
 }

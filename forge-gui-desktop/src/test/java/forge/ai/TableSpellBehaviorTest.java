@@ -575,4 +575,68 @@ public class TableSpellBehaviorTest extends PodAITest {
         rules("mulligan");
         Assert.assertFalse(TableSpellBehavior.takesAttackMana(ai, spell), "rule off");
     }
+
+    @Test
+    public void aWipeWaitsForAKnockout() {
+        for (int i = 0; i < 3; i++) {
+            creature("Serra Angel", second);
+        }
+        creature("Runeclaw Bear", ai);
+        final SpellAbility wipe = spell("Day of Judgment");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.TRUE);
+        first.setLife(2, null);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.FALSE, "the bear knocks him out first");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.TRUE);
+    }
+
+    @Test
+    public void promiseOfLoyaltyIsAWipe() {
+        final SpellAbility promise = spell("Promise of Loyalty");
+        for (int i = 0; i < 3; i++) {
+            creature("Serra Angel", second);
+        }
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, promise), Boolean.FALSE, "two are lost");
+        creature("Serra Angel", second);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, promise), Boolean.TRUE);
+        creature("Serra Angel", ai);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, promise), Boolean.TRUE, "we keep ours");
+        creature("Shivan Dragon", ai);
+        creature("Shivan Dragon", ai);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, promise), Boolean.FALSE);
+    }
+
+    @Test
+    public void aCommanderThatMayBeCastForLessStaysInExile() {
+        final Card angel = addCardToZone("Serra Angel", ai, ZoneType.Exile);
+        angel.setCommander(true);
+        Assert.assertFalse(TableSpellBehavior.staysInExile(ai, angel), "nothing lets us cast it");
+        final Card effect = addCardToZone("Plains", ai, ZoneType.Command);
+        effect.addRemembered(angel);
+        effect.addStaticAbility("Mode$ Continuous | MayPlay$ True | MayPlayAltManaCost$ 2 | EffectZone$ Command | Affected$ Card.IsRemembered+nonLand | AffectedZone$ Exile");
+        Assert.assertTrue(TableSpellBehavior.staysInExile(ai, angel));
+        final SpellAbility sa = angel.getFirstSpellAbility();
+        final forge.game.player.PlayerActionConfirmMode mode = forge.game.player.PlayerActionConfirmMode.ChangeZoneToAltDestination;
+        Assert.assertFalse(((PlayerControllerAi) ai.getController()).getAi().confirmAction(sa, mode, "", null));
+        rules("mulligan");
+        Assert.assertTrue(((PlayerControllerAi) ai.getController()).getAi().confirmAction(sa, mode, "", null), "rule off");
+    }
+
+    @Test
+    public void theTappedLandWhenNothingNeedsTheMana() {
+        final Card forest = addCardToZone("Forest", ai, ZoneType.Hand);
+        final Card bivouac = addCardToZone("Frontier Bivouac", ai, ZoneType.Hand); // green, blue or red
+        addCards("Forest", 2, ai);
+        addCardToZone("Shivan Dragon", ai, ZoneType.Hand);
+        final CardCollection lands = new CardCollection(java.util.List.of(forest, bivouac));
+        Assert.assertEquals(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), bivouac);
+        Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, c -> false));
+        addCardToZone("Nightmare", ai, ZoneType.Hand);
+        addCardToZone("Phantom Warrior", ai, ZoneType.Hand); // {1}{U}{U}
+        Assert.assertEquals(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), bivouac, "no blue mana from a Forest");
+        addCardToZone("Centaur Courser", ai, ZoneType.Hand);
+        Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), "the third mana casts it");
+        rules("mulligan");
+        Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), "rule off");
+    }
 }

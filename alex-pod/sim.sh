@@ -3,7 +3,7 @@
 #   sim.sh run name=X pool=precons|custom [games=60] [minutes=N] [decks=a,b,c,d] [seed=1] [workers=4] [game-seconds=900]
 #              pool: a file in pools/; decks= plays only some decks of it
 #              [with=ozai]  only games with this deck in them
-#              [table=none|all|mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first,find-lands,save-library,skip-unbeatable,attack-tax]
+#              [table=none|all|mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first,find-lands,save-library,skip-unbeatable,attack-tax,airbent-commander,tapped-lands]
 #              [cards=none|all]  (card behavior)
 #              [styles=none|all|cloud,sauron:midrange]  (styles/decks.txt has each deck's own style)
 #              [decks-behavior=none|all|black-panther,cloud,dina,elementals,jace,nelly-borca,ozai,sauron,sauron-dark-lord,terra,teval,thanos]  (the rules are at the top of each class)

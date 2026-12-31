@@ -395,11 +395,10 @@
       "run": "upgraded-r1",
       "game": 2,
       "turn": 18,
-      "group": "big",
+      "group": "debatable",
       "topic": "commander",
       "cause": "missing-rule",
-      "layer": "table",
-      "happened": "Terra was not cast until turn 30, though our lands could make her colors from turn 18 on: that takes a land that turns one mana into two, and the AI pays for those only one at a time.",
+      "layer": "forge",
       "better": "Terra comes first: pay for her with the lands that filter mana.",
       "seed": 6003,
       "seats": [
@@ -408,7 +407,7 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open",
+      "status": "waiting-for-alex",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -422,7 +421,24 @@
           "turn": 26,
           "seed": 6003
         }
-      ]
+      ],
+      "situation": "Terra costs {R}{W}{B}. Our lands were Graven Cairns, Demolition Field, Desolate Mire and Shineshadow Snarl, later also Shadowblood Ridge and two Plains. Together they can make those colors, but only when one filter land is paid with the mana of another land, twice in a row.",
+      "choice": "The AI thinks it can not pay, and cast Pitiless Plunderer, Bedevil, Mind Stone and Coral Sword instead. With the two Plains it could pay, but it spent both on Mind Stone first.",
+      "result": "Terra came in turn 30 rather than in turn 18.",
+      "options": [
+        {
+          "option": "Leave how Forge pays as it is",
+          "gains": "No risk: every payment of every deck goes through this code.",
+          "risks": "With several filter lands Terra sometimes comes turns too late, and nobody at the table would miss that."
+        },
+        {
+          "option": "Teach Forge's payment to feed one filter land with another, for costs of up to four mana",
+          "gains": "Terra comes on time, and other decks with filter lands gain too.",
+          "risks": "It changes Forge's own code, makes the search for a payment slower, and needs tests of its own."
+        }
+      ],
+      "recommendation": "The second option: this deck has six filter lands and lives by casting Terra early.",
+      "reproduced": "yes"
     },
     {
       "id": "r2-2",
@@ -442,7 +458,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 2: what Terra pays to attack is kept as well, and no other creature attacks with her {2}"
     }
   ]
 }

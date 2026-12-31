@@ -22,4 +22,16 @@ public class NellyPositionTest extends PodAITest {
         Assert.assertTrue(wipe >= 0, String.join("\n", log));
         Assert.assertTrue(log.subList(0, wipe).stream().noneMatch(l -> l.contains("nelly-upgraded cast")), "it goes first");
     }
+
+    @Test
+    public void nellyOpensTheWayToAKnockout() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r2-1");
+        Assert.assertTrue(has(log, "Life: elementals 6 > -"), String.join("\n", log));
+    }
+
+    @Test
+    public void noImpetusOnNellyWithOneOpponentLeft() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r2-6");
+        Assert.assertFalse(has(log, "Martial Impetus targeting [Nelly Borca"), String.join("\n", log));
+    }
 }

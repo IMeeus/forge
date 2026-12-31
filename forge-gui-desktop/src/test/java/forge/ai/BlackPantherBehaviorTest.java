@@ -131,4 +131,49 @@ public class BlackPantherBehaviorTest extends PodAITest {
         Assert.assertEquals(behavior.attacks(ai, hakoda, first, new Combat(ai)), Boolean.FALSE, "the wurm blocks");
         Assert.assertNull(behavior.attacks(ai, creature("Craw Wurm", ai), first, new Combat(ai)), "no Ally");
     }
+
+    @Test
+    public void rule3HeAlwaysAttacksForAKnockout() {
+        final Card panther = panther();
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        ai.setLife(10, null);
+        second.setLife(6, null);
+        Assert.assertEquals(behavior.attacks(ai, panther, second, new Combat(ai)), Boolean.TRUE);
+        Assert.assertTrue(behavior.leavesHome(ai, panther, new Combat(ai)));
+    }
+
+    @Test
+    public void rule5HeIsCastFirst() {
+        final Card king = addCardToZone("King T'Challa", ai, forge.game.zone.ZoneType.Hand);
+        king.setCommander(true);
+        addCards("Plains", 4, ai);
+        addCards("Island", 4, ai);
+        final SpellAbility front = king.getFirstSpellAbility();
+        front.setActivatingPlayer(ai);
+        Assert.assertEquals(behavior.judge(ai, front), Advice.PLAY);
+        final SpellAbility back = king.getState(CardStateName.Backside).getFirstSpellAbility();
+        back.setActivatingPlayer(ai);
+        Assert.assertTrue(behavior.priority(ai, back) > behavior.priority(ai, front), "the Black Panther side first");
+        Assert.assertTrue(behavior.priority(ai, front) > behavior.priority(ai, spell("Serra Angel")));
+    }
+
+    private SpellAbility spell(final String name) {
+        final SpellAbility sa = addCardToZone(name, ai, forge.game.zone.ZoneType.Hand).getFirstSpellAbility();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    @Test
+    public void rule6EquipmentIsDiscardedLast() {
+        final Card spear = addCardToZone("Shadowspear", ai, forge.game.zone.ZoneType.Hand);
+        final Card bear = addCardToZone("Runeclaw Bear", ai, forge.game.zone.ZoneType.Hand);
+        final Card land = addCardToZone("Plains", ai, forge.game.zone.ZoneType.Hand);
+        Assert.assertEquals(behavior.discard(ai, ai.getCardsIn(forge.game.zone.ZoneType.Hand), null), bear);
+        final Card dragon = addCardToZone("Shivan Dragon", ai, forge.game.zone.ZoneType.Hand);
+        Assert.assertEquals(behavior.discard(ai, ai.getCardsIn(forge.game.zone.ZoneType.Hand), null), dragon, "too expensive");
+        addCards("Plains", 6, ai);
+        Assert.assertEquals(behavior.discard(ai, ai.getCardsIn(forge.game.zone.ZoneType.Hand), null), land);
+        Assert.assertNull(behavior.discard(ai, new forge.game.card.CardCollection(spear), null));
+    }
 }

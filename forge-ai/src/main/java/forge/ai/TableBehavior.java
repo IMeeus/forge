@@ -18,12 +18,15 @@ public record TableBehavior(Set<Rule> on) {
         MULLIGAN,
         /**
          * Knock out a player with as few attackers as it takes, and not if a survivor could then kill the attacker; the
-         * other attackers may go to the next opponent.
+         * other attackers may go to the next opponent. A player who can be knocked out so is attacked rather than a bigger threat who can't.
          */
         SAFE_KNOCKOUTS,
         /** A commander attacks only if it survives, or if that knocks a player out. */
         COMMANDER_SAFETY,
-        /** Wipe the board when the opponents together lose much more than the caster, or to stay alive; before casting creatures. */
+        /**
+         * Wipe the board when the opponents together lose much more than the caster, or to stay alive; before casting creatures, but after
+         * combat when the attack can knock a player out.
+         */
         BOARD_WIPES,
         /** Keep removal for what matters. */
         SAVE_REMOVAL,
@@ -52,7 +55,11 @@ public record TableBehavior(Set<Rule> on) {
          * the mana that the attack of Forge's choice costs. A player whom no creature of ours can pay to attack is passed over when there
          * is someone else.
          */
-        ATTACK_TAX;
+        ATTACK_TAX,
+        /** Our commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone. */
+        AIRBENT_COMMANDER,
+        /** When no land would let us cast anything more this turn, play one that enters tapped, if it makes the colors we lack at least as well. */
+        TAPPED_LANDS;
 
         @Override
         public String toString() {

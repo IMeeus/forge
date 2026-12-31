@@ -429,4 +429,17 @@ public class ElementalsBehaviorTest extends PodAITest {
         Assert.assertEquals(behavior.getFailures(), 0);
         Assert.assertEquals(((LobbyPlayerAi) ai.getLobbyPlayer()).getCardBehavior().getFailures(), 0);
     }
+
+    @Test
+    public void rule14SoulstokeIsCast() {
+        addCards("Mountain", 4, ai);
+        final SpellAbility sa = spell("Incandescent Soulstoke");
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.HOLD);
+        creature("Titan of Industry", ai);
+        creature("Titan of Industry", ai);
+        creature("Titan of Industry", ai);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY, "three attackers get larger");
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
+    }
 }

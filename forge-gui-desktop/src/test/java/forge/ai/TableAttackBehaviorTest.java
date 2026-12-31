@@ -177,4 +177,31 @@ public class TableAttackBehaviorTest extends PodAITest {
         Assert.assertEquals(TableAttackBehavior.beatable(ai, weak), weak);
         Assert.assertFalse(DeckBehavior.breaksThrough(ai, weak), "no knockout");
     }
+
+    @Test
+    public void whoWeCanKnockOutIsAttacked() {
+        table(SAFE, 40, 6, 4, 0);
+        game.getPhaseHandler().devModeSet(forge.game.phase.PhaseType.COMBAT_DECLARE_ATTACKERS, ai);
+        addCard("Darksteel Colossus", other);
+        addCard("Darksteel Colossus", other).setTapped(true);
+        ai.setLife(200, null);
+        Assert.assertEquals(TableAttackBehavior.knockout(ai), weak);
+        Assert.assertEquals(attackersOfWeak().size(), 3, "6 damage");
+        ai.setLife(10, null);
+        Assert.assertEquals(TableAttackBehavior.knockout(ai), weak, "we would die at home too");
+        weak.setLife(9, null);
+        Assert.assertNull(TableAttackBehavior.knockout(ai));
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setTableBehavior(TableBehavior.NONE);
+        weak.setLife(6, null);
+        Assert.assertNull(TableAttackBehavior.knockout(ai), "rule off");
+    }
+
+    @Test
+    public void blockersOnlyStopWhatTheyCanBlock() {
+        table(SAFE, 40, 4, 1, 0);
+        addCard("Hill Giant", weak);
+        Assert.assertFalse(DeckBehavior.breaksThrough(ai, weak));
+        addCard("Serra Angel", ai).setSickness(false);
+        Assert.assertTrue(DeckBehavior.breaksThrough(ai, weak), "nobody blocks a flyer");
+    }
 }

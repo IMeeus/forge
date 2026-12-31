@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import forge.game.GameEntity;
@@ -11,11 +12,13 @@ import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
+import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CardPlayOption;
 import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
+import forge.game.cost.Cost;
 import forge.game.cost.CostPartMana;
 import forge.game.cost.CostSacrifice;
 import forge.game.keyword.Keyword;
@@ -54,7 +57,36 @@ public final class TableSpellBehavior {
             return null;
         }
         final List<Card> lost = lostTo(ai, wipe);
-        return isGoodTrade(ai, lost) || savesUs(ai, lost);
+        // what each player keeps of Promise of Loyalty can't attack us
+        final boolean saves = keepsOne(wipe) ? savesUs(ai, CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && (lost.contains(c)
+                || c.getController().isOpponentOf(ai)))) : savesUs(ai, lost);
+        return (isGoodTrade(ai, lost) || saves) && !waitsForKnockout(ai);
+    }
+
+    /** Before combat, when our creatures can knock someone out first. */
+    static boolean waitsForKnockout(final Player ai) {
+        return ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) && TableAttackBehavior.knockout(ai) != null;
+    }
+
+    /** A wipe in our hand is worth it, and we can cast it now. */
+    static boolean wipeIsComing(final Player ai) {
+        return DeckBehavior.isOwnMain(ai) && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> {
+            final SpellAbility sa = c.isPermanent() ? null : c.getFirstSpellAbility();
+            if (sa == null) {
+                return false;
+            }
+            sa.setActivatingPlayer(ai);
+            return Boolean.TRUE.equals(judgeWipe(ai, sa)) && ComputerUtilMana.canPayManaCost(sa, ai, 0, false);
+        });
+    }
+
+    /** Every player keeps one creature and sacrifices the others, such as with Promise of Loyalty. */
+    private static boolean keepsOne(final SpellAbility sa) {
+        SpellAbility part = sa.getApi() == ApiType.RepeatEach && "Player".equals(sa.getParam("RepeatPlayers")) ? sa.getAdditionalAbility("RepeatSubAbility") : null;
+        while (part != null && !(part.getApi() == ApiType.SacrificeAll && part.getParamOrDefault("ValidCards", "").startsWith("Creature.!IsRemembered"))) {
+            part = part.getSubAbility();
+        }
+        return part != null;
     }
 
     /** All creatures leave for exile, such as with Beyond the Quiet; it may take Spacecraft along. */
@@ -65,7 +97,7 @@ public final class TableSpellBehavior {
 
     /** A wipe that names other cards or players, such as "each creature that player controls", is left to Forge. */
     private static boolean isWipe(final SpellAbility sa) {
-        if (exilesAll(sa)) {
+        if (exilesAll(sa) || keepsOne(sa)) {
             return true;
         }
         final String valid = sa.getParamOrDefault("ValidCards", "");
@@ -84,6 +116,10 @@ public final class TableSpellBehavior {
     /** Everyone's creatures that this wipe really removes. */
     static List<Card> lostTo(final Player ai, final SpellAbility sa) {
         final Card source = sa.getHostCard();
+        if (keepsOne(sa)) {
+            final List<Card> kept = ai.getGame().getPlayers().stream().map(p -> ComputerUtilCard.getBestCreatureAI(p.getCreaturesInPlay())).collect(Collectors.toList());
+            return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && !kept.contains(c));
+        }
         if (exilesAll(sa)) {
             return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), Card::isCreature);
         }
@@ -112,7 +148,8 @@ public final class TableSpellBehavior {
                     && power(CardLists.filter(combat.getAttackersOf(ai), c -> !lost.contains(c) && !combat.isBlocked(c))) < ai.getLife();
         }
         // the prediction comes last: on a large board it takes seconds
-        return ai.getOpponents().stream().allMatch(o -> power(CardLists.filter(o.getCreaturesInPlay(), c -> !lost.contains(c)
+        final int coming = CardBehavior.damageComing(ai);
+        return ai.getOpponents().stream().allMatch(o -> coming + power(CardLists.filter(o.getCreaturesInPlay(), c -> !lost.contains(c)
                         && ComputerUtilCombat.canAttackNextTurn(c, ai))) < ai.getLife())
                 && TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null);
     }
@@ -250,6 +287,42 @@ public final class TableSpellBehavior {
             taken += takenFromLibrary(part);
         }
         return taken > 0 && ai.getCardsIn(ZoneType.Library).size() - taken < LIBRARY_TO_KEEP;
+    }
+
+    /** The rule airbent-commander: this is our commander, just exiled by an effect that lets us cast it from there for less. */
+    static boolean staysInExile(final Player ai, final Card c) {
+        return TableBehavior.has(ai, TableBehavior.Rule.AIRBENT_COMMANDER) && c.isCommander() && c.isInZone(ZoneType.Exile) && c.getOwner().equals(ai)
+                && ai.getCardsIn(ZoneType.Command).anyMatch(e -> e.isRemembered(c) && e.getStaticAbilities().stream().anyMatch(s -> s.hasParam("MayPlay")
+                && s.hasParam("MayPlayAltManaCost") && new Cost(s.getParam("MayPlayAltManaCost"), false).getTotalMana().getCMC() < c.getCMC() + 2 * ai.getCommanderCast(c)));
+    }
+
+    /**
+     * The rule tapped-lands: the land that enters tapped and makes the colors that we lack most, when nothing we could cast now waits for
+     * the mana of an untapped one; null when there is no such land, or an untapped one makes better colors.
+     */
+    static Card tappedLand(final Player ai, final CardCollectionView lands, final Predicate<Card> entersTapped) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.TAPPED_LANDS) || lands.size() < 2) {
+            return null;
+        }
+        final Comparator<Card> colors = Comparator.comparingDouble(l -> CardBehavior.colorsWeLack(ai, l));
+        final Card tapped = lands.stream().filter(l -> entersTapped.test(l) && !CardBehavior.comesAfterSpells(ai, l))
+                .max(colors.thenComparingInt(l -> -l.getId())).orElse(null);
+        final List<Card> untapped = CardLists.filter(lands, l -> !entersTapped.test(l));
+        if (tapped == null || untapped.isEmpty() || CardBehavior.colorsWeLack(ai, tapped) <= 0 || untapped.stream().anyMatch(l -> colors.compare(l, tapped) > 0)) {
+            return null;
+        }
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai) + 1;
+        return ai.getCardsIn(List.of(ZoneType.Hand, ZoneType.Command)).anyMatch(c -> isWaitingForLand(ai, c, mana, untapped)) ? null : tapped;
+    }
+
+    /** With one of these lands we can cast this, and without them we can't. */
+    private static boolean isWaitingForLand(final Player ai, final Card c, final int mana, final List<Card> lands) {
+        final SpellAbility sa = c.isLand() || c.isInZone(ZoneType.Command) && !c.isCommander() ? null : c.getFirstSpellAbility();
+        if (sa == null || c.getCMC() + (c.isInZone(ZoneType.Command) ? 2 * ai.getCommanderCast(c) : 0) > mana) {
+            return false;
+        }
+        sa.setActivatingPlayer(ai);
+        return lands.stream().anyMatch(l -> CardBehavior.hasColorsFor(ai, c, l)) && !ComputerUtilMana.canPayManaCost(sa, ai, 0, false);
     }
 
     static boolean isManaRockNow(final Player ai, final SpellAbility sa) {

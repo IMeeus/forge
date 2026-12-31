@@ -62,9 +62,9 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | Name | What it does |
 |---|---|
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
-| `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers |
+| `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers. Whoever we can knock out so is attacked, also when someone else is a bigger threat |
 | `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
-| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. A wipe that exiles counts too, and one that does something else first, such as Shatter the Sky. Wipes that bring creatures back are left to the deck |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. A wipe that exiles counts too, and one that does something else first, such as Shatter the Sky. Promise of Loyalty too, where everyone keeps one creature. When our attack can knock someone out first, the wipe waits until after combat. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
 | `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out. This also holds for attacks on planeswalkers |
@@ -74,6 +74,8 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `save-library` | No spell or ability that takes cards from our library when fewer than ten would be left |
 | `skip-unbeatable` | A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else |
 | `attack-tax` | When attacking costs mana whoever we attack, such as with Windborn Muse, spells that do nothing for this combat wait until after it, as long as they would take the mana for the attack that Forge would make now. A player whom we can't pay to attack is passed over when there is someone else |
+| `airbent-commander` | A commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone |
+| `tapped-lands` | When no land would let us cast anything more this turn, play one that enters tapped, if it makes the colors we lack at least as well as the others |
 
 `logs=yes` keeps the log of every game.
 

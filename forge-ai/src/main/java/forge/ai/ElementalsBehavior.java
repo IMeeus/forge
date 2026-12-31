@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import forge.ai.AiCardMemory.MemorySet;
 import forge.game.GameEntity;
@@ -66,7 +67,9 @@ import forge.game.zone.ZoneType;
  *     Risen Reef or Garruk's Uprising in play no creatures but Mass. With Omnath, Locus of Rage and few cards left, Risen
  *     Reef puts lands into our hand instead of into play, because every land would bring another Elemental and card.
  *
- * Not built: Cream of the Crop and Incandescent Soulstoke. Forge plays those.
+ * 14. Incandescent Soulstoke: before combat when at least three other Elementals can attack, otherwise after it, and not with the mana for Mass.
+ *
+ * Not built: Cream of the Crop, and what Incandescent Soulstoke can do for {1}{R}. Forge plays those.
  */
 
 /** Mass of Mysteries. The numbers are those of the rules above. */
@@ -92,6 +95,7 @@ final class ElementalsBehavior extends DeckBehavior {
     /** Rule 13: Omnath and Risen Reef go through this much in one turn. */
     private static final int LIBRARY_FOR_A_LOOP = 30;
     private static final int NEXT_TO_NOTHING = 2;
+    private static final int TARGETS_TO_CHECK = 6;
     private static final int ENOUGH_ELEMENTALS = 3;
     /** What Forge gives a small creature at most. */
     private static final int SMALL_CREATURE = 200;
@@ -120,6 +124,10 @@ final class ElementalsBehavior extends DeckBehavior {
         }
         if (emptiesLibrary(ai, sa.getHostCard())) {
             return Advice.HOLD;
+        }
+        if (name.equals("Incandescent Soulstoke")) { // rule 14; Forge itself never casts it
+            return (isMain2(ai) || isMainOne(ai) && CardLists.count(elementals(ai), CombatUtil::canAttack) >= ENOUGH_ELEMENTALS) && !takesManaOfMass(ai, cost(sa))
+                    ? Advice.PLAY : Advice.HOLD;
         }
         if (PAYOFFS.contains(name)) { // rule 10
             return isOwnMain(ai) && (isMain2(ai) || controls(ai, WANDERER)) && elementals(ai).size() >= ENOUGH_ELEMENTALS ? Advice.PLAY : Advice.HOLD;
@@ -261,9 +269,10 @@ final class ElementalsBehavior extends DeckBehavior {
         if (!name.equals(MASS) || sa.getApi() != ApiType.Pump) {
             return Advice.NONE;
         }
-        final Card best = elementals(ai).stream().filter(c -> sa.canTarget(c) && CombatUtil.canAttack(c) && !MANA_CREATURES.contains(c.getName()))
-                .max(Comparator.<Card, Boolean>comparing(c -> !leavesUsDead(ai, c, null)).thenComparing(byGain(ai))).orElse(null);
-        return best == null ? Advice.NONE : playOn(sa, best);
+        final List<Card> best = elementals(ai).stream().filter(c -> sa.canTarget(c) && CombatUtil.canAttack(c) && !MANA_CREATURES.contains(c.getName()))
+                .sorted(byGain(ai).reversed()).collect(Collectors.toList());
+        // on a large board each of these questions takes seconds
+        return best.isEmpty() ? Advice.NONE : playOn(sa, best.stream().limit(TARGETS_TO_CHECK).filter(c -> !leavesUsDead(ai, c, null)).findFirst().orElse(best.get(0)));
     }
 
     /** Rules 7 and 8. */

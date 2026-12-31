@@ -64,7 +64,7 @@ import forge.util.AITimeoutTracker;
  *     the opponents lose more than twice what we do. Living Death by its own rule.
  * Return of the Wildspeaker: draw from 4 power on, after combat, with at most four other cards in hand. +3/+3 when that knocks out a player who did not block.
  * Ashling, the Limitless: evoke for {4} before combat what costs 5 or more and does something when it enters: it does so
- *     twice, and the copy can attack. What costs {4} or less is cast instead: then we keep it.
+ *     twice, and the copy can attack. The same for what does something when it leaves. Anything else is cast instead: then we keep it.
  * Celes, Rune Knight: she draws one more than we discard, so discard what the deck wants in the graveyard, lands we no
  *     longer need and cards we can't cast soon.
  * Priest of Fell Rites: sacrifice him for a strong creature in our graveyard, if that leaves us 5 life. Unearth him only for
@@ -211,6 +211,22 @@ import forge.util.AITimeoutTracker;
  * Scavenger Grounds: when an opponent has two strong creatures in the graveyard, and we have six lands.
  * Throne of the High City: after combat, with seven lands, a creature to defend the monarchy, and nothing in hand that this mana could cast.
  * Vile Entomber: the best creature.
+ *
+ * Avatar's Wrath: before combat, sparing our best creature, when the others are a good trade (as the table behavior board-wipes) or when it saves us.
+ *     It only sends creatures away for {2}.
+ * Bribery: the best creature; The Warring Triad only with eight cards in our graveyard.
+ * Flawless Maneuver: when a creature of ours from the third-best kind up (a 3/3 with an ability) would otherwise die, or three others: in combat
+ *     after blocks, or in answer to a spell or ability that destroys or deals damage.
+ * Fury: its damage kills the best creatures of the opponents that it can. Never on Brash Taunter or Boros Reckoner of an opponent, who
+ *     deal it back.
+ * Hoofprints of the Stag: make the 4/4 after combat, with the mana that nothing else needed.
+ * Rite of the Raging Storm: when someone else has it, every opponent has 5 more damage for us next turn. A wipe doesn't change that.
+ * Rogue's Passage, Access Tunnel, Whispersilk Cloak: before other spells, on the creature that knocks a player out when nobody can block
+ *     it. The Cloak then needs mana to equip as well. Otherwise Forge decides.
+ * Taunt from the Rampart: before combat, when the opponents have at least two creatures. With one opponent left only when our attack then
+ *     knocks them out.
+ * Tokens that enter attacking, such as with Captain's Claws: at a player whom that knocks out, otherwise where the creature that makes them attacks.
+ * Water Whip: in our main phase, on the two best creatures of the opponents, never on ours.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -255,6 +271,7 @@ public final class CardBehavior {
     /** From what Forge gives a 3/3 with an ability. */
     private static final int DECENT_CREATURE = 200;
     private static final int THRESHOLD = 7;
+    private static final int TRIADS_GRAVEYARD = 8;
     private static final int ENOUGH_MANA_SOURCES = 8;
     private static final int ENOUGH_LANDS = 6;
     private static final int SOON = 2;
@@ -267,6 +284,14 @@ public final class CardBehavior {
     private static final int HAND_TO_DRAW = 4;
     private static final int WILDSPEAKER_BONUS = 3;
     private static final int WORTH_EVOKING = 5;
+    private static final String BRIBERY = "Bribery";
+    private static final String CLOAK = "Whispersilk Cloak";
+    private static final int CLOAK_EQUIP = 2;
+    private static final Set<String> UNBLOCKABLE_LANDS = Set.of("Rogue's Passage", "Access Tunnel");
+    private static final Set<String> DEALS_IT_BACK = Set.of("Brash Taunter", "Boros Reckoner");
+    private static final int FURY_DAMAGE = 4;
+    private static final int RAGER_DAMAGE = 5;
+    private static final int SEVERAL = 3;
 
     private static final int LIBRARY_FOR_DRUID = 30;
     private static final int WORTH_DRAINING = 5;
@@ -457,6 +482,37 @@ public final class CardBehavior {
         return sa.isSpell() && guarded(ai, () -> sa.getHostCard().getName().equals(DOOM) && judgeCard(ai, sa) == Advice.PLAY, false);
     }
 
+    /** Makes a creature unblockable that then knocks a player out this turn. */
+    static boolean knocksOut(final Player ai, final SpellAbility sa) {
+        final String name = sa.getHostCard().getName();
+        return (name.equals(CLOAK) || UNBLOCKABLE_LANDS.contains(name) && sa.usesTargeting()) && guarded(ai, () -> finisher(ai, sa) != null, false);
+    }
+
+    /** Before combat: our creature with which we knock a player out when it can't be blocked, and not otherwise. */
+    private static Card finisher(final Player ai, final SpellAbility sa) {
+        if (!isMain(ai, PhaseType.MAIN1)) {
+            return null;
+        }
+        final int left = ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) - (sa.isSpell() ? CLOAK_EQUIP : UNBLOCKABLE_LANDS.contains(sa.getHostCard().getName()) ? 1 : 0);
+        for (final Player o : ai.getOpponents()) {
+            if (DeckBehavior.breaksThrough(ai, o)) {
+                continue;
+            }
+            final Card best = ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, o) && (sa.isSpell() || sa.canTarget(c)) && !c.equals(sa.getHostCard().getEquipping()))
+                    .filter(c -> DeckBehavior.hittersNeeded(ai, o, ai.getCreaturesInPlay(), c).stream().mapToInt(a -> TableAttackBehavior.attackTax(a, o)).reduce(Integer::sum).orElse(Integer.MAX_VALUE) <= left)
+                    .max(Comparator.<Card>comparingInt(DeckBehavior::damage).thenComparingInt(c -> -c.getId())).orElse(null);
+            if (best != null) {
+                return best;
+            }
+        }
+        return null;
+    }
+
+    /** What every opponent can hit us with next turn, whatever they have in play now. */
+    static int damageComing(final Player ai) {
+        return guarded(ai, () -> RAGER_DAMAGE * CardLists.count(ai.getOpponents().getCardsIn(ZoneType.Battlefield), c -> c.getName().equals("Rite of the Raging Storm")), 0);
+    }
+
     /** What only gets the mana that nothing else has a use for. */
     static boolean comesLast(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
@@ -476,12 +532,9 @@ public final class CardBehavior {
         }
         if (sa.isEvoke() && !sa.getPayCosts().hasSpecificCostType(CostExile.class)
                 && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
-            if (DeckBehavior.cost(sa) >= sa.getHostCard().getCMC()) {
-                return Advice.HOLD;
-            }
-            if (sa.getHostCard().getCMC() >= WORTH_EVOKING && arrives(sa.getHostCard())) {
-                return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.HOLD;
-            }
+            final Card evoked = sa.getHostCard();
+            return DeckBehavior.cost(sa) < evoked.getCMC() && evoked.getCMC() >= WORTH_EVOKING && (arrives(evoked) || leaves(evoked)) && isMain(ai, PhaseType.MAIN1)
+                    ? Advice.PLAY : Advice.HOLD;
         }
         if (sa.getHostCard().isInZone(ZoneType.Graveyard) && sa.getHostCard().isCreature() && hasChainer(ai)) {
             return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
@@ -501,6 +554,14 @@ public final class CardBehavior {
         case "Dack Fayden, Helping Hand" -> ai.getOpponents().size() < 2 ? Advice.HOLD : Advice.NONE;
         case "Jace's Machinations" -> isEndBeforeOurs(ai) ? Advice.PLAY : Advice.HOLD;
         case "Ripples of Potential" -> PlaneswalkerCards.judgeRipples(ai);
+        case "Avatar's Wrath" -> judgeWrath(ai, sa);
+        case "Flawless Maneuver" -> {
+            final List<Card> dying = dying(ai);
+            yield dying.size() >= SEVERAL || dying.stream().anyMatch(c -> ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE) ? Advice.PLAY : Advice.HOLD;
+        }
+        case CLOAK -> finisher(ai, sa) != null ? Advice.PLAY : Advice.NONE;
+        case "Taunt from the Rampart" -> judgeTaunt(ai);
+        case "Water Whip" -> judgeWhip(ai, sa);
         case CORAL_SWORD -> judgeCoralSword(ai);
         case DOOM -> DeckBehavior.isOwnMain(ai) && ai.getOpponents().stream().anyMatch(o -> doomHurts(ai, o)) ? Advice.PLAY : Advice.HOLD;
         case "Fancy Footwork" -> judgeFootwork(ai, sa);
@@ -567,6 +628,78 @@ public final class CardBehavior {
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeWrath(final Player ai, final SpellAbility sa) {
+        final Card spared = ComputerUtilCard.getBestCreatureAI(CardLists.filter(ai.getCreaturesInPlay(), sa::canTarget));
+        final List<Card> lost = CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), c -> c.isCreature() && !c.equals(spared));
+        if (!isMain(ai, PhaseType.MAIN1) || !TableSpellBehavior.isGoodTrade(ai, lost) && !TableSpellBehavior.savesUs(ai, lost)) {
+            return Advice.HOLD;
+        }
+        sa.resetTargets();
+        if (spared != null) {
+            sa.getTargets().add(spared);
+        }
+        return Advice.PLAY;
+    }
+
+    private static Advice judgeTaunt(final Player ai) {
+        final List<Card> theirs = DeckBehavior.opposingCreatures(ai);
+        if (!isMain(ai, PhaseType.MAIN1) || theirs.isEmpty()) {
+            return Advice.HOLD;
+        }
+        if (ai.getOpponents().size() > 1) {
+            return theirs.size() >= 2 ? Advice.PLAY : Advice.HOLD;
+        }
+        final Player last = ai.getOpponents().getFirst();
+        final int damage = ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, last)).mapToInt(DeckBehavior::damage).sum();
+        return damage >= lifeToTake(ai, last) && !DeckBehavior.breaksThrough(ai, last) ? Advice.PLAY : Advice.HOLD;
+    }
+
+    private static Advice judgeWhip(final Player ai, final SpellAbility sa) {
+        final List<Card> best = DeckBehavior.opposingCreatures(ai).stream().filter(c -> sa.canTarget(c))
+                .sorted(Comparator.<Card>comparingInt(c -> -ComputerUtilCard.evaluateCreature(c)).thenComparingInt(Card::getId)).limit(2).collect(Collectors.toList());
+        if (!DeckBehavior.isOwnMain(ai) || best.isEmpty()) {
+            return Advice.HOLD;
+        }
+        sa.resetTargets();
+        best.forEach(sa.getTargets()::add);
+        return Advice.PLAY;
+    }
+
+    /** Divides the damage of Fury so that it kills what is worth most together. */
+    private static Advice aimFury(final Player ai, final SpellAbility sa) {
+        final List<List<Card>> best = new ArrayList<>();
+        for (int i = 0; i <= FURY_DAMAGE; i++) {
+            best.add(new ArrayList<>());
+        }
+        for (final Card c : ai.getOpponents().getCardsIn(ZoneType.Battlefield)) {
+            final int needed = furyNeeds(sa, c);
+            for (int i = FURY_DAMAGE; i >= needed; i--) {
+                final List<Card> with = new ArrayList<>(best.get(i - needed));
+                with.add(c);
+                if (value(with) > value(best.get(i))) {
+                    best.set(i, with);
+                }
+            }
+        }
+        final List<Card> targets = best.get(FURY_DAMAGE);
+        sa.resetTargets();
+        int left = FURY_DAMAGE - targets.stream().mapToInt(c -> furyNeeds(sa, c)).sum();
+        for (final Card c : targets) {
+            sa.getTargets().add(c);
+            sa.addDividedAllocation(c, furyNeeds(sa, c) + left);
+            left = 0;
+        }
+        return Advice.PLAY; // also without targets: it has to do nothing then
+    }
+
+    private static int furyNeeds(final SpellAbility sa, final Card c) {
+        if (!c.isCreature() && !c.isPlaneswalker() || !sa.canTarget(c) || DEALS_IT_BACK.contains(c.getName()) || c.hasKeyword(Keyword.INDESTRUCTIBLE)) {
+            return Integer.MAX_VALUE;
+        }
+        final int needed = Math.max(1, c.isCreature() ? ComputerUtilCombat.getDamageToKill(c, false) : c.getCurrentLoyalty());
+        return needed <= FURY_DAMAGE && ComputerUtilCombat.predictDamageTo(c, needed, sa.getHostCard(), false) < needed ? Integer.MAX_VALUE : needed;
     }
 
     private static Advice judgeCoralSword(final Player ai) {
@@ -944,6 +1077,11 @@ public final class CardBehavior {
         }
         case "Blackblade Reforged" -> sa.isEquip() && DeckBehavior.cost(sa) > LEGENDARY_EQUIP && ai.getCreaturesInPlay().anyMatch(c -> c.getType().isLegendary()
                 && !c.getName().equals(ALEXIOS) && sa.canTarget(c)) ? Advice.HOLD : Advice.NONE;
+        case "Rogue's Passage", "Access Tunnel", CLOAK -> {
+            final Card finisher = sa.usesTargeting() ? finisher(ai, sa) : null;
+            yield finisher == null ? Advice.NONE : DeckBehavior.playOn(sa, finisher);
+        }
+        case "Hoofprints of the Stag" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
         case DEMOLITION -> sa.getApi() == ApiType.Destroy ? judgeDemolition(ai, sa) : Advice.NONE;
         case "Throne of the High City" -> judgeThrone(ai);
         case "Scavenger Grounds" -> DeckBehavior.isOwnMain(ai) && ai.getLandsInPlay().size() >= ENOUGH_LANDS && ai.getOpponents().stream()
@@ -1086,22 +1224,25 @@ public final class CardBehavior {
 
     /** For Strength of Will: our best creature that dies in this combat, or to what is about to resolve. */
     private static Card toSave(final Player ai, final SpellAbility sa) {
+        return dying(ai).stream().filter(c -> sa.canTarget(c) && ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE)
+                .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+    }
+
+    /** Our creatures that die in this combat, or to what is about to resolve. */
+    private static List<Card> dying(final Player ai) {
         final Combat combat = ai.getGame().getCombat();
         final SpellAbility threat = ai.getGame().getStack().isEmpty() ? null : ai.getGame().getStack().peekAbility();
-        final List<Card> dying;
         if (threat != null) {
             final boolean kills = threat.getActivatingPlayer().isOpponentOf(ai) && Set.of(ApiType.Destroy, ApiType.DestroyAll, ApiType.DealDamage, ApiType.DamageAll).contains(threat.getApi());
             // without naming this spell: Forge doesn't know that it saves anything
             final List<?> threatened = kills ? ComputerUtil.predictThreatenedObjects(ai, null) : List.of();
-            dying = CardLists.filter(ai.getCreaturesInPlay(), threatened::contains);
-        } else if (combat != null && ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS)) {
-            dying = CardLists.filter(ai.getCreaturesInPlay(), c -> combat.isAttacking(c) && ComputerUtilCombat.attackerWouldBeDestroyed(ai, c, combat)
-                    || combat.isBlocking(c) && ComputerUtilCombat.blockerWouldBeDestroyed(ai, c, combat));
-        } else {
-            return null;
+            return CardLists.filter(ai.getCreaturesInPlay(), threatened::contains);
         }
-        return dying.stream().filter(c -> sa.canTarget(c) && ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE)
-                .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+        if (combat != null && ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS)) {
+            return CardLists.filter(ai.getCreaturesInPlay(), c -> combat.isAttacking(c) && ComputerUtilCombat.attackerWouldBeDestroyed(ai, c, combat)
+                    || combat.isBlocking(c) && ComputerUtilCombat.blockerWouldBeDestroyed(ai, c, combat));
+        }
+        return List.of();
     }
 
     private static Advice judgeFootwork(final Player ai, final SpellAbility sa) {
@@ -1176,21 +1317,65 @@ public final class CardBehavior {
         String best = null;
         double most = 0;
         for (final String color : options) {
-            final byte mask = MagicColor.fromName(color);
-            final String letter = MagicColor.toShortString(mask);
-            double need = 0;
-            for (final Card c : ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand, ZoneType.Library))) {
-                final int asked = asksFor(c, mask);
-                need += asked * (c.isInZone(ZoneType.Library) ? NEED_IN_LIBRARY : c.isCommander() ? NEED_OF_COMMANDER : 1);
-            }
-            final int have = CardLists.count(sources, c -> c.getManaAbilities().stream().anyMatch(m -> m.canProduce(letter)));
-            final double score = need / ((1 + have) * (1 + have));
+            final double score = lackOf(ai, MagicColor.fromName(color), sources);
             if (score > most) {
                 most = score;
                 best = color;
             }
         }
         return best;
+    }
+
+    private static double lackOf(final Player ai, final byte color, final Collection<Card> sources) {
+        final String letter = MagicColor.toShortString(color);
+        double need = 0;
+        for (final Card c : ai.getCardsIn(List.of(ZoneType.Command, ZoneType.Hand, ZoneType.Library))) {
+            need += asksFor(c, color) * (c.isInZone(ZoneType.Library) ? NEED_IN_LIBRARY : c.isCommander() ? NEED_OF_COMMANDER : 1);
+        }
+        final int have = CardLists.count(sources, c -> c.getManaAbilities().stream().anyMatch(m -> m.canProduce(letter)));
+        return need / ((1 + have) * (1 + have));
+    }
+
+    /** Whether this land and what is untapped of ours can make the colored mana in the cost of this card, each source for one of them. */
+    static boolean hasColorsFor(final Player ai, final Card c, final Card land) {
+        final List<Card> sources = CardLists.filter(ai.getCardsIn(ZoneType.Battlefield), s -> !s.isTapped() && !s.getManaAbilities().isEmpty());
+        sources.add(land);
+        final Map<Card, Byte> used = new LinkedHashMap<>();
+        for (final ManaCostShard shard : c.getManaCost()) {
+            if (shard.getColorMask() != 0 && !findSource(shard.getColorMask(), sources, used, new LinkedHashSet<>())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Finds a source for one more colored mana, and gives those that are in use another task where needed. */
+    private static boolean findSource(final byte colors, final List<Card> sources, final Map<Card, Byte> used, final Set<Card> tried) {
+        for (final Card s : sources) {
+            if (makesOneOf(s, colors) && tried.add(s) && (!used.containsKey(s) || findSource(used.get(s), sources, used, tried))) {
+                used.put(s, colors);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean makesOneOf(final Card source, final byte colors) {
+        for (final byte color : MagicColor.WUBRG) {
+            if ((colors & color) != 0 && makes(source, MagicColor.toShortString(color))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How much we lack the colors that this land makes, counting what we have in play. */
+    static double colorsWeLack(final Player ai, final Card land) {
+        double sum = 0;
+        for (final byte color : MagicColor.WUBRG) {
+            sum += makes(land, MagicColor.toShortString(color)) ? lackOf(ai, color, ai.getCardsIn(ZoneType.Battlefield)) : 0;
+        }
+        return sum;
     }
 
     private static int asksFor(final Card c, final byte color) {
@@ -1390,6 +1575,9 @@ public final class CardBehavior {
                     .thenComparingInt(c -> -c.getId())).orElse(null);
             return target == null ? Advice.NONE : DeckBehavior.playOn(sa, target);
         }
+        if (name.equals("Fury") && sa.getApi() == ApiType.DealDamage && sa.isDividedAsYouChoose()) {
+            return aimFury(ai, sa);
+        }
         if (name.equals(KATARA) && sa.getApi() == ApiType.Discard) {
             return ai.getCounters(CounterEnumType.EXPERIENCE) > 0 ? Advice.NONE : Advice.HOLD;
         }
@@ -1482,6 +1670,13 @@ public final class CardBehavior {
         if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
             return options.stream().findFirst().orElse(null);
         }
+        if (sa.getApi() == ApiType.ChangeZone && sa.getHostCard().getName().equals(BRIBERY)) {
+            final boolean lives = ai.getCardsIn(ZoneType.Graveyard).size() >= TRIADS_GRAVEYARD;
+            return options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(c -> lives || !c.getName().equals(TRIAD)).max(BEST).orElse(null);
+        }
+        if (sa.getApi() == ApiType.Token && sa.hasParam("TokenAttacking") && ai.equals(sa.getActivatingPlayer())) {
+            return whereTokenAttacks(ai, sa, options);
+        }
         if (sa.getApi() == ApiType.ChangeZone && sa.getHostCard().getName().equals("Vile Entomber")) {
             return options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(Card::isCreature).max(BEST).orElse(null);
         }
@@ -1491,6 +1686,29 @@ public final class CardBehavior {
         }
         return !sa.getHostCard().getName().equals(EXTRACT) ? null : options.stream().filter(Card.class::isInstance).map(Card.class::cast)
                 .max(BEST).orElse(null);
+    }
+
+    /** A token of 1 power, which is the least it can be, attacks someone it knocks out, or goes along with the creature that made it. */
+    private static GameEntity whereTokenAttacks(final Player ai, final SpellAbility sa, final Collection<? extends GameEntity> options) {
+        final Combat combat = ai.getGame().getCombat();
+        if (combat == null) {
+            return null;
+        }
+        for (final GameEntity e : options) {
+            if (!(e instanceof Player o) || o.cantLoseForZeroOrLessLife()) {
+                continue;
+            }
+            final int blockers = CardLists.count(o.getCreaturesInPlay(), CombatUtil::canBlock);
+            final List<Integer> hits = combat.getAttackersOf(o).stream().map(DeckBehavior::damage).sorted(Comparator.reverseOrder()).collect(Collectors.toList());
+            final int without = hits.stream().skip(blockers).mapToInt(Integer::intValue).sum();
+            final int with = without + (blockers <= hits.size() ? 1 : 0);
+            if (without < lifeToTake(ai, o) && with >= lifeToTake(ai, o)) {
+                return o;
+            }
+        }
+        final Card maker = sa.getHostCard().getEquipping() != null ? sa.getHostCard().getEquipping() : sa.getHostCard();
+        final GameEntity same = combat.isAttacking(maker) ? combat.getDefenderByAttacker(maker) : null;
+        return options.contains(same) ? same : null;
     }
 
     private static boolean isFromKoh(final Card koh, final Card c) {
@@ -1520,8 +1738,14 @@ public final class CardBehavior {
 
     /** Something happens when it enters. */
     private static boolean arrives(final Card c) {
-        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
+        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone && !t.isKeyword(Keyword.EVOKE)
                 && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
+    }
+
+    /** Something happens when it leaves. */
+    private static boolean leaves(final Card c) {
+        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
+                && "Battlefield".equals(t.getParam("Origin")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
     }
 
     /** In the graveyard, and doing more there than in play. */
@@ -1598,7 +1822,9 @@ public final class CardBehavior {
 
     /** The hardest hitter that can attack someone else, rather one that isn't goaded yet; null without any. */
     static Card bestToGoad(final Player ai, final SpellAbility sa, final boolean oneLeft) {
-        final Collection<Card> able = CardLists.filter(DeckBehavior.opposingCreatures(ai), c -> sa.canTarget(c)
+        // a spell on a creature of someone we knock out this turn is wasted
+        final Player leaving = sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) ? TableAttackBehavior.knockout(ai) : null;
+        final Collection<Card> able = CardLists.filter(DeckBehavior.opposingCreatures(ai), c -> sa.canTarget(c) && !c.getController().equals(leaving)
                 && (oneLeft || c.getNetCombatDamage() > 0 && DeckBehavior.canAttackAnotherThan(ai, c)));
         final List<Card> fresh = CardLists.filter(able, c -> !c.isGoadedBy(ai) && !c.isSuspected());
         return DeckBehavior.hardestHitter(fresh.isEmpty() ? able : fresh);

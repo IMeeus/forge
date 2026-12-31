@@ -33,4 +33,11 @@ public class BlackPantherPositionTest extends PodAITest {
         final List<String> log = PodPositions.play(DECK, "r1-6");
         Assert.assertFalse(has(log, "assigned Hakoda"), String.join("\n", log));
     }
+
+    @Test
+    public void unblockableForAKnockout() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r2-5");
+        Assert.assertTrue(has(log, "activated Rogue's Passage targeting [Black Panther, Hope Enduring"), String.join("\n", log));
+        Assert.assertTrue(has(log, "assigned Black Panther, Hope Enduring"));
+    }
 }

@@ -341,7 +341,7 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -403,7 +403,9 @@
           "turn": 9,
           "seed": 6009
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "New rule 5: T'Challa is cast before any other spell but a mana rock, as Black Panther when there is mana for that"
     },
     {
       "id": "r2-2",
@@ -423,7 +425,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Flawless Maneuver: only for a creature that matters, or for three"
     },
     {
       "id": "r2-3",
@@ -443,14 +447,16 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: a token that enters attacking goes at the player it knocks out, otherwise along with the creature that made it"
     },
     {
       "id": "r2-4",
       "run": "upgraded-r1",
       "game": 1,
       "turn": 39,
-      "group": "big",
+      "group": "small",
       "topic": "attacking",
       "cause": "wrong-rule",
       "layer": "table",
@@ -463,7 +469,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "reproduced": "yes",
+      "fix": "Looked at again: what could kill us were flyers and the damage of Aurelia, and the attackers were ground creatures. Keeping them home would not have helped"
     },
     {
       "id": "r2-5",
@@ -483,7 +491,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "no",
+      "fix": "Rule 3: he always attacks when that knocks a player out. Card behavior: Rogue's Passage first of all when it knocks a player out"
     },
     {
       "id": "r2-6",
@@ -503,7 +513,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -523,7 +533,9 @@
           "turn": 13,
           "seed": 6009
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "New rule 6: equipment is the last thing to discard"
     },
     {
       "id": "r2-7",
@@ -543,7 +555,7 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r1",
@@ -557,7 +569,9 @@
           "turn": 40,
           "seed": 6008
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Bribery: The Warring Triad only with eight cards in our graveyard"
     },
     {
       "id": "r2-8",
@@ -577,7 +591,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Avatar's Wrath: only when the others are a good trade, or when it saves us"
     },
     {
       "id": "r2-9",
@@ -597,7 +613,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Water Whip: only creatures of the opponents"
     }
   ]
 }

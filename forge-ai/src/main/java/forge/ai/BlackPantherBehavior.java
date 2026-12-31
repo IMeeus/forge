@@ -1,9 +1,15 @@
 package forge.ai;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Predicate;
+
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
+import forge.game.card.CardCollectionView;
+import forge.game.card.CardLists;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
@@ -29,7 +35,11 @@ import forge.game.spellability.SpellAbility;
  *    Forge decides. While the King can become Black Panther this turn, equipment doesn't take that mana.
  * 2. The King becomes Black Panther before combat, before we spend mana on anything else.
  * 3. Black Panther attacks every turn he can, also when Forge or the table behavior keep-defence would keep him home. Not when
- *    an opponent could then kill us next turn, and could not with him at home.
+ *    an opponent could then kill us next turn, and could not with him at home, unless he knocks a player out.
+ * 5. Cast T'Challa in our main phase before any other spell but a mana rock, also again after he has died: as Black Panther when we have the
+ *    mana for that, otherwise as the King. A mana rock that would take his mana waits.
+ * 6. Equipment is the last thing to discard: first a land with six in play, a mana rock with six sources of mana, and what costs at least three
+ *    more than we have; then what costs least.
  *
  * THE ALLIES
  *
@@ -43,6 +53,12 @@ final class BlackPantherBehavior extends DeckBehavior {
     private static final int COST_OF_CHANGING = 6;
     private static final int CHANGE_PRIORITY = 40;
     private static final int EQUIP_PRIORITY = 30;
+    private static final int PANTHER_PRIORITY = 46;
+    private static final int KING_PRIORITY = 45;
+    /** After him. */
+    private static final int LATE_ROCK_PRIORITY = 44;
+    private static final int ENOUGH = 6;
+    private static final int SOON = 2;
 
     private static boolean isTChalla(final Card c) {
         return c.getName().equals(KING) || c.getName().equals(PANTHER);
@@ -65,7 +81,27 @@ final class BlackPantherBehavior extends DeckBehavior {
         if (isChange(sa)) { // rule 2
             return isOwnMain(ai) && (ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) || canAttack(ai, sa.getHostCard())) ? Advice.PLAY : Advice.NONE;
         }
+        if (sa.isSpell() && isTChalla(sa.getHostCard()) && isOwnMain(ai)) { // rule 5
+            return Advice.PLAY;
+        }
         return sa.isEquip() ? judgeEquip(ai, sa) : Advice.NONE;
+    }
+
+    /** Whether this casts him on his other side; the card itself may still show the King. */
+    private static boolean isPantherSide(final SpellAbility sa) {
+        return sa.getHostCard().getName().equals(PANTHER) || sa.getCardState() != null && sa.getCardState().getName().equals(PANTHER);
+    }
+
+    /** Rule 6. */
+    @Override
+    protected Card discard(final Player ai, final CardCollectionView options, final SpellAbility sa) {
+        final List<Card> able = CardLists.filter(options, c -> !c.isEquipment() && !c.isCommander());
+        final int mana = CardBehavior.manaSources(ai);
+        final Predicate<Card> isRock = TableSpellBehavior::isManaRock;
+        final Card useless = able.stream().filter(c -> c.isLand() && ai.getLandsInPlay().size() >= ENOUGH).findFirst()
+                .or(() -> able.stream().filter(c -> isRock.test(c) && mana >= ENOUGH).findFirst())
+                .or(() -> able.stream().filter(c -> c.getCMC() > mana + SOON).max(Comparator.comparingInt(c -> c.getCMC()))).orElse(null);
+        return useless != null ? useless : able.stream().filter(c -> !c.isLand()).min(Comparator.<Card>comparingInt(c -> c.getCMC()).thenComparingInt(Card::getId)).orElse(null);
     }
 
     /** Rule 1. */
@@ -98,6 +134,12 @@ final class BlackPantherBehavior extends DeckBehavior {
         if (!isOwnMain(ai)) {
             return 0;
         }
+        if (sa.isSpell() && isTChalla(sa.getHostCard())) {
+            return isPantherSide(sa) ? PANTHER_PRIORITY : KING_PRIORITY;
+        }
+        if (rockDelaysCommander(ai, sa)) {
+            return LATE_ROCK_PRIORITY;
+        }
         return isChange(sa) ? CHANGE_PRIORITY : sa.isEquip() && tChalla(ai) != null ? EQUIP_PRIORITY : 0;
     }
 
@@ -114,7 +156,7 @@ final class BlackPantherBehavior extends DeckBehavior {
             return null;
         }
         if (attacker.getName().equals(PANTHER)) { // rule 3
-            return leavesUsDead(ai, attacker, combat) ? null : Boolean.TRUE;
+            return !TableAttackBehavior.finishes(attacker, player) && leavesUsDead(ai, attacker, combat) ? null : Boolean.TRUE;
         }
         return attacker.getType().hasSubtype("Ally") && !TableAttackBehavior.survives(ai, attacker, player)
                 && !TableAttackBehavior.finishes(attacker, player) ? Boolean.FALSE : null; // rule 4
@@ -123,7 +165,8 @@ final class BlackPantherBehavior extends DeckBehavior {
     /** Rule 3. */
     @Override
     protected boolean leavesHome(final Player ai, final Card attacker, final Combat combat) {
-        return attacker.getName().equals(PANTHER) && attacker.getController().equals(ai) && !leavesUsDead(ai, attacker, combat);
+        return attacker.getName().equals(PANTHER) && attacker.getController().equals(ai) && (!leavesUsDead(ai, attacker, combat)
+                || ai.getOpponents().stream().anyMatch(o -> CombatUtil.canAttack(attacker, o) && TableAttackBehavior.finishes(attacker, o)));
     }
 
     private static boolean leavesUsDead(final Player ai, final Card attacker, final Combat combat) {

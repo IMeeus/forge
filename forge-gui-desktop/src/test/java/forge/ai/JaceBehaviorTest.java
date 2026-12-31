@@ -453,6 +453,7 @@ public class JaceBehaviorTest extends PodAITest {
         creature("Archfiend of Despair", ai);
         theirBoard();
         first.setLife(5, null);
+        creature("Storm Crow", first); // it can block the Archfiend
         creature("Craw Wurm", second);
         Assert.assertEquals(behavior.defender(ai), second, "the threat");
         first.getCreaturesInPlay().forEach(c -> c.setTapped(true));

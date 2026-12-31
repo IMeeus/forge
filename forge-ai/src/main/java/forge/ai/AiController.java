@@ -642,7 +642,8 @@ public class AiController {
         }
 
         final CardCollection options = landList;
-        final Card wanted = CardBehavior.land(player, options);
+        final Card decided = CardBehavior.land(player, options);
+        final Card wanted = decided != null ? decided : TableSpellBehavior.tappedLand(player, options, this::landEntersTapped);
         if (wanted != null) {
             return wanted;
         }
@@ -1653,6 +1654,9 @@ public class AiController {
             String exMsg = String.format("AI confirmAction does not know what to decide about %s mode (%s is null).",
                     mode, sa == null ? "SA" : "API");
             throw new IllegalArgumentException(exMsg);
+        }
+        if (mode == PlayerActionConfirmMode.ChangeZoneToAltDestination && TableSpellBehavior.staysInExile(player, sa.getHostCard())) {
+            return false;
         }
         final Boolean decided = DeckBehavior.ask(player, behavior -> behavior.confirm(player, sa), null);
         if (decided != null) {

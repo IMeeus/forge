@@ -62,6 +62,8 @@ public abstract class DeckBehavior {
 
     /** Where a mana rock comes when the behavior doesn't say. */
     private static final int MANA_ROCK_PRIORITY = 100;
+    /** What lets our attack knock a player out this turn. */
+    private static final int KNOCKOUT_PRIORITY = 90;
     /** Before our own creatures, which it would take along. */
     private static final int WIPE_PRIORITY = 80;
     /** Before what we have mana for: a land may still come this turn. */
@@ -151,6 +153,11 @@ public abstract class DeckBehavior {
     /** Whether a creature takes part in an attack that knocks this player out; null: no opinion. */
     protected Boolean joinsKnockout(final Player ai, final Card attacker, final Player defender) {
         return null;
+    }
+
+    /** How many creatures of this player can't block us because of what our attack itself does. */
+    protected int blockersTakenOut(final Player ai, final Player defender, final Collection<Card> attackers) {
+        return 0;
     }
 
     /** Picks a card or player while an effect resolves; null: no opinion. */
@@ -267,6 +274,9 @@ public abstract class DeckBehavior {
         if (TableSpellBehavior.isManaRockNow(ai, sa)) {
             return MANA_ROCK_PRIORITY;
         }
+        if (CardBehavior.knocksOut(ai, sa)) {
+            return KNOCKOUT_PRIORITY;
+        }
         if (CardBehavior.comesLast(ai, sa)) {
             return LAST_PRIORITY;
         }
@@ -307,12 +317,38 @@ public abstract class DeckBehavior {
 
     /** We can knock this player out, also when every creature that can block stops one of our hardest hitters. */
     protected static boolean breaksThrough(final Player ai, final Player defender) {
+        return breaksThrough(ai, defender, ai.getCreaturesInPlay(), null);
+    }
+
+    /** The same with only these creatures, one of which nobody can block. */
+    static boolean breaksThrough(final Player ai, final Player defender, final Collection<Card> ours, final Card unblockable) {
+        return !hittersNeeded(ai, defender, ours, unblockable).isEmpty();
+    }
+
+    /** The fewest attackers with which we break through, those that will be blocked included; none when we can't. */
+    static List<Card> hittersNeeded(final Player ai, final Player defender, final Collection<Card> ours, final Card unblockable) {
         if (defender.cantLoseForZeroOrLessLife()) {
-            return false;
+            return List.of();
         }
-        final long blockers = defender.getCreaturesInPlay().stream().filter(CombatUtil::canBlock).count();
-        return ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, defender)).map(DeckBehavior::damage)
-                .sorted(Comparator.reverseOrder()).skip(blockers).mapToInt(Integer::intValue).sum() >= CardBehavior.lifeToTake(ai, defender);
+        final List<Card> blockers = CardLists.filter(defender.getCreaturesInPlay(), CombatUtil::canBlock);
+        final List<Card> free = new ArrayList<>();
+        final List<Card> stoppable = new ArrayList<>();
+        ours.stream().filter(c -> damage(c) > 0 && CombatUtil.canAttack(c, defender)).sorted(Comparator.<Card>comparingInt(c -> -damage(c)).thenComparingInt(Card::getId))
+                .forEach(c -> (c.equals(unblockable) || blockers.stream().noneMatch(b -> CombatUtil.canBlock(c, b)) ? free : stoppable).add(c));
+        final int stopped = Math.max(0, blockers.size() - (blockers.isEmpty() ? 0 : ask(ai, behavior -> behavior.blockersTakenOut(ai, defender, ours), 0)));
+        int left = CardBehavior.lifeToTake(ai, defender);
+        final List<Card> needed = new ArrayList<>();
+        for (final Card c : free) {
+            if (left > 0) {
+                needed.add(c);
+                left -= damage(c);
+            }
+        }
+        for (int i = 0; i < stoppable.size() && left > 0; i++) {
+            needed.add(stoppable.get(i));
+            left -= i < stopped ? 0 : damage(stoppable.get(i));
+        }
+        return left > 0 ? List.of() : needed;
     }
 
     protected static boolean canAttackAnotherThan(final Player ai, final Card c) {
