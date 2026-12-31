@@ -152,6 +152,22 @@ public class TableAttackBehaviorTest extends PodAITest {
     }
 
     @Test
+    public void whoWeCannotPayToAttackIsPassedOver() {
+        table(TableBehavior.parse("attack-tax"), 40, 5, 4, 0);
+        addCard("Ghostly Prison", weak);
+        Assert.assertEquals(TableAttackBehavior.affordable(ai, weak), other);
+        Assert.assertEquals(TableAttackBehavior.affordable(ai, other), other);
+        addCards("Plains", 2, ai);
+        Assert.assertEquals(TableAttackBehavior.affordable(ai, weak), weak, "enough for one creature");
+        ai.getLandsInPlay().forEach(l -> l.setTapped(true));
+        addCard("Ghostly Prison", other);
+        Assert.assertEquals(TableAttackBehavior.affordable(ai, weak), weak, "nobody else");
+        table(TableBehavior.NONE, 40, 5, 4, 0);
+        addCard("Ghostly Prison", weak);
+        Assert.assertEquals(TableAttackBehavior.affordable(ai, weak), weak, "rule off");
+    }
+
+    @Test
     public void whoCantLoseIsAttackedWhenNobodyElseIsLeft() {
         table(TableBehavior.parse("skip-unbeatable"), 40, 5, 4, 0);
         addCard("Darksteel Angel", weak);

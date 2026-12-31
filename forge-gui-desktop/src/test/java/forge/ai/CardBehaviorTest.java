@@ -12,6 +12,7 @@ import forge.game.GameActionUtil;
 import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
+import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -1126,5 +1127,251 @@ public class CardBehaviorTest extends PodAITest {
         final SpellAbility visions = addCardToZone("Foggy Swamp Visions", ai, ZoneType.Hand).getFirstSpellAbility();
         visions.setActivatingPlayer(ai);
         Assert.assertEquals(CardBehavior.judge(ai, visions), Advice.HOLD);
+    }
+
+    private AiController brain() {
+        return ((PlayerControllerAi) ai.getController()).getAi();
+    }
+
+    private SpellAbility trigger(final Card c, final ApiType api) {
+        final SpellAbility sa = c.getTriggers().stream().map(t -> t.ensureAbility()).filter(s -> s != null && s.getApi() == api).findFirst().orElseThrow();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    private void deckSays(final Advice advice) {
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return advice;
+            }
+        });
+    }
+
+    @Test
+    public void agrusSuspectsAndThenExiles() {
+        final SpellAbility sa = trigger(creature("Agrus Kos, Spirit of Justice", ai), ApiType.Branch);
+        final Card bear = creature("Runeclaw Bear", first);
+        final Card dragon = creature("Shivan Dragon", second);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), dragon, "nobody is suspected: the best");
+        bear.setSuspected(true);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), bear, "this one is exiled");
+    }
+
+    @Test
+    public void equipmentGoesToSomeoneWhoStays() {
+        final Card alexios = creature("Alexios, Deimos of Kosmos", ai);
+        final Card giant = creature("Hill Giant", ai);
+        final SpellAbility boots = ability(addCard("Swiftfoot Boots", ai), SpellAbility::isEquip);
+        boots.getTargets().add(alexios);
+        Assert.assertTrue(CardBehavior.carrierStays(ai, boots));
+        Assert.assertEquals(boots.getTargetCard(), giant);
+        game.getAction().moveToGraveyard(giant, null);
+        boots.resetTargets();
+        boots.getTargets().add(alexios);
+        Assert.assertFalse(CardBehavior.carrierStays(ai, boots), "nobody else");
+        lobby().setCardBehavior(null);
+        Assert.assertTrue(CardBehavior.carrierStays(ai, boots));
+    }
+
+    @Test
+    public void blackbladeForThreeOnALegend() {
+        final Card blade = addCard("Blackblade Reforged", ai);
+        final SpellAbility seven = ability(blade, s -> s.isEquip() && DeckBehavior.cost(s) == 7);
+        creature("Alexios, Deimos of Kosmos", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, seven), Advice.NONE, "he does not count");
+        creature("King T'Challa", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, seven), Advice.HOLD);
+        deckSays(Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, seven), Advice.PLAY, "the deck decides first");
+    }
+
+    @Test
+    public void bouncelandNeedsAnyOtherLand() {
+        final Card basilica = addCardToZone("Orzhov Basilica", ai, ZoneType.Hand);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertNull(chosen(), "it would return itself");
+        addCard("Command Tower", ai);
+        Assert.assertEquals(chosen().getHostCard(), basilica);
+        lobby().setCardBehavior(null);
+        Assert.assertNull(chosen(), "Forge wants a basic land");
+    }
+
+    @Test
+    public void cracklingDoomForACreatureThatMatters() {
+        creature("Memnite", first);
+        Assert.assertEquals(judge("Crackling Doom"), Advice.HOLD);
+        creature("Shivan Dragon", second);
+        Assert.assertEquals(judge("Crackling Doom"), Advice.PLAY);
+        final SpellAbility doom = spell("Crackling Doom");
+        final java.util.List<SpellAbility> both = new java.util.ArrayList<>(java.util.List.of(spell("Solemn Simulacrum"), doom));
+        DeckBehavior.sortByPriority(ai, both);
+        Assert.assertEquals(both.get(0), doom, "before creatures");
+        game.getAction().exile(second.getCreaturesInPlay().get(0), null, null);
+        Assert.assertEquals(judge("Crackling Doom"), Advice.HOLD);
+        first.setLife(2, null);
+        Assert.assertEquals(judge("Crackling Doom"), Advice.PLAY, "it knocks out");
+    }
+
+    @Test
+    public void coralSwordNotForAlexiosAlone() {
+        creature("Alexios, Deimos of Kosmos", ai);
+        Assert.assertEquals(judge("Coral Sword"), Advice.HOLD);
+        creature("Hill Giant", ai);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(judge("Coral Sword"), Advice.NONE);
+    }
+
+    @Test
+    public void coralSwordAfterBlocks() {
+        final Card giant = creature("Hill Giant", ai);
+        final Card wurm = creature("Craw Wurm", ai);
+        Assert.assertEquals(judge("Coral Sword"), Advice.HOLD, "before combat");
+        final Combat combat = new Combat(ai);
+        combat.addAttacker(giant, first);
+        combat.addAttacker(wurm, first);
+        final Card other = creature("Hill Giant", first);
+        combat.addBlocker(giant, other);
+        combat.setBlocked(giant, true);
+        combat.setBlocked(wurm, false);
+        phase(PhaseType.COMBAT_DECLARE_BLOCKERS);
+        game.getPhaseHandler().setCombat(combat);
+        Assert.assertEquals(judge("Coral Sword"), Advice.PLAY);
+        final SpellAbility attach = trigger(addCard("Coral Sword", ai), ApiType.Attach);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, attach), Advice.PLAY);
+        Assert.assertEquals(attach.getTargetCard(), giant, "strikes first and lives");
+        other.addIntrinsicKeyword("First Strike");
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, attach), Advice.PLAY);
+        Assert.assertEquals(attach.getTargetCard(), wurm, "one more damage");
+    }
+
+    @Test
+    public void demolitionFieldFindsAMissingColor() {
+        addCards("Mountain", 3, ai);
+        final SpellAbility sa = ability(addCard("Demolition Field", ai), s -> s.getApi() == ApiType.Destroy);
+        final Card tower = addCard("Command Tower", first);
+        addCardToZone("Plains", ai, ZoneType.Library);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE, "nothing asks for white");
+        addCardToZone("Serra Angel", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), tower);
+        addCard("Plains", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.NONE, "we have white");
+    }
+
+    @Test
+    public void footworkSavesACreature() {
+        final Card angel = creature("Serra Angel", ai);
+        Assert.assertEquals(judge("Fancy Footwork"), Advice.HOLD, "nobody is in danger");
+        final Combat combat = new Combat(first);
+        final Card dragon = creature("Shivan Dragon", first);
+        combat.addAttacker(dragon, ai);
+        combat.addBlocker(dragon, angel);
+        combat.setBlocked(dragon, true);
+        game.getPhaseHandler().devModeSet(PhaseType.COMBAT_DECLARE_BLOCKERS, first);
+        game.getPhaseHandler().setCombat(combat);
+        final SpellAbility sa = spell("Fancy Footwork");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard(), angel);
+        dragon.addIntrinsicKeyword("Deathtouch");
+        Assert.assertEquals(judge("Fancy Footwork"), Advice.HOLD, "+2/+2 does not help against deathtouch");
+    }
+
+    @Test
+    public void immortalObligationForAStrongCreature() {
+        inGraveyard(first, "Runeclaw Bear");
+        Assert.assertEquals(judge("Immortal Obligation"), Advice.HOLD);
+        inGraveyard(second, "Shivan Dragon", "Noxious Gearhulk");
+        final SpellAbility sa = spell("Immortal Obligation");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "Shivan Dragon", "the Gearhulk destroys something of ours");
+    }
+
+    @Test
+    public void joshuaDiscardsAtMostTwo() {
+        addCards("Mountain", 8, ai);
+        final SpellAbility sa = trigger(creature("Joshua, Phoenix's Dominant", ai), ApiType.Discard);
+        addCardToZone("Swamp", ai, ZoneType.Hand);
+        addCardToZone("Plains", ai, ZoneType.Hand);
+        addCardToZone("Mountain", ai, ZoneType.Hand);
+        final CardCollection hand = new CardCollection(ai.getCardsIn(ZoneType.Hand));
+        Assert.assertEquals(brain().getCardsToDiscard(0, 2, hand, sa).size(), 2);
+        lobby().setCardBehavior(null);
+        Assert.assertTrue(brain().getCardsToDiscard(0, 2, hand, sa).isEmpty(), "Forge keeps everything");
+    }
+
+    @Test
+    public void kataraNeedsExperience() {
+        final SpellAbility sa = trigger(creature("Katara, Waterbending Master", ai), ApiType.Discard);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.HOLD);
+        ai.setCounters(CounterEnumType.EXPERIENCE, 1, ai, true);
+        Assert.assertEquals(CardBehavior.aimTrigger(ai, sa), Advice.NONE);
+    }
+
+    @Test
+    public void reliquaryTowerBeforeWeDiscard() {
+        final Card tower = addCardToZone("Reliquary Tower", ai, ZoneType.Hand);
+        final Card plains = addCardToZone("Plains", ai, ZoneType.Hand);
+        final CardCollection lands = new CardCollection(java.util.List.of(plains, tower));
+        Assert.assertNull(CardBehavior.land(ai, lands));
+        for (int i = 0; i < 7; i++) {
+            addCardToZone("Shivan Dragon", ai, ZoneType.Hand);
+        }
+        Assert.assertEquals(CardBehavior.land(ai, lands), tower);
+        lobby().setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Card land(final Player p, final forge.game.card.CardCollectionView options) {
+                return plains;
+            }
+        });
+        Assert.assertEquals(CardBehavior.land(ai, lands), plains, "the deck decides first");
+    }
+
+    @Test
+    public void scavengerGroundsAgainstFullGraveyards() {
+        addCards("Plains", 6, ai);
+        final SpellAbility sa = ability(addCard("Scavenger Grounds", ai), s -> s.getApi() == ApiType.ChangeZoneAll);
+        inGraveyard(first, "Shivan Dragon", "Runeclaw Bear");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        inGraveyard(first, "Avenger of Zendikar");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void throneWhenTheManaHasNoOtherUse() {
+        addCards("Plains", 6, ai);
+        final SpellAbility sa = ability(addCard("Throne of the High City", ai), s -> s.getApi() == ApiType.BecomeMonarch);
+        creature("Hill Giant", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "before combat");
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        addCardToZone("Serra Angel", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "cast the angel");
+    }
+
+    @Test
+    public void entomberFindsTheBestCreature() {
+        final SpellAbility sa = trigger(creature("Vile Entomber", ai), ApiType.ChangeZone);
+        final Card dragon = addCardToZone("Shivan Dragon", ai, ZoneType.Library);
+        final Card rise = addCardToZone("Rise of the Dark Realms", ai, ZoneType.Library);
+        final Card bear = addCardToZone("Runeclaw Bear", ai, ZoneType.Library);
+        Assert.assertEquals(CardBehavior.choose(ai, sa, java.util.List.of(rise, bear, dragon)), dragon);
+    }
+
+    @Test
+    public void evokeOnlyWhenItIsCheaper() {
+        creature("Ashling, the Limitless", ai);
+        addCards("Forest", 8, ai);
+        final Card endurance = addCardToZone("Endurance", ai, ZoneType.Hand);
+        final Card lamentation = addCardToZone("Lamentation", ai, ZoneType.Hand);
+        game.getAction().checkStateEffects(true);
+        final SpellAbility four = endurance.getSpellAbilities().stream().filter(s -> s.isEvoke() && DeckBehavior.cost(s) == 4).findFirst().orElseThrow();
+        four.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, four), Advice.HOLD, "we keep it for {3}");
+        final SpellAbility cheaper = lamentation.getSpellAbilities().stream().filter(SpellAbility::isEvoke).findFirst().orElseThrow();
+        cheaper.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cheaper), Advice.PLAY);
     }
 }

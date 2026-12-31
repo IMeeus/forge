@@ -1,16 +1,20 @@
 package forge.ai;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
+import forge.game.GameEntity;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardLists;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
+import forge.game.cost.Cost;
 import forge.game.keyword.Keyword;
 import forge.game.player.Player;
 import forge.game.replacement.ReplacementEffect;
@@ -34,6 +38,25 @@ final class TableAttackBehavior {
     static Player beatable(final Player ai, final Player opponent) {
         return opponent == null || !isUnbeatable(ai, opponent) ? opponent : ai.getOpponents().stream().filter(o -> !o.cantLoseForZeroOrLessLife())
                 .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(opponent);
+    }
+
+    /** This player, or with the rule attack-tax the biggest threat among the others when no creature of ours can pay to attack this one. */
+    static Player affordable(final Player ai, final Player opponent) {
+        if (opponent == null || !TableBehavior.has(ai, TableBehavior.Rule.ATTACK_TAX) || canPayToAttack(ai, opponent)) {
+            return opponent;
+        }
+        return ai.getOpponents().stream().filter(o -> !isUnbeatable(ai, o) && canPayToAttack(ai, o))
+                .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(opponent);
+    }
+
+    private static boolean canPayToAttack(final Player ai, final Player opponent) {
+        final List<Integer> taxes = ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, opponent)).map(c -> attackTax(c, opponent)).collect(Collectors.toList());
+        return !taxes.isEmpty() && (taxes.contains(0) || Collections.min(taxes) <= ComputerUtilMana.getAvailableManaEstimate(ai));
+    }
+
+    static int attackTax(final Card attacker, final GameEntity defender) {
+        final Cost tax = CombatUtil.getAttackCost(attacker.getGame(), attacker, defender);
+        return tax == null ? 0 : tax.getTotalMana().getCMC();
     }
 
     /** The untapped creatures of this player that can block the attacker. */

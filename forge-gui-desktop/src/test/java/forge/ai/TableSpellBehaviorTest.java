@@ -521,4 +521,58 @@ public class TableSpellBehaviorTest extends PodAITest {
         game.getAction().checkStateEffects(true);
         Assert.assertFalse(TableSpellBehavior.emptiesLibrary(ai, stock));
     }
+
+    @Test
+    public void wipesThatExileOrDrawFirstCountToo() {
+        addCards("Plains", 6, ai);
+        for (final String name : new String[] {"Beyond the Quiet", "Shatter the Sky"}) {
+            Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, spell(name)), Boolean.FALSE, name);
+        }
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", i % 2 == 0 ? first : second);
+        }
+        creature("Runeclaw Bear", ai);
+        for (final String name : new String[] {"Beyond the Quiet", "Shatter the Sky"}) {
+            final SpellAbility wipe = spell(name);
+            Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wipe), Boolean.TRUE, name);
+            Assert.assertTrue(plays(wipe), name);
+            final java.util.List<SpellAbility> both = new java.util.ArrayList<>(java.util.List.of(spell("Serra Angel"), wipe));
+            DeckBehavior.sortByPriority(ai, both);
+            Assert.assertEquals(both.get(0), wipe, "before creatures");
+            behavior(new DeckBehavior() {
+                @Override
+                protected Advice judge(final Player p, final SpellAbility sa) {
+                    return Advice.HOLD;
+                }
+            });
+            Assert.assertFalse(plays(wipe), "the deck goes first");
+            behavior(null);
+        }
+    }
+
+    @Test
+    public void manaForTheAttackTax() {
+        addCards("Plains", 5, ai);
+        creature("Serra Angel", ai);
+        final SpellAbility spell = spell("Shivan Dragon");
+        final SpellAbility small = spell("Runeclaw Bear");
+        addCard("Ghostly Prison", first);
+        Assert.assertFalse(TableSpellBehavior.takesAttackMana(ai, spell), "the other one is free to attack");
+        addCard("Ghostly Prison", second);
+        Assert.assertTrue(TableSpellBehavior.takesAttackMana(ai, spell));
+        Assert.assertFalse(TableSpellBehavior.takesAttackMana(ai, small), "enough is left");
+        behavior(new DeckBehavior() {
+            @Override
+            protected Advice judge(final Player p, final SpellAbility sa) {
+                return Advice.PLAY;
+            }
+        });
+        Assert.assertTrue(plays(spell("Baneslayer Angel")), "the deck goes first");
+        behavior(null);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertFalse(TableSpellBehavior.takesAttackMana(ai, spell));
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        rules("mulligan");
+        Assert.assertFalse(TableSpellBehavior.takesAttackMana(ai, spell), "rule off");
+    }
 }

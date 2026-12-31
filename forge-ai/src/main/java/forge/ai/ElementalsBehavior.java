@@ -48,7 +48,7 @@ import forge.game.zone.ZoneType;
  *
  * 6. It goes to the creature that can attack now and whose copies do most: by what happens when they enter, and by their
  *    power. A copy of a legendary creature dies at once, so only what happens when it enters counts. Shriekmaw and Fury
- *    need enough creatures of the opponents to aim at.
+ *    need enough creatures of the opponents to aim at. A creature that we need at home to survive (rule 7) comes last.
  * 7. That creature attacks when it survives, or when its copies are worth more than it is; not when we would die for it.
  * 8. Smokebraider, Flamebraider and Selvala stay home for their mana.
  *
@@ -61,7 +61,8 @@ import forge.game.zone.ZoneType;
  *
  * 12. Horde of Notions brings back the Elemental that does most when it enters. Crib Swap only for a creature that
  *     is worth it, not for a token or a small one.
- * 13. Keep 15 cards in the library. Below that: no Yarok, Kindred Summons or Distant Melody, no optional draws, and with
+ * 13. Keep 15 cards in the library. Kindred Summons takes one for each Elemental, and one more for each that brings a card because of
+ *     Risen Reef or Garruk's Uprising. Below that: no Yarok, Kindred Summons or Distant Melody, no optional draws, and with
  *     Risen Reef or Garruk's Uprising in play no creatures but Mass. With Omnath, Locus of Rage and few cards left, Risen
  *     Reef puts lands into our hand instead of into play, because every land would bring another Elemental and card.
  *
@@ -135,12 +136,16 @@ final class ElementalsBehavior extends DeckBehavior {
         final int elementals = elementals(ai).size();
         final int times = controls(ai, YAROK) ? 2 : 1;
         return switch (c.getName()) {
-        case "Kindred Summons" -> library - elementals * (1 + times) < LIBRARY_TO_KEEP; // each one may bring a card
+        // the rest of what it reveals goes back; each one may bring cards
+        case "Kindred Summons" -> library - elementals * (1 + (drawsForCreatures(ai) ? times : 0)) < LIBRARY_TO_KEEP;
         case "Distant Melody" -> library - elementals < LIBRARY_TO_KEEP;
         case YAROK -> library < LIBRARY_TO_KEEP;
-        default -> library < LIBRARY_TO_KEEP && c.isCreature() && !c.getName().equals(MASS)
-                && (controls(ai, REEF) || ai.isCardInPlay("Garruk's Uprising"));
+        default -> library < LIBRARY_TO_KEEP && c.isCreature() && !c.getName().equals(MASS) && drawsForCreatures(ai);
         };
+    }
+
+    private static boolean drawsForCreatures(final Player ai) {
+        return controls(ai, REEF) || ai.isCardInPlay("Garruk's Uprising");
     }
 
     @Override
@@ -257,7 +262,7 @@ final class ElementalsBehavior extends DeckBehavior {
             return Advice.NONE;
         }
         final Card best = elementals(ai).stream().filter(c -> sa.canTarget(c) && CombatUtil.canAttack(c) && !MANA_CREATURES.contains(c.getName()))
-                .max(byGain(ai)).orElse(null);
+                .max(Comparator.<Card, Boolean>comparing(c -> !leavesUsDead(ai, c, null)).thenComparing(byGain(ai))).orElse(null);
         return best == null ? Advice.NONE : playOn(sa, best);
     }
 

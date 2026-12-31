@@ -48,7 +48,9 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table rule board-wipes also counts Shatter the Sky, which lets players draw first"
     },
     {
       "id": "r1-2",
@@ -68,7 +70,7 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -88,7 +90,9 @@
           "turn": 31,
           "seed": 5010
         }
-      ]
+      ],
+      "reproduced": "no",
+      "fix": "In the turns that were played again it stayed home because we would have died without it as a blocker. Rule 6 now gives myriad to a creature that can leave, if there is one"
     },
     {
       "id": "r1-3",
@@ -108,7 +112,9 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Ashling: no evoking of what costs {4} or less"
     },
     {
       "id": "r1-4",
@@ -128,7 +134,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 13: Kindred Summons counts an extra card per creature only with Risen Reef or Garruk's Uprising"
     },
     {
       "id": "r1-5",
@@ -148,7 +156,8 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "fix": "Cream of the Crop does too little for the AI to be worth building"
     }
   ]
 }

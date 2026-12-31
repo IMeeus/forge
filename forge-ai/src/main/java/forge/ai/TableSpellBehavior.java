@@ -15,6 +15,7 @@ import forge.game.card.CardLists;
 import forge.game.card.CardPlayOption;
 import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
+import forge.game.combat.CombatUtil;
 import forge.game.cost.CostPartMana;
 import forge.game.cost.CostSacrifice;
 import forge.game.keyword.Keyword;
@@ -41,15 +42,32 @@ public final class TableSpellBehavior {
 
     /** The rule board-wipes: whether to cast this; null when the rule is off or this is not a plain board wipe. */
     public static Boolean judgeWipe(final Player ai, final SpellAbility sa) {
-        if (!TableBehavior.has(ai, TableBehavior.Rule.BOARD_WIPES) || !isWipe(sa)) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.BOARD_WIPES)) {
             return null;
         }
-        final List<Card> lost = lostTo(ai, sa);
+        // some do something else first, such as Shatter the Sky, which lets players draw
+        SpellAbility wipe = sa;
+        while (wipe != null && !isWipe(wipe)) {
+            wipe = sa.isSpell() && sa.getApi() != ApiType.Charm ? wipe.getSubAbility() : null;
+        }
+        if (wipe == null) {
+            return null;
+        }
+        final List<Card> lost = lostTo(ai, wipe);
         return isGoodTrade(ai, lost) || savesUs(ai, lost);
+    }
+
+    /** All creatures leave for exile, such as with Beyond the Quiet; it may take Spacecraft along. */
+    private static boolean exilesAll(final SpellAbility sa) {
+        return sa.getApi() == ApiType.ChangeZoneAll && "Battlefield".equals(sa.getParam("Origin")) && "Exile".equals(sa.getParam("Destination"))
+                && !sa.usesTargeting() && Set.of("Creature", "Creature,Spacecraft").contains(sa.getParamOrDefault("ChangeType", ""));
     }
 
     /** A wipe that names other cards or players, such as "each creature that player controls", is left to Forge. */
     private static boolean isWipe(final SpellAbility sa) {
+        if (exilesAll(sa)) {
+            return true;
+        }
         final String valid = sa.getParamOrDefault("ValidCards", "");
         if (!valid.startsWith("Creature") || valid.contains(",") || valid.contains("Remembered") || valid.contains("Triggered")
                 || valid.contains("Targeted") || sa.usesTargeting() || sa.hasParam("ValidPlayers") || sa.costHasManaX()) {
@@ -66,6 +84,9 @@ public final class TableSpellBehavior {
     /** Everyone's creatures that this wipe really removes. */
     static List<Card> lostTo(final Player ai, final SpellAbility sa) {
         final Card source = sa.getHostCard();
+        if (exilesAll(sa)) {
+            return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), Card::isCreature);
+        }
         return CardLists.filter(CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), sa.getParam("ValidCards"), ai, source, sa),
                 c -> c.isCreature() && switch (sa.getApi()) {
                     case DestroyAll -> !c.hasKeyword(Keyword.INDESTRUCTIBLE) && c.getCounters(CounterEnumType.SHIELD) == 0;
@@ -110,6 +131,36 @@ public final class TableSpellBehavior {
                 && (ai.getGame().getStack().isEmpty() || sa.getApi() != ApiType.Counter && ComputerUtil.predictThreatenedObjects(ai, sa).isEmpty())
                 && (sa.isSpell() || sa.isActivatedAbility()) && !sa.isManaAbility()
                 && !sa.hasParam("ActivationPhases") && DeckBehavior.cost(sa) > 0;
+    }
+
+    /** The rule attack-tax: this does nothing for our combat, and takes the mana that attacking costs. */
+    static boolean takesAttackMana(final Player ai, final SpellAbility sa) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.ATTACK_TAX) || !ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) || !ai.getGame().getStack().isEmpty()
+                || !sa.isSpell() && !sa.isActivatedAbility() || sa.isManaAbility() || sa.isLandAbility() || DeckBehavior.cost(sa) == 0 || helpsCombat(ai, sa)) {
+            return false;
+        }
+        final List<Card> able = CardLists.filter(ai.getCreaturesInPlay(), c -> CombatUtil.canAttack(c) && c.getNetCombatDamage() > 0);
+        if (able.isEmpty() || ai.getOpponents().stream().anyMatch(o -> able.stream().anyMatch(c -> CombatUtil.canAttack(c, o) && TableAttackBehavior.attackTax(c, o) == 0))) {
+            return false; // there is someone to attack for free
+        }
+        final Combat combat = ((PlayerControllerAi) ai.getController()).getAi().getPredictedCombat();
+        final int needed = combat.getAttackers().stream().mapToInt(c -> TableAttackBehavior.attackTax(c, combat.getDefenderByAttacker(c))).sum();
+        return needed > 0 && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) < needed;
+    }
+
+
+    private static boolean helpsCombat(final Player ai, final SpellAbility sa) {
+        final Card host = sa.getHostCard();
+        if (sa.isSpell() && host.isPermanent()) {
+            return host.hasKeyword(Keyword.HASTE) || host.isEquipment() || host.isAura();
+        }
+        for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+            if (Set.of(ApiType.Pump, ApiType.PumpAll, ApiType.Attach, ApiType.Animate, ApiType.Destroy, ApiType.DealDamage, ApiType.TapAll, ApiType.Tap).contains(part.getApi())
+                    || part.getApi() == ApiType.ChangeZone && "Battlefield".equals(part.getParam("Origin"))) {
+                return true;
+            }
+        }
+        return judgeWipe(ai, sa) != null;
     }
 
     /**

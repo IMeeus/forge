@@ -81,7 +81,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: equipment never stays with Alexios, and Blackblade Reforged goes on a legendary creature for {3}"
     },
     {
       "id": "r1-3",
@@ -101,7 +103,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -127,7 +129,9 @@
           "turn": 34,
           "seed": 5004
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 1 of the new BlackPantherBehavior: equipment goes on T'Challa, before combat"
     },
     {
       "id": "r1-4",
@@ -147,7 +151,7 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -173,7 +177,9 @@
           "turn": 26,
           "seed": 5004
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Katara, Waterbending Master: no looting without experience counters"
     },
     {
       "id": "r1-5",
@@ -193,7 +199,9 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 3: Black Panther attacks every turn he can; table rule attack-tax passes over a player we can not pay to attack"
     },
     {
       "id": "r1-6",
@@ -213,7 +221,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 4: an Ally attacks only when it survives"
     },
     {
       "id": "r1-7",
@@ -267,7 +277,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Fancy Footwork: after blocks, on a creature that it saves"
     }
   ]
 }

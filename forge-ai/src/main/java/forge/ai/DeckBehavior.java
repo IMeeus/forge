@@ -45,6 +45,7 @@ public abstract class DeckBehavior {
 
     /** All decks that have a behavior. */
     private static final Map<String, Supplier<DeckBehavior>> BEHAVIORS = Map.ofEntries(
+            Map.entry("black-panther", BlackPantherBehavior::new),
             Map.entry("cloud", CloudBehavior::new),
             Map.entry("dina", DinaBehavior::new),
             Map.entry("elementals", ElementalsBehavior::new),
@@ -67,6 +68,7 @@ public abstract class DeckBehavior {
     private static final int FIND_LANDS_PRIORITY = 70;
     /** What we can't play after this turn. */
     private static final int EXPIRING_PRIORITY = 60;
+    private static final int CARD_PRIORITY = 10;
     private static final int LAST_PRIORITY = -10;
 
     private int failures;
@@ -274,7 +276,10 @@ public abstract class DeckBehavior {
         if (TableSpellBehavior.findsLandsNow(ai, sa)) {
             return FIND_LANDS_PRIORITY;
         }
-        return sa.isSpell() && TableSpellBehavior.expiresNow(ai, sa.getHostCard()) ? EXPIRING_PRIORITY : 0;
+        if (sa.isSpell() && TableSpellBehavior.expiresNow(ai, sa.getHostCard())) {
+            return EXPIRING_PRIORITY;
+        }
+        return CardBehavior.comesFirst(ai, sa) ? CARD_PRIORITY : 0;
     }
 
     protected static Advice playOn(final SpellAbility sa, final Card target) {

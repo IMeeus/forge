@@ -64,7 +64,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers |
 | `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
-| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. Wipes that bring creatures back are left to the deck |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. A wipe that exiles counts too, and one that does something else first, such as Shatter the Sky. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
 | `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out. This also holds for attacks on planeswalkers |
@@ -73,6 +73,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `find-lands` | With at most five lands in play and none in hand, spells that draw or look for cards go before other spells, and among the cards we look at we take a land |
 | `save-library` | No spell or ability that takes cards from our library when fewer than ten would be left |
 | `skip-unbeatable` | A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else |
+| `attack-tax` | When attacking costs mana whoever we attack, such as with Windborn Muse, spells that do nothing for this combat wait until after it, as long as they would take the mana for the attack that Forge would make now. A player whom we can't pay to attack is passed over when there is someone else |
 
 `logs=yes` keeps the log of every game.
 
@@ -89,7 +90,7 @@ Off unless asked for with `styles=`: `all`, or some decks, such as `styles=cloud
 
 ## Deck behavior
 
-Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `cloud`, `dina`, `elementals`, `jace`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`. `nelly-upgraded` plays by the rules of `nelly-borca`, and `terra-upgraded` by those of `terra`.
+Off unless asked for with `decks-behavior=`: `all`, or some decks. So far: `black-panther`, `cloud`, `dina`, `elementals`, `jace`, `nelly-borca`, `ozai`, `sauron`, `sauron-dark-lord`, `terra`, `teval` and `thanos`. `nelly-upgraded` plays by the rules of `nelly-borca`, and `terra-upgraded` by those of `terra`.
 
 How a deck plays is written in numbered rules at the top of its class (`forge-ai/.../*Behavior.java`), and its tests (`*BehaviorTest`) go by those numbers. If it crashes Forge decides instead, and the report says how often that happened.
 
@@ -132,7 +133,8 @@ Hooks that ask our own behavior, and what the simulator needs.
 - Styles: `AiProfileUtil.addProfile` loads them, and the setting `TABLE_CAREFUL_ATTACKER` (`AiProps`, `PlayerControllerAi`) replaces Forge's guess from the average mana value.
 - `AiController`: the deck can say what to discard, which land to play, and whether to do something optional, and a card how many to discard when it may be any number.
 - `AiController`, `PlayerControllerAi`: a card can say which color it gets, and whether it picks odd or even. Forge took the most common color of the deck, also when we could already make it, and odd or even at random.
-- `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker, and choose which opponent is attacked first.
+- `AiAttackController`: the deck can send an attacker that Forge would keep as a blocker, choose which opponent is attacked first, and say where a creature that has to attack would rather not go.
+- `AiController`, `PlayerControllerAi`: card behavior can say which land to play, play a land that returns another land when we have no basic land, move equipment to another creature than Forge chose, and decline a trigger that is paid by drawing cards (Katara, Waterbending Master).
 - The AI gets 60 seconds per decision instead of 5 (set in `TableSetup`). At 5 it sometimes did nothing on a big board.
 - `AiController`: a card can say that it is a land to play after all spells, such as Rakdos Carnarium, and the table behavior which lands go first because they can't be played later.
 - `ComputerUtilCombat`, `AiAttackController`: Archfiend of Despair doubles what a player loses in a turn. Card behavior says so where Forge predicts what an attack costs or whether it knocks out.

@@ -360,8 +360,9 @@ final class TablePosition {
         return one.log();
     }
 
+    /** By the name of any side: King T'Challa may be in play as Black Panther. */
     private static Card commander(final Player p, final String name) {
-        return p.getCommanders().stream().filter(c -> c.getName().equals(name)).findFirst()
+        return p.getCommanders().stream().filter(c -> c.getName().equals(name) || c.getStates().stream().anyMatch(s -> c.getState(s).getName().equals(name))).findFirst()
                 .orElseThrow(() -> new IllegalStateException(p + " has no commander " + name));
     }
 

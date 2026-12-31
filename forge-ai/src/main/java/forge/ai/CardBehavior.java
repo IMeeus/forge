@@ -64,7 +64,7 @@ import forge.util.AITimeoutTracker;
  *     the opponents lose more than twice what we do. Living Death by its own rule.
  * Return of the Wildspeaker: draw from 4 power on, after combat, with at most four other cards in hand. +3/+3 when that knocks out a player who did not block.
  * Ashling, the Limitless: evoke for {4} before combat what costs 5 or more and does something when it enters: it does so
- *     twice, and the copy can attack.
+ *     twice, and the copy can attack. What costs {4} or less is cast instead: then we keep it.
  * Celes, Rune Knight: she draws one more than we discard, so discard what the deck wants in the graveyard, lands we no
  *     longer need and cards we can't cast soon.
  * Priest of Fell Rites: sacrifice him for a strong creature in our graveyard, if that leaves us 5 life. Unearth him only for
@@ -97,7 +97,8 @@ import forge.util.AITimeoutTracker;
  *     them are not ours.
  * The Rise of Sozin: it destroys all creatures at once, so as the table behavior board-wipes. The second chapter searches the
  *     opponent whose card Forge names.
- * Rakdos Carnarium: after combat and after all spells, and it returns a tapped land: it gives no mana this turn itself.
+ * Rakdos Carnarium and the other lands that return a land: with any other land in play, also when that is no basic. After combat and
+ *     after all spells, and it returns a tapped land: it gives no mana this turn itself.
  * Archfiend of Despair: what its controller's opponents lose in a turn counts double, in our attacks and in what we expect
  *     from theirs. With it we attack the player that this knocks out.
  * Electro, Assaulting Battery: when he leaves play we pay all we can.
@@ -191,6 +192,25 @@ import forge.util.AITimeoutTracker;
  * Dack Fayden, Helping Hand: not with one opponent left: his creature would attack us.
  * Jace's Machinations: at the end of the turn before ours: our Jaces then act in that turn and again in ours.
  * Ripples of Potential: in our own end step with at least two planeswalkers, which are then safe until our next turn.
+ *
+ * Agrus Kos, Spirit of Justice: exile the best suspected creature of an opponent. Without one, suspect the best that they have.
+ * Alexios, Deimos of Kosmos: he goes to the next player in the next upkeep, so equipment goes on someone else.
+ * Blackblade Reforged: not for {7} while a legendary creature of ours can carry it for {3}.
+ * Coral Sword: after blocks when we attack, on the best attacker that first strike saves, or else on one that is not blocked. Not before
+ *     combat, and not while Alexios is our only creature.
+ * Crackling Doom: when an opponent loses a creature that matters (as the table behavior save-removal), or is knocked out. It goes
+ *     before our creatures, so that nothing takes its three colors and their best blocker is gone.
+ * Demolition Field: before combat for a basic land with a color that no source of ours makes and a card in our hand needs.
+ *     Otherwise Forge decides.
+ * Fancy Footwork: after blocks, on our best creature that would otherwise die and that +2/+2 saves.
+ * Immortal Obligation: for the best strong creature that opponents have in a graveyard, unless something happens when it enters that
+ *     can hurt us: its owner aims that.
+ * Joshua, Phoenix's Dominant: discard as with Celes, at most two cards.
+ * Katara, Waterbending Master: without experience counters her attack only costs a card, so then we don't.
+ * Reliquary Tower: it is the land to play when we would otherwise have to discard this turn.
+ * Scavenger Grounds: when an opponent has two strong creatures in the graveyard, and we have six lands.
+ * Throne of the High City: after combat, with seven lands, a creature to defend the monarchy, and nothing in hand that this mana could cast.
+ * Vile Entomber: the best creature.
  */
 
 /** The rules above; off unless asked for. One object serves one player in one game. */
@@ -214,7 +234,19 @@ public final class CardBehavior {
     private static final int LIBRARY_TO_KEEP = 15;
     private static final String ANGER = "Anger";
     private static final String COIN = "Coin of Fate";
-    private static final String CARNARIUM = "Rakdos Carnarium";
+    private static final String ALEXIOS = "Alexios, Deimos of Kosmos";
+    private static final String KATARA = "Katara, Waterbending Master";
+    private static final String JOSHUA = "Joshua, Phoenix's Dominant";
+    private static final String DEMOLITION = "Demolition Field";
+    private static final int LANDS_FOR_THRONE = 7;
+    private static final int LEGENDARY_EQUIP = 3;
+    private static final String DOOM = "Crackling Doom";
+    private static final String CORAL_SWORD = "Coral Sword";
+    private static final int DOOM_DAMAGE = 2;
+    private static final int FOOTWORK_TOUGHNESS = 2;
+    /** What can hurt us when an opponent's creature enters. */
+    private static final Set<ApiType> HURTS = Set.of(ApiType.DealDamage, ApiType.DamageAll, ApiType.Destroy, ApiType.DestroyAll, ApiType.Sacrifice,
+            ApiType.SacrificeAll, ApiType.LoseLife, ApiType.GainControl, ApiType.ChangeZone, ApiType.Discard);
     private static final String ARCHFIEND = "Archfiend of Despair";
     private static final String KOH = "Koh, the Face Stealer";
     private static final String STAGE = "Light Up the Stage";
@@ -328,13 +360,51 @@ public final class CardBehavior {
     }
 
     /** For "discard any number of cards"; null: no opinion. */
-    static CardCollection discardAnyNumber(final Player ai, final CardCollection options, final SpellAbility sa) {
-        return guarded(ai, () -> sa.getHostCard().getName().equals("Celes, Rune Knight") ? discardToCeles(ai, options, sa) : null, null);
+    static CardCollection discardAnyNumber(final Player ai, final CardCollection options, final SpellAbility sa, final int max) {
+        return guarded(ai, () -> {
+            final String name = sa.getHostCard().getName();
+            if (!name.equals("Celes, Rune Knight") && !name.equals(JOSHUA)) {
+                return null;
+            }
+            final CardCollection wanted = discardToCeles(ai, options, sa);
+            return wanted.size() <= max ? wanted : new CardCollection(wanted.subList(0, max));
+        }, null);
+    }
+
+    /** Which land to play: what the deck wants, and then Reliquary Tower; null: no opinion. */
+    static Card land(final Player ai, final CardCollectionView options) {
+        final Card deck = DeckBehavior.ask(ai, d -> d.land(ai, options), null);
+        // the land itself leaves our hand
+        return deck != null ? deck : guarded(ai, () -> ai.isUnlimitedHandSize() || ai.getCardsIn(ZoneType.Hand).size() - 1 <= ai.getMaxHandSize() ? null
+                : options.stream().filter(c -> c.getName().equals("Reliquary Tower")).findFirst().orElse(null), null);
+    }
+
+    /** A land that returns a land to our hand: Forge wants a basic land in play for it, but any other land will do. */
+    static boolean canReturnLand(final Player ai, final Card land) {
+        return guarded(ai, () -> returnsLand(land) && ai.getLandsInPlay().anyMatch(l -> !l.equals(land)), false);
+    }
+
+    private static boolean returnsLand(final Card land) {
+        return land.isLand() && land.getSVar("NeedsToPlay").startsWith("Land.Basic") && land.getTriggers().stream().anyMatch(t -> t.ensureAbility() != null
+                && t.ensureAbility().getApi() == ApiType.ChangeZone && "Land.YouCtrl".equals(t.ensureAbility().getParam("ChangeType")));
+    }
+
+    /** After Forge has chosen who gets this equipment: false to leave it. Moves it from Alexios to a creature that stays. */
+    static boolean carrierStays(final Player ai, final SpellAbility sa) {
+        return guarded(ai, () -> {
+            final Card target = sa.getApi() == ApiType.Attach && sa.getHostCard().isEquipment() ? sa.getTargetCard() : null;
+            return target == null || !target.getName().equals(ALEXIOS) || DeckBehavior.playOn(sa, carrier(ai, sa)) == Advice.PLAY;
+        }, true);
+    }
+
+    private static Card carrier(final Player ai, final SpellAbility sa) {
+        final Card now = sa.getHostCard().getEquipping();
+        return DeckBehavior.hardestHitter(CardLists.filter(ai.getCreaturesInPlay(), c -> !c.getName().equals(ALEXIOS) && !c.equals(now) && sa.canTarget(c)));
     }
 
     /** Whether to play this land only when there is no spell left to cast; before combat it then waits for the second main phase. */
     static boolean comesAfterSpells(final Player ai, final Card land) {
-        return guarded(ai, () -> land.getName().equals(CARNARIUM), false);
+        return guarded(ai, () -> returnsLand(land), false);
     }
 
     /** Which opponent to attack first; null: no opinion. */
@@ -382,6 +452,11 @@ public final class CardBehavior {
         return guarded(ai, () -> isGoodForFree(ai, c), true);
     }
 
+    /** What goes before our other spells. */
+    static boolean comesFirst(final Player ai, final SpellAbility sa) {
+        return sa.isSpell() && guarded(ai, () -> sa.getHostCard().getName().equals(DOOM) && judgeCard(ai, sa) == Advice.PLAY, false);
+    }
+
     /** What only gets the mana that nothing else has a use for. */
     static boolean comesLast(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
@@ -399,9 +474,14 @@ public final class CardBehavior {
         if (!sa.isSpell()) {
             return sa.isActivatedAbility() && !sa.isManaAbility() ? judgeAbility(ai, sa) : Advice.NONE;
         }
-        if (sa.isEvoke() && !sa.getPayCosts().hasSpecificCostType(CostExile.class) && sa.getHostCard().getCMC() >= WORTH_EVOKING
-                && arrives(sa.getHostCard()) && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
-            return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.HOLD;
+        if (sa.isEvoke() && !sa.getPayCosts().hasSpecificCostType(CostExile.class)
+                && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
+            if (DeckBehavior.cost(sa) >= sa.getHostCard().getCMC()) {
+                return Advice.HOLD;
+            }
+            if (sa.getHostCard().getCMC() >= WORTH_EVOKING && arrives(sa.getHostCard())) {
+                return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.HOLD;
+            }
         }
         if (sa.getHostCard().isInZone(ZoneType.Graveyard) && sa.getHostCard().isCreature() && hasChainer(ai)) {
             return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
@@ -421,6 +501,10 @@ public final class CardBehavior {
         case "Dack Fayden, Helping Hand" -> ai.getOpponents().size() < 2 ? Advice.HOLD : Advice.NONE;
         case "Jace's Machinations" -> isEndBeforeOurs(ai) ? Advice.PLAY : Advice.HOLD;
         case "Ripples of Potential" -> PlaneswalkerCards.judgeRipples(ai);
+        case CORAL_SWORD -> judgeCoralSword(ai);
+        case DOOM -> DeckBehavior.isOwnMain(ai) && ai.getOpponents().stream().anyMatch(o -> doomHurts(ai, o)) ? Advice.PLAY : Advice.HOLD;
+        case "Fancy Footwork" -> judgeFootwork(ai, sa);
+        case "Immortal Obligation" -> DeckBehavior.isOwnMain(ai) ? DeckBehavior.playOn(sa, best(graveyards(ai), c -> sa.canTarget(c) && !hurtsWhenItEnters(c))) : Advice.HOLD;
         case "Arcane Denial" -> judgeDenial(ai, sa);
         case "Everflowing Chalice" -> judgeChalice(ai);
         case DECREE -> DeckBehavior.isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? Advice.PLAY : Advice.HOLD;
@@ -483,6 +567,71 @@ public final class CardBehavior {
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    private static Advice judgeCoralSword(final Player ai) {
+        if (!ai.getCreaturesInPlay().isEmpty() && ai.getCreaturesInPlay().allMatch(c -> c.getName().equals(ALEXIOS))) {
+            return Advice.HOLD;
+        }
+        final PhaseHandler ph = ai.getGame().getPhaseHandler();
+        if (!ph.isPlayerTurn(ai) || ph.getPhase().isAfter(PhaseType.COMBAT_DECLARE_BLOCKERS)) {
+            return Advice.NONE;
+        }
+        return swordBearer(ai) != null ? Advice.PLAY : Advice.HOLD;
+    }
+
+    /** After blocks; null when nobody of ours attacks with a use for the sword. */
+    private static Card swordBearer(final Player ai) {
+        final Combat combat = ai.getGame().getCombat();
+        if (combat == null || !ai.getGame().getPhaseHandler().is(PhaseType.COMBAT_DECLARE_BLOCKERS, ai)) {
+            return null;
+        }
+        final List<Card> able = CardLists.filter(combat.getAttackers(), c -> c.getController().equals(ai) && !c.getName().equals(ALEXIOS));
+        final List<Card> saved = CardLists.filter(able, c -> combat.isBlocked(c) && ComputerUtilCombat.attackerWouldBeDestroyed(ai, c, combat)
+                && combat.getBlockers(c).stream().allMatch(b -> !b.hasFirstStrike() && !b.hasDoubleStrike())
+                && combat.getBlockers(c).stream().mapToInt(Card::getLethalDamage).sum() <= c.getNetCombatDamage() + 1);
+        return DeckBehavior.hardestHitter(saved.isEmpty() ? CardLists.filter(able, c -> !combat.isBlocked(c)) : saved);
+    }
+
+    /** Each opponent sacrifices a creature with the greatest power; between equals they keep the best one. */
+    private static boolean doomHurts(final Player ai, final Player opponent) {
+        final int most = opponent.getCreaturesInPlay().stream().mapToInt(Card::getNetPower).max().orElse(0);
+        final Card lost = opponent.getCreaturesInPlay().stream().filter(c -> c.getNetPower() == most).min(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature)
+                .thenComparingInt(Card::getId)).orElse(null);
+        return lost != null && TableSpellBehavior.matters(ai, lost) || opponent.canLoseLife() && !opponent.cantLoseForZeroOrLessLife() && opponent.getLife() <= DOOM_DAMAGE;
+    }
+
+    private static boolean hurtsWhenItEnters(final Card c) {
+        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone && "Battlefield".equals(t.getParam("Destination"))
+                && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self") && t.ensureAbility() != null && HURTS.contains(t.ensureAbility().getApi()));
+    }
+
+    /** A basic land in our library makes a color that a card in our hand asks for, that we have the mana for, and that nothing of ours makes. */
+    private static boolean lacksColor(final Player ai) {
+        final List<Card> basics = CardLists.filter(ai.getCardsIn(ZoneType.Library), Card::isBasicLand);
+        for (final byte color : MagicColor.WUBRG) {
+            final String letter = MagicColor.toShortString(color);
+            if (basics.stream().anyMatch(b -> makes(b, letter)) && !ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> c.getManaAbilities().stream().anyMatch(m -> m.canProduce(letter)))
+                    && ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && asksFor(c, color) > 0 && c.getCMC() <= manaSources(ai) + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Advice judgeDemolition(final Player ai, final SpellAbility sa) {
+        if (!isMain(ai, PhaseType.MAIN1) || !lacksColor(ai)) {
+            return Advice.NONE;
+        }
+        final Card target = ai.getOpponents().getCardsIn(ZoneType.Battlefield).stream().filter(sa::canTarget)
+                .max(Comparator.<Card>comparingInt(c -> ComputerUtil.evaluateBoardPosition(ai, c.getController())).thenComparingInt(c -> -c.getId())).orElse(null);
+        return target == null ? Advice.NONE : DeckBehavior.playOn(sa, target);
+    }
+
+    private static Advice judgeThrone(final Player ai) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return isMain(ai, PhaseType.MAIN2) && !ai.isMonarch() && ai.getLandsInPlay().size() >= LANDS_FOR_THRONE && !ai.getCreaturesInPlay().isEmpty()
+                && !ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && c.getCMC() <= mana) ? Advice.PLAY : Advice.HOLD;
     }
 
     private static Advice judgeDenial(final Player ai, final SpellAbility sa) {
@@ -793,6 +942,12 @@ public final class CardBehavior {
             }
             yield DeckBehavior.playOn(sa, ai.getLife() < LIFE_FOR_PRIEST ? null : best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget));
         }
+        case "Blackblade Reforged" -> sa.isEquip() && DeckBehavior.cost(sa) > LEGENDARY_EQUIP && ai.getCreaturesInPlay().anyMatch(c -> c.getType().isLegendary()
+                && !c.getName().equals(ALEXIOS) && sa.canTarget(c)) ? Advice.HOLD : Advice.NONE;
+        case DEMOLITION -> sa.getApi() == ApiType.Destroy ? judgeDemolition(ai, sa) : Advice.NONE;
+        case "Throne of the High City" -> judgeThrone(ai);
+        case "Scavenger Grounds" -> DeckBehavior.isOwnMain(ai) && ai.getLandsInPlay().size() >= ENOUGH_LANDS && ai.getOpponents().stream()
+                .anyMatch(o -> CardLists.count(o.getCardsIn(ZoneType.Graveyard), CardBehavior::isStrong) >= 2) ? Advice.PLAY : Advice.HOLD;
         case "Phoenix Down" -> judgePhoenixDown(ai, sa);
         case THANOS -> sa.isPowerUp() ? judgeThanos(ai, host) : Advice.NONE;
         case "Kang the Conqueror", "Nick Fury, Agent of S.H.I.E.L.D." -> !sa.isPowerUp() ? Advice.NONE : DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
@@ -947,6 +1102,17 @@ public final class CardBehavior {
         }
         return dying.stream().filter(c -> sa.canTarget(c) && ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE)
                 .max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature).thenComparingInt(c -> -c.getId())).orElse(null);
+    }
+
+    private static Advice judgeFootwork(final Player ai, final SpellAbility sa) {
+        final Combat combat = ai.getGame().getCombat();
+        final Card saved = ai.getGame().getStack().isEmpty() ? toSave(ai, sa) : null;
+        if (saved == null) {
+            return Advice.HOLD;
+        }
+        final List<Card> against = combat.isAttacking(saved) ? combat.getBlockers(saved) : combat.getAttackersBlockedBy(saved);
+        final int damage = against.stream().mapToInt(Card::getNetCombatDamage).sum();
+        return against.stream().noneMatch(c -> c.hasKeyword(Keyword.DEATHTOUCH)) && damage < saved.getLethalDamage() + FOOTWORK_TOUGHNESS ? DeckBehavior.playOn(sa, saved) : Advice.HOLD;
     }
 
     /** The damage of Spider-Man 2099. */
@@ -1217,6 +1383,23 @@ public final class CardBehavior {
 
     private static Advice aimCard(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
+        if (name.equals("Agrus Kos, Spirit of Justice") && sa.getApi() == ApiType.Branch) {
+            final List<Card> able = CardLists.filter(DeckBehavior.opposingCreatures(ai), sa::canTarget);
+            final List<Card> suspected = CardLists.filter(able, Card::isSuspected);
+            final Card target = (suspected.isEmpty() ? able : suspected).stream().max(Comparator.<Card>comparingInt(ComputerUtilCard::evaluateCreature)
+                    .thenComparingInt(c -> -c.getId())).orElse(null);
+            return target == null ? Advice.NONE : DeckBehavior.playOn(sa, target);
+        }
+        if (name.equals(KATARA) && sa.getApi() == ApiType.Discard) {
+            return ai.getCounters(CounterEnumType.EXPERIENCE) > 0 ? Advice.NONE : Advice.HOLD;
+        }
+        if (name.equals(CORAL_SWORD) && sa.getApi() == ApiType.Attach && swordBearer(ai) != null) {
+            return DeckBehavior.playOn(sa, swordBearer(ai));
+        }
+        if (sa.getApi() == ApiType.Attach && sa.getHostCard().isEquipment() && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals(ALEXIOS))) {
+            final Card carrier = carrier(ai, sa);
+            return carrier == null ? Advice.NONE : DeckBehavior.playOn(sa, carrier);
+        }
         if (name.equals("Foundation Breaker") && sa.getApi() == ApiType.Destroy) {
             return ai.getOpponents().getCardsIn(ZoneType.Battlefield).anyMatch(sa::canTarget) ? Advice.NONE : Advice.HOLD;
         }
@@ -1299,7 +1482,10 @@ public final class CardBehavior {
         if (sa.getApi() == ApiType.RemoveCounter && sa.getHostCard().getName().equals("Sensational Spider-Man")) {
             return options.stream().findFirst().orElse(null);
         }
-        if (sa.getApi() == ApiType.ChangeZone && sa.getHostCard().getName().equals(CARNARIUM)) {
+        if (sa.getApi() == ApiType.ChangeZone && sa.getHostCard().getName().equals("Vile Entomber")) {
+            return options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(Card::isCreature).max(BEST).orElse(null);
+        }
+        if (sa.getApi() == ApiType.ChangeZone && returnsLand(sa.getHostCard())) {
             return options.stream().filter(Card.class::isInstance).map(Card.class::cast).filter(c -> c.isTapped() && !c.equals(sa.getHostCard()))
                     .max(Comparator.<Card>comparingInt(c -> c.isBasicLand() ? 1 : 0).thenComparingInt(c -> -c.getId())).orElse(null);
         }

@@ -267,6 +267,18 @@ public class ElementalsBehaviorTest extends PodAITest {
     }
 
     @Test
+    public void rule6NotToWhatHasToBlock() {
+        creature("Shimmercreep", ai);
+        final Card walker = creature("Realmwalker", ai);
+        walker.addIntrinsicKeyword("Vigilance");
+        addCards("Hill Giant", 3, first).forEach(c -> c.setSickness(false)); // against Mass and these two
+        ai.setLife(3, null);
+        Assert.assertEquals(myriadGoesTo(), walker, "without Shimmercreep at home a giant kills us");
+        ai.setLife(20, null);
+        Assert.assertEquals(myriadGoesTo().getName(), "Shimmercreep");
+    }
+
+    @Test
     public void rule7ItAttacksWhenItSurvivesOrPaysOff() {
         final Card creep = creature("Shimmercreep", ai);
         final Card walker = creature("Realmwalker", ai);
@@ -345,9 +357,10 @@ public class ElementalsBehaviorTest extends PodAITest {
         while (ai.getCardsIn(ZoneType.Library).size() > 20) {
             ai.getZone(ZoneType.Library).remove(ai.getCardsIn(ZoneType.Library).get(0));
         }
-        Assert.assertEquals(behavior.judge(ai, spell("Kindred Summons")), Advice.HOLD);
+        Assert.assertEquals(behavior.judge(ai, spell("Kindred Summons")), Advice.PLAY, "nothing draws a card for each creature");
         Assert.assertEquals(behavior.judge(ai, spell("Distant Melody")), Advice.PLAY);
         final SpellAbility toPlay = creature("Risen Reef", ai).getTriggers().get(0).ensureAbility().getSubAbility();
+        Assert.assertEquals(behavior.judge(ai, spell("Kindred Summons")), Advice.HOLD, "Risen Reef does");
         Assert.assertNull(behavior.confirm(ai, toPlay));
         creature("Omnath, Locus of Rage", ai);
         Assert.assertEquals(behavior.confirm(ai, toPlay), Boolean.FALSE);

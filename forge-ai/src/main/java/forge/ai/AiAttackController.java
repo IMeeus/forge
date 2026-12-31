@@ -68,6 +68,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 
 /**
@@ -106,7 +107,8 @@ public class AiAttackController {
     public AiAttackController(final Player ai, boolean nextTurn) {
         this.ai = ai;
         final Player wanted = nextTurn ? null : CardBehavior.defender(ai);
-        defendingOpponent = TableAttackBehavior.beatable(ai, wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true));
+        final Player beatable = TableAttackBehavior.beatable(ai, wanted != null ? wanted : choosePreferredDefenderPlayer(ai, true));
+        defendingOpponent = nextTurn ? beatable : TableAttackBehavior.affordable(ai, beatable);
         myList = ai.getCreaturesInPlay();
         this.nextTurn = nextTurn;
         refreshCombatants(defendingOpponent);
@@ -1522,8 +1524,14 @@ public class AiAttackController {
                             // check defenders in order of maximum requirements
                             List<Pair<GameEntity, Integer>> reqs = combat.getAttackConstraints().getRequirements().get(attacker).getSortedRequirements();
                             final GameEntity def = finalDefender;
+                            // where the deck would rather not attack comes last
+                            final Set<GameEntity> refused = reqs.stream().map(Pair::getKey).filter(d -> Boolean.FALSE.equals(
+                                    DeckBehavior.ask(ai, behavior -> behavior.attacks(ai, attacker, d, combat), null))).collect(Collectors.toSet());
                             reqs.sort((r1, r2) -> {
                                 if (r1.getValue() == r2.getValue()) {
+                                    if (refused.contains(r1.getKey()) != refused.contains(r2.getKey())) {
+                                        return refused.contains(r1.getKey()) ? 1 : -1;
+                                    }
                                     // try to attack the designated defender
                                     if (r1.getKey().equals(def) && !r2.getKey().equals(def)) {
                                         return -1;

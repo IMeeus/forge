@@ -71,6 +71,8 @@ import forge.game.zone.ZoneType;
  * 13. Rogue's Passage: keep it for the finish, when one opponent is left or our strongest creature kills with it.
  * 14. Other creatures attack only when they are not needed as blockers. This is Forge's careful way of attacking,
  *     from the "politics" style.
+ * 15. Ghostly Prison, Windborn Muse and Rite of the Raging Storm make attacking us unattractive: before combat, after Nelly and
+ *     the goad effects, and before everything else.
  */
 
 /** Nelly Borca, Impulsive Accuser. The numbers are those of the rules above. */
@@ -84,6 +86,7 @@ final class NellyBehavior extends DeckBehavior {
     private static final Set<String> TRICKS = Set.of("Deflecting Palm", "Comeuppance", "Take the Bait", "Selfless Squire",
             "Gideon's Sacrifice");
     private static final Set<String> LIKES_DAMAGE = Set.of("Brash Taunter", "Boros Reckoner");
+    private static final Set<String> KEEPS_THEM_AWAY = Set.of("Ghostly Prison", "Windborn Muse", "Rite of the Raging Storm");
     private static final int MANA_TO_HOLD_TRICKS = 6;
 
     @Override
@@ -92,6 +95,9 @@ final class NellyBehavior extends DeckBehavior {
         final boolean oneLeft = ai.getOpponents().size() < 2;
         if (sa.isSpell() && name.equals(NELLY)) { // rule 2
             return isOwnMain(ai) ? Advice.PLAY : Advice.NONE;
+        }
+        if (sa.isSpell() && KEEPS_THEM_AWAY.contains(name)) { // rule 15
+            return isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
         }
         if (sa.isSpell() && TRICKS.contains(name)) {
             return judgeTrick(ai, sa, name, oneLeft);
@@ -138,9 +144,9 @@ final class NellyBehavior extends DeckBehavior {
     protected int priority(final Player ai, final SpellAbility sa) {
         final String name = sa.getHostCard().getName();
         if (sa.isSpell() && name.equals(NELLY)) {
-            return 2;
+            return 3;
         }
-        return isGoadEffect(name) && ai.getOpponents().size() > 1 ? 1 : 0;
+        return isGoadEffect(name) && ai.getOpponents().size() > 1 ? 2 : sa.isSpell() && KEEPS_THEM_AWAY.contains(name) ? 1 : 0;
     }
 
     private static boolean isGoadEffect(final String name) {

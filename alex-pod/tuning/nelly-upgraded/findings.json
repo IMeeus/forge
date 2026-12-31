@@ -47,7 +47,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -73,7 +73,9 @@
           "turn": 41,
           "seed": 5008
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Agrus Kos: exile the best suspected creature of an opponent, else suspect the best one"
     },
     {
       "id": "r1-2",
@@ -94,7 +96,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table rule board-wipes also counts wipes that exile or that do something else first, and judges them itself"
     },
     {
       "id": "r1-3",
@@ -114,7 +118,7 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -128,7 +132,9 @@
           "turn": 12,
           "seed": 5009
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 15: Ghostly Prison, Windborn Muse and Rite of the Raging Storm right after Nelly and the goad effects"
     },
     {
       "id": "r1-4",
@@ -148,7 +154,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Throne of the High City: after combat, seven lands, a creature, nothing else to cast"
     },
     {
       "id": "r1-5",
@@ -168,7 +176,7 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -176,7 +184,9 @@
           "turn": 17,
           "seed": 5010
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Immortal Obligation: only a strong creature whose arrival can not hurt us"
     },
     {
       "id": "r1-6",
@@ -196,7 +206,9 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Reliquary Tower: it is the land to play when we would otherwise discard"
     },
     {
       "id": "r1-7",
@@ -216,7 +228,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Scavenger Grounds: against two strong creatures in one graveyard, with six lands"
     },
     {
       "id": "r1-8",

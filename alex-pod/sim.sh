@@ -3,10 +3,10 @@
 #   sim.sh run name=X pool=precons|custom [games=60] [minutes=N] [decks=a,b,c,d] [seed=1] [workers=4] [game-seconds=900]
 #              pool: a file in pools/; decks= plays only some decks of it
 #              [with=ozai]  only games with this deck in them
-#              [table=none|all|mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first,find-lands,save-library,skip-unbeatable]
+#              [table=none|all|mulligan,safe-knockouts,commander-safety,board-wipes,save-removal,mana-rocks,keep-defence,own-upkeep,expiring-first,find-lands,save-library,skip-unbeatable,attack-tax]
 #              [cards=none|all]  (card behavior)
 #              [styles=none|all|cloud,sauron:midrange]  (styles/decks.txt has each deck's own style)
-#              [decks-behavior=none|all|cloud,dina,elementals,jace,nelly-borca,ozai,sauron,sauron-dark-lord,terra,teval,thanos]  (the rules are at the top of each class)
+#              [decks-behavior=none|all|black-panther,cloud,dina,elementals,jace,nelly-borca,ozai,sauron,sauron-dark-lord,terra,teval,thanos]  (the rules are at the top of each class)
 #              [logs=yes]  keep the full log of every game
 #              [positions=yes]  save the start of every turn, to play it again with "turn"
 #   sim.sh report name=X

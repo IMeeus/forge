@@ -46,7 +46,13 @@ public record TableBehavior(Set<Rule> on) {
         /** No spell or ability that takes cards from our library when fewer than ten would be left. */
         SAVE_LIBRARY,
         /** A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else. */
-        SKIP_UNBEATABLE;
+        SKIP_UNBEATABLE,
+        /**
+         * When attacking costs mana, whoever we attack, spells that do nothing for this combat wait until after it as long as they would take
+         * the mana that the attack of Forge's choice costs. A player whom no creature of ours can pay to attack is passed over when there
+         * is someone else.
+         */
+        ATTACK_TAX;
 
         @Override
         public String toString() {

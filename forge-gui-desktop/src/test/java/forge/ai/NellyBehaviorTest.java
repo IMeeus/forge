@@ -233,4 +233,18 @@ public class NellyBehaviorTest extends PodAITest {
         Assert.assertEquals(DeckBehavior.ask(ai, p -> { throw new IllegalStateException("test"); }, "Forge"), "Forge");
         Assert.assertEquals(behavior.getFailures(), 1);
     }
+
+    @Test
+    public void rule15ProtectionRightAfterNellyAndGoad() {
+        table();
+        addCards("Plains", 8, ai);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        for (final String name : List.of("Ghostly Prison", "Windborn Muse", "Rite of the Raging Storm")) {
+            final SpellAbility sa = spell(name);
+            Assert.assertEquals(behavior.judge(ai, sa), DeckBehavior.Advice.PLAY, name);
+            Assert.assertTrue(behavior.priority(ai, sa) > behavior.priority(ai, spell("Sun Titan")), name);
+            Assert.assertTrue(behavior.priority(ai, sa) < behavior.priority(ai, spell("Shiny Impetus")), name);
+            Assert.assertTrue(((PlayerControllerAi) ai.getController()).getAi().canPlaySa(sa) == AiPlayDecision.WillPlay, name);
+        }
+    }
 }

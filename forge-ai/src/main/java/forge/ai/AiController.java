@@ -581,7 +581,7 @@ public class AiController {
                 }
             }
             return c.getAllPossibleAbilities(player, true).stream().anyMatch(
-                    la -> la.isLandAbility() && saSideEffects(c, la).willingToPlay()
+                    la -> la.isLandAbility() && (saSideEffects(c, la).willingToPlay() || CardBehavior.canReturnLand(player, c))
             );
         });
         return landList;
@@ -642,7 +642,7 @@ public class AiController {
         }
 
         final CardCollection options = landList;
-        final Card wanted = DeckBehavior.ask(player, behavior -> behavior.land(player, options), null);
+        final Card wanted = CardBehavior.land(player, options);
         if (wanted != null) {
             return wanted;
         }
@@ -1196,8 +1196,12 @@ public class AiController {
         if (TableSpellBehavior.waitsForMain(player, sa)) {
             return AiPlayDecision.AnotherTime;
         }
-        if (TableSpellBehavior.emptiesLibrary(player, sa)) {
+        if (TableSpellBehavior.emptiesLibrary(player, sa) || TableSpellBehavior.takesAttackMana(player, sa)) {
             return AiPlayDecision.AnotherTime;
+        }
+        final Boolean wipe = sa.isSpell() ? TableSpellBehavior.judgeWipe(player, sa) : null;
+        if (wipe != null) {
+            return wipe ? AiPlayDecision.WillPlay : AiPlayDecision.AnotherTime;
         }
         if (TableSpellBehavior.isManaRockNow(player, sa) || TableSpellBehavior.findsLandsNow(player, sa)) {
             return AiPlayDecision.WillPlay;
@@ -1254,7 +1258,7 @@ public class AiController {
                 // the one reason the rollouts must not argue with (see isLegalDiscovery): the player casts the spell again
                 return apiDecision.decision() == AiPlayDecision.WouldBeRecast ? AiPlayDecision.WouldBeRecast : AiPlayDecision.CantPlayAi;
             }
-            if (!TableSpellBehavior.removalIsWorthIt(player, sa)) {
+            if (!TableSpellBehavior.removalIsWorthIt(player, sa) || !CardBehavior.carrierStays(player, sa)) {
                 return AiPlayDecision.AnotherTime;
             }
             if (sa.isActivatedAbility() && !sa.isSpell() && !sa.isManaAbility() && sa.costHasManaX() && sa.getApi() != ApiType.RollPlanarDice) {
@@ -1432,8 +1436,8 @@ public class AiController {
     }
 
     public CardCollection getCardsToDiscard(final int min, final int max, final CardCollection validCards, final SpellAbility sa) {
-        if (min < 1 && sa != null && sa.hasParam("AnyNumber")) {
-            final CardCollection any = CardBehavior.discardAnyNumber(player, validCards, sa);
+        if (min < 1 && sa != null && (sa.hasParam("AnyNumber") || sa.hasParam("Optional"))) {
+            final CardCollection any = CardBehavior.discardAnyNumber(player, validCards, sa, max);
             if (any != null) {
                 return any;
             }

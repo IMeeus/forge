@@ -141,6 +141,7 @@ public class TerraBehaviorTest extends PodAITest {
         held("Palace Jailer");
         held("Night's Whisper");
         free("Gogo, Mysterious Mime");
+        free("Coral Sword");
         free("Summon: Esper Valigarmanda"); // haste
         addCard("Mountain", ai);
         addCardToZone("Anger", ai, ZoneType.Graveyard);
@@ -159,6 +160,9 @@ public class TerraBehaviorTest extends PodAITest {
         Assert.assertEquals(behavior.aimTrigger(ai, pay), DeckBehavior.Advice.HOLD, "nothing to return");
         addCardToZone("Runeclaw Bear", ai, ZoneType.Graveyard);
         Assert.assertEquals(behavior.aimTrigger(ai, pay), DeckBehavior.Advice.NONE);
+        addCardToZone("Cyan, Vengeful Samurai", ai, ZoneType.Hand);
+        addCardToZone("Runeclaw Bear", ai, ZoneType.Graveyard);
+        Assert.assertEquals(behavior.aimTrigger(ai, pay), DeckBehavior.Advice.NONE, "Cyan costs five of the seven");
         addCardToZone("Angel of the Ruins", ai, ZoneType.Hand);
         Assert.assertEquals(behavior.aimTrigger(ai, pay), DeckBehavior.Advice.HOLD);
     }
@@ -218,6 +222,37 @@ public class TerraBehaviorTest extends PodAITest {
         creature("Craw Wurm", first);
         creature("Craw Wurm", second);
         Assert.assertEquals(behavior.aimTrigger(ai, clone), DeckBehavior.Advice.HOLD);
+    }
+
+    @Test
+    public void rule6ACopyHasNoCounters() {
+        table(4);
+        final Card gogo = creature("Gogo, Mysterious Mime", ai);
+        final SpellAbility clone = gogo.getTriggers().get(0).ensureAbility();
+        clone.setActivatingPlayer(ai);
+        game.getAction().exile(terra, null, null);
+        final Card giant = creature("Hill Giant", ai); // 3/3
+        giant.addCounterInternal(forge.game.card.CounterEnumType.P1P1, 10, ai, false, null, null);
+        creature("Serra Angel", first); // 4/4
+        creature("Serra Angel", second);
+        Assert.assertEquals(behavior.aimTrigger(ai, clone), DeckBehavior.Advice.HOLD, "a 3/3 dies");
+        gogo.addCounterInternal(forge.game.card.CounterEnumType.P1P1, 2, ai, false, null, null);
+        Assert.assertEquals(behavior.aimTrigger(ai, clone), DeckBehavior.Advice.PLAY, "its own counters stay");
+    }
+
+    @Test
+    public void rule6GogoAttacksWhereItSurvives() {
+        table(4);
+        final Card gogo = creature("Gogo, Mysterious Mime", ai);
+        creature("Serra Angel", first);
+        Assert.assertNull(behavior.attacks(ai, gogo, first, new Combat(ai)), "only as a copy");
+        final SpellAbility clone = gogo.getTriggers().get(0).ensureAbility();
+        clone.setActivatingPlayer(ai);
+        clone.getTargets().add(terra);
+        forge.game.ability.AbilityUtils.resolve(clone);
+        Assert.assertTrue(gogo.isCloned());
+        Assert.assertEquals(behavior.attacks(ai, gogo, first, new Combat(ai)), Boolean.FALSE);
+        Assert.assertNull(behavior.attacks(ai, gogo, second, new Combat(ai)));
     }
 
     @Test

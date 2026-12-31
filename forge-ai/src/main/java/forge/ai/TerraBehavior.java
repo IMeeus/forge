@@ -3,6 +3,7 @@ package forge.ai;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import forge.game.GameEntity;
 import forge.game.ability.ApiType;
@@ -10,6 +11,7 @@ import forge.game.card.Card;
 import forge.game.card.CardCollectionView;
 import forge.game.card.CardLists;
 import forge.game.card.CardUtil;
+import forge.game.card.CounterEnumType;
 import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.keyword.Keyword;
@@ -41,17 +43,18 @@ import forge.game.zone.ZoneType;
  * attacking a player and is not blocked.
  *
  * 2. As long as she connects, spells that do nothing for this combat wait until after it: she mills two cards first. Not
- *    waiting: lands, mana rocks, removal, creatures with haste, Swiftfoot Boots, Key to the City, Gogo, Umaro, Flayer of the
- *    Hatebound and Celes. Those leave {2} for her, unless they cost more than twice the mana value of the best creature she
+ *    waiting: lands, mana rocks, removal, creatures with haste, Swiftfoot Boots, Coral Sword, Key to the City, Gogo, Umaro, Flayer of
+ *    the Hatebound and Celes. Those leave {2} for her, unless they cost more than twice the mana value of the best creature she
  *    can return. Without one yet, removal and mana rocks may use everything, and for the rest we count on one of mana value
  *    2. A mana rock counts as giving back one mana.
  * 3. Pay {2} only when there is something to return, and not when we would rather cast a permanent that costs more than
- *    twice as much with that mana.
+ *    twice as much with that mana. What counts is what it costs us now: Cyan gets cheaper with creatures in our graveyard.
  * 4. Key to the City goes on Terra, when there is something worth discarding (rule 8). Rogue's Passage goes on her only when
  *    she can't connect without it. Without her attacking, they are for a creature with 5 or more power.
  * 5. Swiftfoot Boots go on Terra. A creature with 5 or more power that was cast this turn borrows them before combat, and
  *    she gets them back afterwards.
- * 6. Gogo copies the best creature with which both survive their attack, because both have to attack. Terra only when she
+ * 6. Gogo copies the best creature with which both survive their attack, because both have to attack. A copy has no counters or
+ *    equipment of the original, only the size printed on it. Gogo attacks a player where it survives. Terra only when she
  *    connects as well; Gogo as Terra doesn't fly. Without such a creature Gogo stays Gogo.
  *
  * ATTACKING
@@ -85,8 +88,9 @@ final class TerraBehavior extends DeckBehavior {
     private static final String GOGO = "Gogo, Mysterious Mime";
     private static final String KEY = "Key to the City";
     private static final String BOOTS = "Swiftfoot Boots";
-    private static final Set<String> HELPS_COMBAT = Set.of(BOOTS, KEY, GOGO, "Umaro, Raging Yeti", "Flayer of the Hatebound", "Celes, Rune Knight");
+    private static final Set<String> HELPS_COMBAT = Set.of(BOOTS, KEY, GOGO, "Coral Sword", "Umaro, Raging Yeti", "Flayer of the Hatebound", "Celes, Rune Knight");
     private static final Set<String> REANIMATION = Set.of("Reanimate", "Stitch Together", "Priest of Fell Rites", "Rejoin the Fight");
+    private static final int BLOCKERS_TO_EXPECT = 3;
     private static final int TRIGGER_COST = 2;
     private static final int MOST_POWER = 3;
     private static final int BIG_POWER = 5;
@@ -293,6 +297,10 @@ final class TerraBehavior extends DeckBehavior {
     /** Rule 11. */
     @Override
     protected Boolean attacks(final Player ai, final Card attacker, final GameEntity defender, final Combat combat) {
+        if (defender instanceof Player player && attacker.getController().equals(ai) && attacker.getName().equals(GOGO) && attacker.isCloned()) { // rule 6
+            return !gogoSurvives(attacker, attacker, player) && ai.getOpponents().stream().anyMatch(o -> !o.equals(player) && CombatUtil.canAttack(attacker, o)
+                    && gogoSurvives(attacker, attacker, o)) ? Boolean.FALSE : null;
+        }
         if (!(defender instanceof Player player) || !attacker.getController().equals(ai) || !attacker.getName().equals(TERRA)
                 || !TableAttackBehavior.blockersAgainst(attacker, player).isEmpty()) {
             return null;
@@ -315,13 +323,23 @@ final class TerraBehavior extends DeckBehavior {
     /** Rule 3. */
     private static boolean ratherCasts(final Player ai, final Card best) {
         final int mana = manaThisTurn(ai);
-        return ai.getCardsIn(ZoneType.Hand).anyMatch(c -> !c.isLand() && c.isPermanent() && c.getCMC() > 2 * best.getCMC()
-                && c.getCMC() <= mana && c.getCMC() > mana - TRIGGER_COST);
+        return ai.getCardsIn(ZoneType.Hand).stream().filter(c -> !c.isLand() && c.isPermanent()).mapToInt(c -> costNow(ai, c))
+                .anyMatch(cost -> cost > 2 * best.getCMC() && cost <= mana && cost > mana - TRIGGER_COST);
+    }
+
+    private static int costNow(final Player ai, final Card c) {
+        final SpellAbility sa = c.getFirstSpellAbility();
+        if (sa == null) {
+            return c.getCMC();
+        }
+        sa.setActivatingPlayer(ai);
+        return ComputerUtilMana.calculateManaCost(sa.getPayCosts(), sa, ai, true, 0, false).getConvertedManaCost();
     }
 
     /** Rule 6. */
     private static Advice aimGogo(final Player ai, final SpellAbility sa) {
         return playOn(sa, CardUtil.getValidCardsToTarget(sa).stream().filter(c -> c.isCreature() && isSafeToCopy(ai, c))
+                .filter(c -> ai.getOpponents().stream().anyMatch(o -> gogoSurvives(sa.getHostCard(), c, o)))
                 .max(Comparator.<Card>comparingInt(c -> c.getName().equals(TERRA) ? Integer.MAX_VALUE : ComputerUtilCard.evaluateCreature(c))
                         .thenComparingInt(c -> -c.getId())).orElse(null));
     }
@@ -332,6 +350,15 @@ final class TerraBehavior extends DeckBehavior {
         }
         final boolean bothSurvive = ai.getOpponents().stream().anyMatch(o -> TableAttackBehavior.survives(ai, c, groundBlockers(c, o)));
         return bothSurvive && (!c.getName().equals(TERRA) || ai.getOpponents().stream().anyMatch(o -> !canBlockFlyer(o)));
+    }
+
+    /** As a copy of this card, however this player blocks. */
+    private static boolean gogoSurvives(final Card gogo, final Card original, final Player defender) {
+        final List<Card> blockers = groundBlockers(original, defender);
+        final int toughness = original.getCurrentState().getBaseToughness() + gogo.getCounters(CounterEnumType.P1P1);
+        final List<Integer> damage = blockers.stream().map(Card::getNetCombatDamage).sorted(Comparator.reverseOrder()).limit(BLOCKERS_TO_EXPECT).collect(Collectors.toList());
+        return original.hasKeyword(Keyword.INDESTRUCTIBLE) || blockers.stream().noneMatch(b -> b.hasKeyword(Keyword.DEATHTOUCH))
+                && damage.stream().mapToInt(Integer::intValue).sum() < toughness;
     }
 
     /** Who could block Gogo as a copy of this. */

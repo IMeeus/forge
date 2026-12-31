@@ -47,7 +47,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: Coral Sword waits while Alexios is our only creature, and equipment goes on someone else"
     },
     {
       "id": "r1-2",
@@ -67,7 +69,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: a land that returns a land is played with any other land in play"
     },
     {
       "id": "r1-3",
@@ -87,7 +91,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Crackling Doom: for a creature that matters or a knockout, before our creatures"
     },
     {
       "id": "r1-4",
@@ -107,7 +113,7 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -121,7 +127,9 @@
           "turn": 31,
           "seed": 5002
         }
-      ]
+      ],
+      "reproduced": "no",
+      "fix": "Card behavior for Vile Entomber: the best creature"
     },
     {
       "id": "r1-5",
@@ -141,7 +149,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 3 counts what a card costs now: Cyan was cheaper than its mana value"
     },
     {
       "id": "r1-6",
@@ -161,7 +171,7 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -175,7 +185,9 @@
           "turn": 41,
           "seed": 5004
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 6: Gogo must survive with the printed size, and attacks a player where it does"
     },
     {
       "id": "r1-7",
@@ -195,7 +207,7 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -215,7 +227,9 @@
           "turn": 37,
           "seed": 5002
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Joshua: discards like Celes, at most two"
     },
     {
       "id": "r1-8",
@@ -235,7 +249,9 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "New table rule attack-tax: what does nothing for combat waits when attacking costs mana"
     },
     {
       "id": "r1-9",
@@ -255,7 +271,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Demolition Field: fetches the basic land of a color we lack"
     },
     {
       "id": "r1-10",
@@ -276,7 +294,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -296,7 +314,9 @@
           "turn": 19,
           "seed": 5005
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Solved by the rule for lands that return a land: Carnarium can be played now"
     },
     {
       "id": "r1-11",
@@ -316,7 +336,7 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-1231",
@@ -324,7 +344,9 @@
           "turn": 13,
           "seed": 5004
         }
-      ]
+      ],
+      "reproduced": "no",
+      "fix": "Rule 2: Coral Sword no longer waits until after damage"
     },
     {
       "id": "r1-12",
@@ -344,7 +366,8 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "fix": "No mistake: with nine other cards in the graveyard The Warring Triad was a creature"
     }
   ]
 }
