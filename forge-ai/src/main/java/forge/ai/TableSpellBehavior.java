@@ -297,8 +297,8 @@ public final class TableSpellBehavior {
     }
 
     /**
-     * The rule tapped-lands: the land that enters tapped and makes the colors that we lack most, when nothing we could cast now waits for
-     * the mana of an untapped one; null when there is no such land, or an untapped one makes better colors.
+     * The rule tapped-lands: the land that enters tapped and makes the colors that we lack most, when nothing we could cast or activate now
+     * may want the mana of an untapped one; null when there is no such land, or an untapped one makes better colors.
      */
     static Card tappedLand(final Player ai, final CardCollectionView lands, final Predicate<Card> entersTapped) {
         if (!TableBehavior.has(ai, TableBehavior.Rule.TAPPED_LANDS) || lands.size() < 2) {
@@ -312,7 +312,14 @@ public final class TableSpellBehavior {
             return null;
         }
         final int mana = ComputerUtilMana.getAvailableManaEstimate(ai) + 1;
-        return ai.getCardsIn(List.of(ZoneType.Hand, ZoneType.Command)).anyMatch(c -> isWaitingForLand(ai, c, mana, untapped)) ? null : tapped;
+        return ai.getCardsIn(List.of(ZoneType.Hand, ZoneType.Command)).anyMatch(c -> isWaitingForLand(ai, c, mana, untapped))
+                || ai.getCardsIn(ZoneType.Battlefield).anyMatch(c -> usesMana(ai, c, mana)) ? null : tapped;
+    }
+
+    /** It has an ability that we may want to spend this much mana on. */
+    private static boolean usesMana(final Player ai, final Card c, final int mana) {
+        return c.getSpellAbilities().stream().anyMatch(a -> a.isActivatedAbility() && !a.isManaAbility() && !a.isEquip() && DeckBehavior.cost(a) > 0
+                && !(a.getPayCosts().hasTapCost() && c.isTapped()) && DeckBehavior.cost(a) + (a.getPayCosts().hasTapCost() && !c.getManaAbilities().isEmpty() ? 1 : 0) <= mana);
     }
 
     /** With one of these lands we can cast this, and without them we can't. */

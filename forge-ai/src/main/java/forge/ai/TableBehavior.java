@@ -58,7 +58,7 @@ public record TableBehavior(Set<Rule> on) {
         ATTACK_TAX,
         /** Our commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone. */
         AIRBENT_COMMANDER,
-        /** When no land would let us cast anything more this turn, play one that enters tapped, if it makes the colors we lack at least as well. */
+        /** When no land would let us cast anything more this turn, and nothing in play has an ability to spend its mana on, play one that enters tapped, if it makes the colors we lack at least as well. */
         TAPPED_LANDS;
 
         @Override

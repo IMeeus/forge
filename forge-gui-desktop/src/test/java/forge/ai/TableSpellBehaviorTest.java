@@ -634,6 +634,9 @@ public class TableSpellBehaviorTest extends PodAITest {
         addCardToZone("Nightmare", ai, ZoneType.Hand);
         addCardToZone("Phantom Warrior", ai, ZoneType.Hand); // {1}{U}{U}
         Assert.assertEquals(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), bivouac, "no blue mana from a Forest");
+        final Card shade = addCard("Frozen Shade", ai); // {B}: +1/+1
+        Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), "it can use the mana");
+        game.getAction().exile(shade, null, null);
         addCardToZone("Centaur Courser", ai, ZoneType.Hand);
         Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), "the third mana casts it");
         rules("mulligan");

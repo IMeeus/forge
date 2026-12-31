@@ -75,7 +75,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `skip-unbeatable` | A player who can't lose the game, such as with Darksteel Angel, is only attacked when there is nobody else |
 | `attack-tax` | When attacking costs mana whoever we attack, such as with Windborn Muse, spells that do nothing for this combat wait until after it, as long as they would take the mana for the attack that Forge would make now. A player whom we can't pay to attack is passed over when there is someone else |
 | `airbent-commander` | A commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone |
-| `tapped-lands` | When no land would let us cast anything more this turn, play one that enters tapped, if it makes the colors we lack at least as well as the others |
+| `tapped-lands` | When no land would let us cast anything more this turn, and nothing we have in play has an ability to spend its mana on, play one that enters tapped, if it makes the colors we lack at least as well as the others |
 
 `logs=yes` keeps the log of every game.
 
