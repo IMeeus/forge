@@ -47,6 +47,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 3,
+      "run": "upgraded-r2",
+      "date": "2026-12-31",
+      "code": "2c8d1dfa78",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -318,6 +339,55 @@
           "turn": 26,
           "seed": 6010,
           "happened": "Nelly for 8, with Beyond the Quiet in hand, no other creature of ours and four of Black Panther. We were knocked out in his next turn."
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 0,
+          "turn": 36,
+          "seed": 7001,
+          "happened": "Nelly for 8 mana, with a full hand."
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 1,
+          "turn": 32,
+          "seed": 7002
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 1,
+          "turn": 35,
+          "seed": 7002
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 4,
+          "turn": 34,
+          "seed": 7005
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 5,
+          "turn": 29,
+          "seed": 7006
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 5,
+          "turn": 45,
+          "seed": 7006
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 6,
+          "turn": 39,
+          "seed": 7007
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 8,
+          "turn": 34,
+          "seed": 7009
         }
       ]
     },
@@ -527,6 +597,170 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Rule 11 no longer holds a wipe that is worth it, and auras that goad wait for such a wipe"
+    },
+    {
+      "id": "r3-1",
+      "run": "upgraded-r2",
+      "game": 0,
+      "turn": 28,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Prisoner's Dilemma was never cast, in three games, also with the mana for it: Forge has no idea what the card does.",
+      "better": "Cast it in our main phase when nothing better goes first: it deals 4 to 12 damage to every opponent. The flashback too.",
+      "seed": 7001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 5,
+          "turn": 40,
+          "seed": 7006
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 8,
+          "turn": 22,
+          "seed": 7009
+        }
+      ]
+    },
+    {
+      "id": "r3-2",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 41,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Mob Verdict was never cast, in three games, here with ten mana that nothing used.",
+      "better": "Cast it: the others vote for someone to take 2 damage per vote along with their creatures, or we draw.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 2,
+          "turn": 33,
+          "seed": 7003
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 6,
+          "turn": 30,
+          "seed": 7007
+        }
+      ]
+    },
+    {
+      "id": "r3-3",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 45,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Sevinne's Reclamation stayed in hand with eleven mana to spare and Agitator Ant and Mind Stone in the graveyard. In games 0, 1 and 9 it was held as well.",
+      "better": "Return the best permanent of mana value 3 or less when there is one worth it.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 0,
+          "turn": 36,
+          "seed": 7001
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 1,
+          "turn": 35,
+          "seed": 7002
+        }
+      ]
+    },
+    {
+      "id": "r3-4",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 45,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Vow of Lightning went on Siegfried, who had a vow counter of Promise of Loyalty and could not attack us anyway. Aurelia and General Leo could, and we were knocked out the next turn.",
+      "better": "Put a Vow only on a creature that can attack us.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-5",
+      "run": "upgraded-r2",
+      "game": 7,
+      "turn": 18,
+      "group": "debatable",
+      "topic": "goal",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "situation": "Turn 18 with three opponents. Nelly was in play, and Terra was the strongest creature of the others.",
+      "choice": "Spectacular Showdown for two mana on Terra (rule 1): she must attack someone else, and keeps double strike.",
+      "result": "She attacked someone else for a turn. Then her player had a commander with double strike for the rest of the game, and brought back two creatures with each attack.",
+      "options": [
+        {
+          "option": "Early, on the strongest creature (as now)",
+          "gains": "Two mana for a big attack on someone else, and Nelly draws a card from it.",
+          "risks": "The counter stays: from the next turn that creature can hit us twice as hard."
+        },
+        {
+          "option": "Keep it for the overload cost, for a creature that is goaded or tied down every turn anyway, or for a creature of ours when one opponent is left",
+          "gains": "Nobody gets double strike for free, and overloaded it makes all others fight at once.",
+          "risks": "It can stay in hand for a long time."
+        }
+      ],
+      "recommendation": "The second option: one forced attack is not worth a lasting double strike for an opponent.",
+      "seed": 7008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "waiting-for-alex",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 8,
+          "turn": 11,
+          "seed": 7009
+        }
+      ]
     }
   ]
 }

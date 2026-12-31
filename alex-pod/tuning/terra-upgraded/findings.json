@@ -47,6 +47,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 3,
+      "run": "upgraded-r2",
+      "date": "2026-12-31",
+      "code": "2c8d1dfa78",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -461,6 +482,62 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Rule 2: what Terra pays to attack is kept as well, and no other creature attacks with her {2}"
+    },
+    {
+      "id": "r3-1",
+      "run": "upgraded-r2",
+      "game": 2,
+      "turn": 24,
+      "group": "big",
+      "topic": "engine",
+      "cause": "rule-ignored",
+      "layer": "deck",
+      "happened": "Terra hit twice with Vile Entomber in the graveyard and six lands, and {2} was not paid: Celes was cast after combat instead. In turn 30 nothing was left after Aurelia.",
+      "better": "Pay {2}: a creature of four mana for two is better than anything we could cast.",
+      "seed": 7003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 2,
+          "turn": 30,
+          "seed": 7003
+        }
+      ]
+    },
+    {
+      "id": "r3-2",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 34,
+      "group": "small",
+      "topic": "graveyard",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "Reanimate stayed in hand for almost thirty turns. Kazuul, a 5/4, was in a graveyard, but the rule wants a stronger creature.",
+      "better": "For one mana a good creature is enough while we have the life for it.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 4,
+          "turn": 38,
+          "seed": 7005
+        }
+      ]
     }
   ]
 }

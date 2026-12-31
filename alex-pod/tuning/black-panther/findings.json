@@ -47,6 +47,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 3,
+      "run": "upgraded-r2",
+      "date": "2026-12-31",
+      "code": "2c8d1dfa78",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -102,6 +123,31 @@
           "game": 5,
           "turn": 29,
           "seed": 6006
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 4,
+          "turn": 27,
+          "seed": 7005,
+          "happened": "T'Challa for all seven mana."
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 1,
+          "turn": 23,
+          "seed": 7002
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 3,
+          "turn": 17,
+          "seed": 7004
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 5,
+          "turn": 28,
+          "seed": 7006
         }
       ]
     },
@@ -616,6 +662,88 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Card behavior for Water Whip: only creatures of the opponents"
+    },
+    {
+      "id": "r3-1",
+      "run": "upgraded-r2",
+      "game": 1,
+      "turn": 27,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "At 11 life and with seven lands, Martial Coup for five would have destroyed seven opposing creatures. T'Challa turned into Black Panther instead, we discarded Martial Coup and were knocked out in turn 30.",
+      "better": "A wipe that is worth it goes before the change into Black Panther.",
+      "seed": 7002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-2",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 38,
+      "group": "big",
+      "topic": "blocking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "At 28 life we took 26 damage of Siegfried and 5 of The Warring Triad, and were knocked out. Aang, a 4/4 flyer, could have blocked the Triad, which leaves us alive.",
+      "better": "Block what can be blocked when that keeps us alive.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-3",
+      "run": "upgraded-r2",
+      "game": 7,
+      "turn": 21,
+      "group": "debatable",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "situation": "We had six mana, King T'Challa in play and thirteen cards in hand. The board was otherwise empty.",
+      "choice": "All mana went to turning T'Challa into Black Panther (rule 2). The cards in hand waited.",
+      "result": "He hit for six and drew two cards, and at the end of the turn we discarded down to seven.",
+      "options": [
+        {
+          "option": "The change always goes first (as now)",
+          "gains": "Black Panther hits twice, draws cards and takes no damage, a turn earlier.",
+          "risks": "The board stays empty, and with a full hand the cards he draws are discarded."
+        },
+        {
+          "option": "With more than seven cards in hand and no other creature, cast creatures or equipment first, and change a turn later",
+          "gains": "The cards are used, he gets help and equipment, and we have blockers.",
+          "risks": "The King can be hurt for one more turn, and hits once instead of twice."
+        }
+      ],
+      "recommendation": "The second option: the mana does the same work a turn later, while the discarded cards are gone.",
+      "seed": 7008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "waiting-for-alex",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 3,
+          "turn": 25,
+          "seed": 7004
+        }
+      ]
     }
   ]
 }

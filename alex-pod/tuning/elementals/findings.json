@@ -47,6 +47,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 3,
+      "run": "upgraded-r2",
+      "date": "2026-12-31",
+      "code": "2c8d1dfa78",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -357,6 +378,168 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Card behavior for Fury: its damage never goes to Brash Taunter or Boros Reckoner of an opponent"
+    },
+    {
+      "id": "r3-1",
+      "run": "upgraded-r2",
+      "game": 0,
+      "turn": 27,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Distant Melody stayed in hand all game with six to ten Elementals in play: rule 10 puts it after all other spells, and those took the mana every turn. The same in games 6 and 7, with eight Elementals.",
+      "better": "With five Elementals or more it draws more than any other card does: cast it first in the second main phase.",
+      "seed": 7001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 6,
+          "turn": 46,
+          "seed": 7007
+        },
+        {
+          "run": "upgraded-r2",
+          "game": 7,
+          "turn": 41,
+          "seed": 7008
+        }
+      ]
+    },
+    {
+      "id": "r3-2",
+      "run": "upgraded-r2",
+      "game": 6,
+      "turn": 43,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Kindred Summons stayed in hand with eleven to fourteen mana and many Elementals, and was discarded in game 7. Rule 10 puts it after all other spells.",
+      "better": "With four Elementals or more it goes before other spells in the second main phase.",
+      "seed": 7007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r2",
+          "game": 6,
+          "turn": 46,
+          "seed": 7007
+        }
+      ]
+    },
+    {
+      "id": "r3-3",
+      "run": "upgraded-r2",
+      "game": 6,
+      "turn": 43,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "Impulsivity cast Promise of Loyalty from a graveyard for free, and it sacrificed twelve creatures of our own.",
+      "better": "A wipe for free only when the opponents lose more, also one that lets each player keep a creature.",
+      "seed": 7007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-4",
+      "run": "upgraded-r2",
+      "game": 4,
+      "turn": 25,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "rule-ignored",
+      "layer": "table",
+      "happened": "Shatter the Sky stayed in hand at 20 life, with two creatures of ours, one of which had a shield counter, against eight of the others. We were knocked out three turns later.",
+      "better": "Cast the wipe: it takes eight creatures of the opponents for a token of ours.",
+      "seed": 7005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-5",
+      "run": "upgraded-r2",
+      "game": 7,
+      "turn": 39,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "With Ashling it evoked Omnath, Locus of Rage for {4}, with the mana to cast him for seven. The land was played before him as well.",
+      "better": "Cast Omnath when there is mana for it: he stays, and brings a 5/5 with every land.",
+      "seed": 7008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-6",
+      "run": "upgraded-r2",
+      "game": 2,
+      "turn": 33,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Used Jubilation's encore for all nine mana, though the token could not attack past Windborn Muse without more mana and nothing else of ours could attack. Avenger of Zendikar stayed in hand.",
+      "better": "Encore only when the tokens can attack, with the mana for that.",
+      "seed": 7003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r3-7",
+      "run": "upgraded-r2",
+      "game": 8,
+      "turn": 21,
+      "group": "big",
+      "topic": "mana",
+      "cause": "forge-bug",
+      "layer": "forge",
+      "happened": "Forge tried to pay generic mana with Jegantha, whose mana can't do that: Return of the Wildspeaker, Belonging and Vernal Sovereign all went back to hand, and the whole second main phase was lost.",
+      "better": "Count Jegantha's mana only for colored mana, and cast Belonging or Vernal Sovereign with what is left.",
+      "seed": 7009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
     }
   ]
 }
