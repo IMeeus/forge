@@ -26,6 +26,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 2,
+      "run": "upgraded-r1",
+      "date": "2026-12-31",
+      "code": "3c61b041ce",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -368,6 +389,60 @@
       ],
       "status": "not-fixed",
       "fix": "No mistake: with nine other cards in the graveyard The Warring Triad was a creature"
+    },
+    {
+      "id": "r2-1",
+      "run": "upgraded-r1",
+      "game": 2,
+      "turn": 18,
+      "group": "big",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Terra was not cast until turn 30, though our lands could make her colors from turn 18 on: that takes a land that turns one mana into two, and the AI pays for those only one at a time.",
+      "better": "Terra comes first: pay for her with the lands that filter mana.",
+      "seed": 6003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 22,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 26,
+          "seed": 6003
+        }
+      ]
+    },
+    {
+      "id": "r2-2",
+      "run": "upgraded-r1",
+      "game": 8,
+      "turn": 23,
+      "group": "big",
+      "topic": "engine",
+      "cause": "rule-ignored",
+      "layer": "deck",
+      "happened": "Used Myriad Landscape before combat, and paid the last two mana to attack past Ghostly Prison. When Terra hit there was no {2} left to bring back Venat.",
+      "better": "Rule 3: the {2} for Terra goes before Myriad Landscape, which can wait until after combat.",
+      "seed": 6009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
     }
   ]
 }

@@ -26,6 +26,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 2,
+      "run": "upgraded-r1",
+      "date": "2026-12-31",
+      "code": "3c61b041ce",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -61,7 +82,28 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "waiting-for-alex"
+      "status": "waiting-for-alex",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 4,
+          "turn": 20,
+          "seed": 6005,
+          "happened": "T'Challa for all eight mana."
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 5,
+          "turn": 25,
+          "seed": 6006
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 5,
+          "turn": 29,
+          "seed": 6006
+        }
+      ]
     },
     {
       "id": "r1-2",
@@ -280,6 +322,282 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Card behavior for Fancy Footwork: after blocks, on a creature that it saves"
+    },
+    {
+      "id": "r2-1",
+      "run": "upgraded-r1",
+      "game": 2,
+      "turn": 11,
+      "group": "big",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "King T'Challa could be cast and was not, in the whole game: Ty Lee, The Unagi, Martyr's Bond, Bender's Waterskin and others went first every turn.",
+      "better": "T'Challa goes before other creatures and spells, as long as he costs no more than what we can pay in his normal form.",
+      "seed": 6003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 1,
+          "turn": 12,
+          "seed": 6002
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 1,
+          "turn": 16,
+          "seed": 6002
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 15,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 19,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 23,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 27,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 3,
+          "turn": 14,
+          "seed": 6004
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 3,
+          "turn": 18,
+          "seed": 6004
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 7,
+          "turn": 15,
+          "seed": 6008
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 8,
+          "turn": 9,
+          "seed": 6009
+        }
+      ]
+    },
+    {
+      "id": "r2-2",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 28,
+      "group": "big",
+      "topic": "protection",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Flawless Maneuver saved a Kor token in combat. In the next turn Blasphemous Act killed Appa, Katara and Kabira Evangel.",
+      "better": "Keep it for a board wipe, or for combat when it saves something that matters.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-3",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 36,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "The Kor token of Captain's Claws, which enters attacking, went at the Elementals with 51 life. Terra had 1 life and one creature, which blocked Black Panther: the token would have knocked her out.",
+      "better": "A token that enters attacking goes at a player it can knock out, otherwise at the player that the others attack.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-4",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 39,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "At 8 life it attacked the Elementals, at 49, with every creature. Nelly's deck, at 12 life, was left with a free attack at us.",
+      "better": "Low on life, attack with everything only when that knocks a player out who could kill us.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-5",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 54,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "The Elementals had 7 life and one blocker, and Black Panther stayed home: rule 3 keeps him there when we could die. With Rogue's Passage and 14 mana he would have knocked them out.",
+      "better": "Rule 3: an attack that knocks a player out counts more, and Rogue's Passage goes on him before other spells when that does it.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-6",
+      "run": "upgraded-r1",
+      "game": 4,
+      "turn": 28,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Discarded Shadowspear at the end of the turn, with Black Panther in play. In other games Blackblade Reforged, Biorganic Carapace and Swiftfoot Boots.",
+      "better": "Equipment is the last thing to discard, after extra lands, mana rocks and expensive spells.",
+      "seed": 6005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 23,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 7,
+          "turn": 37,
+          "seed": 6008
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 8,
+          "turn": 13,
+          "seed": 6009
+        }
+      ]
+    },
+    {
+      "id": "r2-7",
+      "run": "upgraded-r1",
+      "game": 5,
+      "turn": 13,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Bribery took The Warring Triad from Terra's library. It is no creature with fewer than eight other cards in our graveyard.",
+      "better": "Take a creature that does something for us: The Warring Triad only with eight other cards in our graveyard.",
+      "seed": 6006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 0,
+          "turn": 23,
+          "seed": 6001
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 7,
+          "turn": 40,
+          "seed": 6008
+        }
+      ]
+    },
+    {
+      "id": "r2-8",
+      "run": "upgraded-r1",
+      "game": 5,
+      "turn": 21,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Cast Avatar's Wrath with only Terra as a creature on the other side. She came back for {2}.",
+      "better": "Wait until the opponents lose more: it only sends creatures away for a turn.",
+      "seed": 6006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-9",
+      "run": "upgraded-r1",
+      "game": 7,
+      "turn": 34,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Water Whip returned our own Black Panther to our hand, with only one opponent's creature to choose more.",
+      "better": "Only creatures of the opponents.",
+      "seed": 6008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
     }
   ]
 }

@@ -26,6 +26,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 2,
+      "run": "upgraded-r1",
+      "date": "2026-12-31",
+      "code": "3c61b041ce",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -264,7 +285,232 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "waiting-for-alex"
+      "status": "waiting-for-alex",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 1,
+          "turn": 30,
+          "seed": 6002,
+          "happened": "Nelly for 10 mana."
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 33,
+          "seed": 6003
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 4,
+          "turn": 25,
+          "seed": 6005
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 8,
+          "turn": 38,
+          "seed": 6009
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 9,
+          "turn": 26,
+          "seed": 6010,
+          "happened": "Nelly for 8, with Beyond the Quiet in hand, no other creature of ours and four of Black Panther. We were knocked out in his next turn."
+        }
+      ]
+    },
+    {
+      "id": "r2-1",
+      "run": "upgraded-r1",
+      "game": 0,
+      "turn": 31,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Cast Promise of Loyalty and sacrificed its own Windborn Muse, Bastion Protector and J. Jonah Jameson. The Elementals were at 6 life with one creature that could block, and Nelly takes one blocker out: attacking with Nelly, the Muse and the Protector (7 power) would have knocked them out.",
+      "better": "When the creatures we have can knock a player out this turn, attack first and wipe afterwards.",
+      "seed": 6001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-2",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 38,
+      "group": "small",
+      "topic": "goal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Put Redemption Arc on a creature of Terra, who was at 1 life and was knocked out the same turn.",
+      "better": "Not on a creature of a player we knock out this turn.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-3",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 44,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Cast Taunt from the Rampart while no opponent had a creature.",
+      "better": "Keep it until the opponents have creatures: to make them attack each other, or to get past their blockers.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-4",
+      "run": "upgraded-r1",
+      "game": 2,
+      "turn": 29,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Cast Rite of the Raging Storm and Whispersilk Cloak, but had no mana left to equip. Black Panther was at 1 life; with the Cloak on Fiendish Duo, which nobody can block then, he would have been out. In turn 32 the same against the Elementals at 11 life.",
+      "better": "When a creature that can not be blocked knocks a player out, cast the Cloak and equip it before anything else.",
+      "seed": 6003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 2,
+          "turn": 32,
+          "seed": 6003
+        }
+      ]
+    },
+    {
+      "id": "r2-5",
+      "run": "upgraded-r1",
+      "game": 3,
+      "turn": 36,
+      "group": "big",
+      "topic": "protection",
+      "cause": "rule-ignored",
+      "layer": "deck",
+      "happened": "Black Panther knocked us out with 13 damage while we had Comeuppance and Take the Bait in hand and six mana open. The mana went to Needle Spires, which became a creature to block. In game 8 Castle Ardenvale made a Human with it, and two turns later we were out with Comeuppance in hand.",
+      "better": "Rule 8: a trick that prevents the damage is used when the attack would kill us, and nothing else takes its mana.",
+      "seed": 6004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 8,
+          "turn": 37,
+          "seed": 6009
+        }
+      ]
+    },
+    {
+      "id": "r2-6",
+      "run": "upgraded-r1",
+      "game": 4,
+      "turn": 35,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "Nelly attacked Terra with two untapped blockers, suspected one of them, and died to the other, Celes 5/5. Black Panther and the Elementals had fewer blockers.",
+      "better": "Rule 6: Nelly attacks only a player who has no second blocker that can kill her.",
+      "seed": 6005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-7",
+      "run": "upgraded-r1",
+      "game": 6,
+      "turn": 17,
+      "group": "big",
+      "topic": "commander",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Nelly was exiled with airbend, so she could be cast for {2} from exile. The AI moved her to the command zone, where she cost 6, and never cast her again in the game, with four lands.",
+      "better": "A commander that is exiled with airbend stays in exile, where it costs {2}.",
+      "seed": 6007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 4,
+          "turn": 24,
+          "seed": 6005
+        },
+        {
+          "run": "upgraded-r1",
+          "game": 9,
+          "turn": 25,
+          "seed": 6010
+        }
+      ]
+    },
+    {
+      "id": "r2-8",
+      "run": "upgraded-r1",
+      "game": 9,
+      "turn": 21,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Put Martial Impetus on Horde of Notions and then killed it with its own Blasphemous Act in the same turn.",
+      "better": "When a wipe follows this turn, auras for creatures wait until after it.",
+      "shared": "casts-creatures-before-its-own-wipe",
+      "seed": 6010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
     }
   ]
 }

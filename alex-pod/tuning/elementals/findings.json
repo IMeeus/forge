@@ -26,6 +26,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 2,
+      "run": "upgraded-r1",
+      "date": "2026-12-31",
+      "code": "3c61b041ce",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -158,6 +179,170 @@
       ],
       "status": "not-fixed",
       "fix": "Cream of the Crop does too little for the AI to be worth building"
+    },
+    {
+      "id": "r2-1",
+      "run": "upgraded-r1",
+      "game": 0,
+      "turn": 27,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Hoofprints of the Stag had eight counters and was never used, though there was mana.",
+      "better": "Make the 4/4 flyer in our own turn as soon as there are four counters and spare mana.",
+      "seed": 6001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 0,
+          "turn": 30,
+          "seed": 6001
+        }
+      ]
+    },
+    {
+      "id": "r2-2",
+      "run": "upgraded-r1",
+      "game": 1,
+      "turn": 25,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Incandescent Soulstoke stayed in hand from turn 25 to the end of the game, turn 57.",
+      "better": "A creature that makes all Elementals larger is cast when there is mana.",
+      "seed": 6002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-3",
+      "run": "upgraded-r1",
+      "game": 4,
+      "turn": 30,
+      "group": "big",
+      "topic": "engine",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "With Ashling it evoked Muldrotha for {4}, with the six mana to cast her. She does nothing when she enters or leaves, so all we got was one attack.",
+      "better": "Evoke only creatures that do something when they enter or die.",
+      "seed": 6005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-4",
+      "run": "upgraded-r1",
+      "game": 5,
+      "turn": 31,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Seventeen Plants of 3/4 stayed home while Terra, at 23 life, had no untapped creature. In turn 35 five Plants attacked Black Panther, and Terra kept 7 life.",
+      "better": "When the creatures that can attack knock a player out and we survive the next turn, attack with as many as that takes.",
+      "seed": 6006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 5,
+          "turn": 35,
+          "seed": 6006
+        }
+      ]
+    },
+    {
+      "id": "r2-5",
+      "run": "upgraded-r1",
+      "game": 5,
+      "turn": 38,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "At 4 life it cast Shatter the Sky and destroyed about 45 creatures of its own. One Lightning Rager then knocked it out.",
+      "better": "A wipe that leaves us without the blockers that keep us alive is no rescue.",
+      "seed": 6006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r2-6",
+      "run": "upgraded-r1",
+      "game": 6,
+      "turn": 18,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Played Forest and Plains in turns 14 and 18 while Frontier Bivouac and Thriving Moor were in hand. It had no source of blue or black, and could not cast Muldrotha until turn 26.",
+      "better": "When we can not use all mana this turn, play the land that enters tapped and has the colors we lack.",
+      "seed": 6007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r1",
+          "game": 6,
+          "turn": 14,
+          "seed": 6007
+        }
+      ]
+    },
+    {
+      "id": "r2-7",
+      "run": "upgraded-r1",
+      "game": 7,
+      "turn": 29,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Two copies of Fury each dealt 4 damage to Brash Taunter, which is indestructible and deals the same damage to a player. We went from 20 to 6 life in one combat.",
+      "better": "No damage to a creature that deals it back at us, such as Brash Taunter or Boros Reckoner.",
+      "seed": 6008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
     }
   ]
 }
