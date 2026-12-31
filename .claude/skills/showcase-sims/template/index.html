@@ -135,20 +135,36 @@ footer p{max-width:95ch}
 .dhero img{width:100%;height:100%;max-height:560px;object-fit:cover;object-position:50% 22%}
 .dhero>div{padding:clamp(24px,4vw,56px);align-self:center;display:grid;gap:18px}.dhero h1{color:var(--a)}
 .dhero .pips{max-width:220px}
-.plan{font-size:20px;line-height:1.6}.plan p+p{margin-top:1em}
-.plays{list-style:none;margin:0;padding:0;display:grid;gap:44px}
-.plays li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;align-items:start}
-.plays button.pic{all:unset;cursor:pointer}.plays button.pic:focus-visible{outline:3px solid var(--a)}.plays img{width:200px;border-radius:10px}
-.plays h3{font-size:30px;margin-bottom:10px}.plays p+p{margin-top:10px}
-.kind+.kind{margin-top:64px;padding-top:44px;border-top:1px solid var(--line)}.kind>h3{font-size:32px;color:var(--a);margin-bottom:6px}.kind>p{margin-bottom:28px}
+.lines{max-width:none;margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 56px}.lines h3{color:var(--a);margin-bottom:6px}
+.keys{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px 28px}.keys li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:start}.keys img{width:104px;border-radius:6px}.keys h3{font-size:21px;margin-bottom:4px}
+button.pic{all:unset;cursor:pointer}button.pic:focus-visible{outline:3px solid var(--a)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin:0 0 40px}.stats div{display:flex;flex-direction:column}.stats dt{order:2;color:var(--soft);font-size:16px;line-height:1.3}.stats dd{margin:0 0 6px;font:700 44px/1 Grenze,serif;color:var(--a)}
+.now{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.now li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 28px;padding:20px 0;border-bottom:1px solid var(--line)}.now h3{margin-bottom:6px}
+.sign{display:flex;gap:10px;align-items:center;align-self:start;font-weight:700;padding-top:2px}.sign svg{flex:none}.works{color:#9fd36a}.sometimes{color:#f0c04a}.not{color:#ff9478}
+.fold{border-top:1px solid var(--line)}.fold:last-of-type{border-bottom:1px solid var(--line)}
+.fold>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:18px;align-items:center;min-height:62px;padding:12px 0}.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);justify-self:center;margin-top:-5px}.fold[open]>summary::after{transform:rotate(225deg);margin-top:5px}
+.fold>summary b{font:600 25px/1.1 Grenze,serif}.fold>summary:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.wrong{display:grid;grid-template-columns:140px minmax(0,1fr);gap:26px;padding:4px 0 30px}.wrong img{width:140px;border-radius:8px}.wrong p+p{margin-top:10px}
+.ask{padding:8px 0 44px;display:grid;gap:34px}.told{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}.ask h4{font:600 23px/1.1 Grenze,serif;color:var(--a);margin:0 0 6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.opts article{background:var(--panel);border-radius:8px;padding:20px 22px 22px;display:grid;gap:12px;align-content:start}.opts h5{margin:0;font:600 20px/1.1 Grenze,serif;color:var(--soft)}.opts article>p{font-size:19px;line-height:1.4}
+.pm{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.pm b{font-size:21px;line-height:1.2}
+.idea{border:1px solid var(--line);border-radius:8px;padding:0 22px}.idea summary{cursor:pointer;font-weight:700;padding:14px 0;color:var(--a);font-size:19px}.idea p{padding-bottom:18px;font-size:19px}
+.table{display:grid;gap:22px}.side{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:start}.side+.side{border-top:1px solid var(--line);padding-top:22px}
+.pw{display:flex;gap:12px;align-items:center}.pw img{width:48px;height:48px;border-radius:50%;object-fit:cover;outline:2px solid var(--a)}.pw b{display:block;font:700 28px/1 Grenze,serif;color:var(--a);white-space:nowrap}
+.side p{color:var(--soft);font-size:16px;margin-bottom:8px}.side .row+p{margin-top:16px}.row{display:flex;flex-wrap:wrap;gap:10px}
+.cd,.tk{position:relative;width:70px;height:98px;border-radius:5px;flex:none}.cd{all:unset;position:relative;width:70px;height:98px;flex:none;cursor:pointer}.cd img{width:100%;height:100%;border-radius:5px;object-fit:cover}.mine .cd,.mine .tk{width:92px;height:128px}
+.cd:focus-visible{outline:3px solid var(--a)}.cd.x img,.tk.x{opacity:.55}.tk{background:#43372f;padding:8px 6px;font-size:14px;line-height:1.2;overflow-wrap:anywhere}.tk:has(s){padding-top:24px}
+.cd u,.tk u,.cd s,.tk s{position:absolute;border-radius:5px;color:#15110f;font:700 16px/1.1 "Alegreya Sans",sans-serif;text-decoration:none;padding:3px 6px;text-align:center}.cd u,.tk u{right:-5px;bottom:-5px;min-width:26px;background:var(--ink)}.cd s,.tk s{left:-5px;top:-5px;background:var(--a)}
+@media(max-width:900px){.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
 .five a{position:absolute;inset:0}.five a:focus-visible{outline-offset:-3px}.five .go{margin-top:10px;color:var(--a);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.five figure:has(a){height:190px}}
 .five img{transition:transform .3s}.five figure:has(a):hover img{transform:scale(1.04)}
-.plays .where{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px}.where a,.dgames a{color:var(--a);font-weight:700}.where a{padding:10px 0}
+.where{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:4px}.where a,.dgames a{color:var(--a);font-weight:700}.where a{padding:10px 0}
 .dgames{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .dgames li{position:relative;display:grid;grid-template-columns:90px 60px minmax(0,1fr) auto;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
 .dgames a::after{content:"";position:absolute;inset:0}.dgames .pos{font:600 24px/1 Grenze,serif}
-@media(max-width:760px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero img{height:300px}.plays li{grid-template-columns:104px minmax(0,1fr);gap:16px}.plays img{width:104px}.plays h3{font-size:25px}
+@media(max-width:760px){.dhero{grid-template-columns:minmax(0,1fr)}.dhero img{height:300px}.lines,.told,.side{grid-template-columns:minmax(0,1fr)}.side{gap:12px}.now li{grid-template-columns:minmax(0,1fr)}.mine .cd,.mine .tk{width:70px;height:98px}.wrong{grid-template-columns:92px minmax(0,1fr);gap:16px}.wrong img{width:92px}.fold>summary b{font-size:22px}.fold>summary{gap:12px}
 .dgames li{grid-template-columns:auto auto minmax(0,1fr);gap:4px 14px}.dgames .what{grid-column:1/-1}.dgames .soft{text-align:right}}
 </style>
 </head>
@@ -158,6 +174,7 @@ footer p{max-width:95ch}
 <img id="pop" alt="" hidden>
 <div id="tip" hidden></div>
 <script src="games.js"></script>
+<script src="boards.js"></script>
 <script src="showcase.js"></script>
 <script src="artists.js"></script>
 <script src="stories.js"></script>
@@ -180,6 +197,8 @@ for(const k of order){decks[k].won=all.filter(g=>g.winner===k).length;decks[k].p
 const word=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||n;
 
 const nm=k=>decks[k].short||decks[k].name;
+// where a link goes: "12" is game 12, "12:31" its last moment up to turn 31
+const to=w=>{const[g,t]=w.split(':');return 'game-'+g+(t?'-'+Math.max(1,STORIES[g].s.filter(m=>m.t<=t).length):'')};
 const pips=d=>'<span class="pips" aria-hidden="true">'+(d.played>12?'<i class="w" style="max-width:none;flex:'+d.won+'"></i><i style="max-width:none;flex:'+(d.played-d.won)+'"></i>':Array.from({length:d.played},(_,i)=>'<i class="'+(i<d.won?'w':'')+'"></i>').join(''))+'</span>';
 
 const front=()=>`
@@ -189,7 +208,7 @@ const front=()=>`
 <div class="wrap"><p class="note">${txt(SHOW.note)}</p></div>
 <section class="wrap"><h2>The ${word(order.length)} decks in short</h2><div class="short">${order.map(k=>`<article data-deck="${k}"><h3>${decks[k].name}</h3><p><b>Plan:</b> ${txt(decks[k].plan)}</p><p><b>How it went:</b> ${txt(decks[k].went)}</p>${DECKS[k]?`<p><a class="more" href="#deck-${k}">How ${nm(k)} plays →</a></p>`:''}</article>`).join('')}</div></section>
 <section class="wrap"><h2>${SHOW.momentsTitle}</h2>
-${SHOW.moments.map((m,i)=>`${i===1?'<div class="trio">':''}<article${i?'':' class="big"'} data-deck="${m.p}"><img src="${art(m.c)}" alt="${m.c}"><div><span class="num">${m.num}</span><h3>${txt(m.h)}</h3><p>${txt(m.x)}</p>${m.w?`<p><a class="more" href="#game-${m.w}">See game ${m.w.split('-')[0]} →</a></p>`:''}</div></article>`).join('\n')}
+${SHOW.moments.map((m,i)=>`${i===1?'<div class="trio">':''}<article${i?'':' class="big"'} data-deck="${m.p}"><img src="${art(m.c)}" alt="${m.c}"><div><span class="num">${m.num}</span><h3>${txt(m.h)}</h3><p>${txt(m.x)}</p>${m.w?`<p><a class="more" href="#${to(m.w)}">See game ${m.w.split(':')[0]} →</a></p>`:''}</div></article>`).join('\n')}
 </div></section>
 <section class="wrap" id="games"><h2>${ids.length<all.length?ids.length+' of the '+all.length:'All '+all.length} games</h2><p class="hint">${ids.length<all.length?'Each of these games':'Every game'} has its own page, with the key moments and everyone’s life from start to finish.</p><ol class="cards">${Object.entries(games).map(([i,[s,w,r,,t]])=>`<li data-deck="${w}"><div class="pic"><img src="${art(decks[w].card)}" alt=""><span>Game ${i}</span></div><div class="in"><h3>${nm(w)} wins</h3><p>${txt(t.replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g,'$1'))}</p><div class="foot"><span class="seats">${s.split(' ').map(k=>`<img class="${k===w?'w':''}" src="${art(decks[k].card)}" alt="${decks[k].name}" title="${decks[k].name}">`).join('')}</span><span class="soft">${r} rounds</span></div><a class="btn" href="#game-${i}">See how it went →</a></div></li>`).join('')}</ol></section>`;
 
@@ -207,26 +226,46 @@ const gamePage=i=>{const F=facts(i),{D,g,by,out,rank,round}=F,st=STORIES[i],prev
  const max=Math.max(...Object.values(D.spells));
  const life=(t,s)=>D.turns[t-1][2+D.seats.indexOf(s)];
  return nav+'<div class="wrap intro" style="padding-top:8px"><h1>Game '+i+': '+full(D.winner)+' wins</h1><p class="lead">'+txt(st.lead)+'</p></div>'
- +'<div class="four">'+rank.map((k,n)=>'<figure data-deck="'+k+'"><img src="'+art(decks[k].card)+'" alt="'+decks[k].card+'"><span class="rank" aria-label="Place '+(n+1)+'">'+(n+1)+'</span><div><b>'+full(k)+'</b>'+(n?'Out in round '+round(out[k])+', by '+(by[k]===k?'its own hand':full(by[k])):'Winner after '+g[2]+' rounds, with '+life(D.turns.length,k)+' life')+'</div></figure>').join('')+'</div>'
+ +'<div class="four">'+rank.map((k,n)=>'<figure data-deck="'+k+'"><img src="'+art(decks[k].card)+'" alt="'+decks[k].card+'"><span class="rank" aria-label="Place '+(n+1)+'">'+(n+1)+'</span><div><b>'+full(k)+'</b>'+(n?'Out in round '+round(out[k])+', by '+(by[k]===k?'its own doing':full(by[k])):'Winner after '+g[2]+' rounds, with '+life(D.turns.length,k)+' life')+'</div></figure>').join('')+'</div>'
  +(st.a?'<section class="wrap why"><h2>The game in short</h2><div>'+st.a.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></section>':'')
  +'<section class="alt"><div class="wrap"><h2>How it went</h2><p class="soft">Scroll through the story, and the life totals follow. Or pick a number to jump there.</p><div class="follow"><div class="board"><div class="rail"></div>'
  +'<div class="strips">'+rank.map(k=>'<div class="strip" data-deck="'+k+'"><div class="who"><img src="'+art(decks[k].card)+'" alt=""><div><span>'+full(k)+'</span><b data-life="'+k+'">40</b></div></div><svg data-k="'+k+'" role="img" aria-label="Life of '+full(k)+' during the game"></svg></div>').join('')
- +'</div><div class="key"><span><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="none" stroke="#f4ece2" stroke-width="2"/></svg>commander cast</span><span><svg width="16" height="16"><path d="M3 3L13 13M13 3L3 13" stroke="#f4ece2" stroke-width="2.5"/></svg>knocked out</span><span>−8 since last moment</span></div></div>'
+ +'</div><div class="key"><span><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="none" stroke="#f4ece2" stroke-width="2"/></svg>commander cast</span><span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#f4ece2"/></svg>commander gone</span><span><svg width="16" height="16"><path d="M3 3L13 13M13 3L3 13" stroke="#f4ece2" stroke-width="2.5"/></svg>knocked out</span><span>−8 since last moment</span></div></div>'
  +'<ol class="story">'+st.s.map((e,n)=>'<li data-deck="'+(e.p||D.turns[e.t-1][0])+'"><button class="pic" data-card="'+slug(e.c)+'" aria-label="Show card: '+e.c+'"><img src="cards/'+slug(e.c)+'.jpg" alt="'+e.c+'"></button><div><span class="rd"><i>'+(n+1)+'</i>Round '+round(e.t)+'</span><h3>'+txt(e.h)+'</h3><p>'+txt(e.x)+'</p></div></li>').join('')+'</ol></div></div></section>'
  +'<section class="wrap"><h2>In numbers</h2><div class="nums"><div><span class="num" style="color:var(--ink)">'+D.hit[0]+' life</span><p>The most that anyone lost at once: '+full(D.hit[1])+', in round '+round(D.hit[2])+'.</p></div><div><h3 style="margin-bottom:14px">Spells cast</h3><div class="sp">'+rank.map(k=>'<div data-deck="'+k+'"><span>'+full(k)+'</span><span class="b"><i style="width:'+D.spells[k]/max*55+'%"></i>'+D.spells[k]+'<small>'+(D.cmd[k].length?'commander '+D.cmd[k].length+'×':'never the commander')+'</small></span></div>').join('')+'</div></div></div></section>'+nav};
 
-// one page per deck; a link "12-7" is moment 7 of game 12, "12" the whole game
+// one page per deck
 const ordinal=['','1st','2nd','3rd','4th'];
-const link=w=>{const[g,m]=w.split('-');return '<a href="#game-'+w+'">Game '+g+(m?', round '+facts(+g).round(STORIES[g].s[m-1].t):'')+' →</a>'};
-const plays=l=>'<ol class="plays">'+l.map(e=>'<li><button class="pic" data-card="'+slug(e.c)+'" aria-label="Show card: '+e.c+'"><img src="cards/'+slug(e.c)+'.jpg" alt="'+e.c+'"></button><div><h3>'+txt(e.h)+'</h3>'+e.x.map(p=>'<p>'+txt(p)+'</p>').join('')+(e.w?'<div class="where">'+[...new Map(e.w.map(link).reverse().map(a=>[a.replace(/<[^>]*>/g,""),a])).values()].reverse().join('')+'</div>':'')+'</div></li>').join('')+'</ol>';
-const kinds=[['clear','Clearly bad','There was a better play, and the game shows it.'],['debatable','Debatable','These look odd, but there is something to say for them.'],['small','Small','Not the best play, but it hardly matters.']];
+const link=w=>{const[g,t]=w.split(':');return '<a href="#'+to(w)+'">Game '+g+(t?', round '+facts(+g).round(+t):'')+' →</a>'};
+const links=w=>w?.length?'<div class="where">'+[...new Map(w.map(link).map(a=>[a.replace(/<[^>]*>/g,''),a])).values()].join('')+'</div>':'';
+const pic=c=>'<button class="pic" data-card="'+slug(c)+'" aria-label="Show card: '+c+'"><img src="cards/'+slug(c)+'.jpg" alt="'+c+'" loading="lazy"></button>';
+const both=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
+// the plan: the same parts for every deck, and only those it has a rule for
+const parts=[['early','Early turns'],['commander','The commander'],['fight','Attacking and defending'],['save','What it saves for later']];
+const planOf=p=>'<p class="lead" style="max-width:62ch">'+txt(p.intro)+'</p><div class="lines">'+parts.filter(([id])=>p[id]).map(([id,name])=>'<div><h3>'+name+'</h3><p>'+txt(p[id])+'</p></div>').join('')+'</div>'+(p.cards.length?'<ol class="keys">'+p.cards.map(e=>'<li>'+pic(e.c)+'<div><h3>'+e.c+'</h3><p>'+txt(e.x)+'</p></div></li>').join('')+'</ol>':'');
+// how it played: numbers from the games with a page, then the points
+const numbers=k=>{const mine=ids.filter(i=>DATA[i].seats.includes(k)).map(facts),n=mine.length,cast=mine.filter(F=>F.D.cmd[k].length),avg=l=>l.length?(l.reduce((a,b)=>a+b,0)/l.length).toFixed(1).replace('.0',''):'–';
+ const never=n-cast.length;
+ return '<dl class="stats">'+[[avg(mine.map(F=>F.rank.indexOf(k)+1)),'average place'],[avg(cast.map(F=>F.round(F.D.cmd[k][0]))),'average round of the first commander'+(never?'; never cast in '+never+' of '+n+' games':'')],[avg(mine.map(F=>F.D.left[k].length)),'times per game that it lost its commander'],[mine.reduce((s,F)=>s+Object.entries(F.by).filter(([a,b])=>b===k&&a!==k).length,0),'players knocked out'],[mine.filter(F=>F.out[k]).length,'times knocked out']].map(([v,l])=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'};
+const signs={works:['Works','<path d="M2 9l5 5L16 3" fill="none" stroke="currentColor" stroke-width="3"/>'],sometimes:['Works sometimes','<path d="M2 9h14" stroke="currentColor" stroke-width="3"/>'],not:['Doesn’t work yet','<path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="3"/>']};
+const points=l=>'<ol class="now">'+l.map(e=>'<li><span class="sign '+e.k+'"><svg width="18" height="18" aria-hidden="true">'+signs[e.k][1]+'</svg>'+signs[e.k][0]+'</span><div><h3>'+txt(e.h)+'</h3><p>'+txt(e.x)+'</p>'+links(e.w)+'</div></li>').join('')+'</ol>';
+// a choice: the board and the hand before the options, our own idea closed
+const card=c=>{const u=c.pt||c.b?'<u>'+(c.pt||c.b)+'</u>':'',q=c.q?'<s>'+c.q+'×</s>':'',x=c.x?' x':'';return c.t?'<div class="tk'+x+'">'+c.t+u+q+'</div>':'<button class="cd'+x+'" data-card="'+slug(c.n)+'" aria-label="Show card: '+c.n+'"><img src="cards/'+slug(c.n)+'.jpg" alt="'+c.n+'" loading="lazy">'+u+q+'</button>'};
+const side=s=>'<div class="side'+(s.hand?' mine':'')+'" data-deck="'+s.p+'"><div class="pw"><img src="'+art(decks[s.p].card)+'" alt=""><div>'+nm(s.p)+'<b>'+num(s.life)+' life</b></div></div><div><p>'+(s.board.length?'In play, with ':'Nothing in play but ')+s.lands+' lands'+(s.ground?.length?': '+s.ground.join(', '):'')+'</p>'+(s.board.length?'<div class="row">'+s.board.map(card).join('')+'</div>':'')+(s.hand?.length?'<p'+(s.board.length?'':' style="margin-top:16px"')+'>In hand</p><div class="row">'+s.hand.map(card).join('')+'</div>':'')+'</div></div>';
+const choice=(k,c)=>{const B=BOARDS[k+'-'+c.id];return '<details class="fold" id="deck-'+k+'-'+c.id+'"><summary><b>'+c.h+'</b><span></span></summary><div class="ask"><div class="told"><div><h4>The situation</h4><p>'+txt(c.situation)+'</p></div><div><h4>What the AI did</h4><p>'+txt(c.choice)+'</p></div></div>'
+ +(B?'<div><h4>The board</h4><p class="soft" style="margin-bottom:18px">At the start of that turn, so before the card and the land of the turn. Faded cards are tapped.</p><div class="table">'+B.map(side).join('')+'</div></div>':'')
+ +'<div><h4>How it ended</h4><p>'+txt(c.result)+'</p>'+(c.w.length?links(c.w):'<p class="soft" style="margin-top:6px">From another series of games.</p>')+'</div>'
+ +'<div><h4>What should it do next time?</h4><div class="opts" style="margin-top:12px">'+c.options.map((o,i)=>'<article><h5>'+(i?'Option '+(i+1):'Option 1: keep it like this')+'</h5><p>'+txt(o.o)+'</p><div class="pm"><b class="works" role="img" aria-label="Gains">+</b><span>'+txt(o.g)+'</span><b class="not" role="img" aria-label="Risks">−</b><span>'+txt(o.r)+'</span></div></article>').join('')+'</div></div>'
+ +'<details class="idea"><summary>Made up your mind? See our idea</summary><p>'+txt(c.pick)+'</p></details><p class="soft">Link to this choice: <a style="color:inherit" href="#deck-'+k+'-'+c.id+'">'+c.h+'</a></p></div></details>'};
+const wrong=e=>'<details class="fold"><summary><b>'+txt(e.h)+'</b><span></span></summary><div class="wrong">'+pic(e.c)+'<div><p>'+txt(e.x)+'</p><p><b>Better:</b> '+txt(e.better)+'</p>'+(e.also.length?'<p class="soft">'+both(e.also.map(nm))+(e.also.length>1?' do':' does')+' this too.</p>':'')+(e.w.length?links(e.w):'<p class="soft">From another series of games.</p>')+'</div></div></details>';
 const deckPage=k=>{const d=decks[k],P=DECKS[k],mine=Object.entries(games).map(([i,g])=>[g,+i]).filter(([g])=>g[0].split(' ').includes(k));
+ const more=OPEN[k].big.length-P.bad.length;
  return '<div class="wrap top"><a href="#">← All decks</a><a href="#games">All games</a></div>'
- +'<div data-deck="'+k+'"><div class="dhero"><img src="'+art(d.card)+'" alt="'+d.card+'"><div><h1>'+d.name+'</h1>'+pips(d)+'<p><b>'+P.score+'</b></p><p class="lead">'+txt(P.lead)+'</p></div></div>'
- +'<section class="wrap"><h2>The plan</h2><div class="plan">'+P.plan.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></section>'
- +'<section class="alt"><div class="wrap"><h2>What the AI does well</h2>'+(P.good.length?plays(P.good):'<p>Nothing stood out in these games.</p>')+'</div></section>'
- +'<section class="wrap"><h2>What it still does badly</h2>'+kinds.map(([id,name,what])=>{const l=P.bad.filter(e=>e.k===id);return l.length?'<div class="kind"><h3>'+name+'</h3><p class="soft">'+what+'</p>'+plays(l)+'</div>':''}).join('')+(P.bad.length?'':'<p>Nothing stood out in these games.</p>')+'</section>'
- +(P.luck?'<section class="alt"><div class="wrap"><h2>'+P.luck.h+'</h2><div class="plan">'+P.luck.x.map(p=>'<p>'+txt(p)+'</p>').join('')+'</div></div></section>':'')
+ +'<div data-deck="'+k+'"><div class="dhero"><img src="'+art(d.card)+'" alt="'+d.card+'"><div><h1>'+d.name+'</h1>'+pips(d)+'<p><b>Won '+d.won+' of '+d.played+' games</b></p><p class="lead">'+txt(P.lead)+'</p></div></div>'
+ +'<section class="wrap"><h2>The plan</h2>'+planOf(P.plan)+'</section>'
+ +'<section class="alt"><div class="wrap"><h2>How it currently plays</h2>'+numbers(k)+points(P.now)+'</div></section>'
+ +(P.choices.length?'<section class="wrap"><h2>What would you do?</h2><p class="hint">There is something to say for each side here. Pick one before you open our idea, and tell us when you see it differently.</p>'+P.choices.map(c=>choice(k,c)).join('')+'</section>':'')
+ +(P.bad.length?'<section class="wrap"><h2>What it still gets wrong</h2>'+P.bad.map(wrong).join('')+(more>0?'<p class="soft" style="margin-top:18px">'+more+' more big mistake'+(more>1?'s are':' is')+' on our list.</p>':'')+'</section>':'')
  +'<section class="wrap"><h2>'+(mine.length<d.played?mine.length+' of '+d.played:'All '+word(d.played))+' games</h2><ol class="dgames">'+mine.map(([g,i])=>{const F=facts(i),pl=F.rank.indexOf(k)+1,by=F.by[k];
   return '<li><a href="#game-'+i+'">Game '+i+'</a><span class="pos">'+ordinal[pl]+'</span><span class="what">'+txt(pl===1?'Won with '+F.D.turns.at(-1)[2+F.D.seats.indexOf(k)]+' life':by===k?'Knocked itself out':'Knocked out by {'+by+'}')+'</span><span class="soft">'+(pl===1?'':'round ')+(pl===1?g[2]+' rounds':F.round(F.out[k]))+'</span></li>'}).join('')+'</ol></section></div>'};
 
@@ -238,7 +277,7 @@ const draw=i=>{const F=facts(i),{D,out,rank}=F,st=STORIES[i].s,N=D.turns.length,
  const R=14;let W=0,L=26;const x=t=>L+(W-L-R)*t/N;
  // one player's line with its marks; y maps life to height
  const line=(k,y)=>{const e=out[k]||N;let d='M'+x(0)+' '+y(40);for(let t=1;t<=e;t++)d+='H'+x(t)+'V'+y(out[k]===t?0:val(k,t));return d};
- const marks=(k,y,r)=>D.cmd[k].map(t=>'<circle cx="'+x(t-.5)+'" cy="'+y(val(k,t-1))+'" r="'+r+'" fill="#211a17" stroke="var(--a)" stroke-width="2.5"/>').join('')+(out[k]?'<path d="M'+(x(out[k])-r-1)+' '+(y(0)-r-1)+'l'+(2*r+2)+' '+(2*r+2)+'m0-'+(2*r+2)+'l-'+(2*r+2)+' '+(2*r+2)+'" stroke="#f4ece2" stroke-width="3"/>':'');
+ const marks=(k,y,r)=>D.cmd[k].map(t=>'<circle cx="'+x(t-.5)+'" cy="'+y(val(k,t-1))+'" r="'+r+'" fill="#211a17" stroke="var(--a)" stroke-width="2.5"/>').join('')+D.left[k].filter(t=>!(out[k]<=t)).map(t=>'<circle cx="'+x(t-.5)+'" cy="'+y(val(k,t-1))+'" r="'+(r+1)+'" fill="var(--a)" stroke="#211a17" stroke-width="1.5"/>').join('')+(out[k]?'<path d="M'+(x(out[k])-r-1)+' '+(y(0)-r-1)+'l'+(2*r+2)+' '+(2*r+2)+'m0-'+(2*r+2)+'l-'+(2*r+2)+' '+(2*r+2)+'" stroke="#f4ece2" stroke-width="3"/>':'');
  const paint=()=>{const small=innerWidth<=1000;L=small?8:26;
   for(const s of $$('.strips svg')){if(!s.clientWidth)continue;const ks=[s.dataset.k],H=s.clientHeight,last=s.dataset.k===rank.at(-1),T=small?6:10,B=last?(small?22:24):small?6:8;W=s.clientWidth;
    const y=v=>T+(H-T-B)*(1-Math.max(0,Math.min(top,v))/top);let g='';
@@ -275,8 +314,8 @@ addEventListener('resize',()=>redraw&&redraw());
 const pop=document.getElementById('pop');let was=0;
 // going back to a deck page returns to where the reader was; a new visit starts at the top
 const spot={};addEventListener('click',e=>{const a=e.target.closest?.('a[href^="#"]');if(!a)return;spot[location.hash]=scrollY;delete spot[a.getAttribute('href')]});
-const show=()=>{const m=location.hash.match(/^#game-(\d+)(?:-(\d+))?$/),i=m&&STORIES[m[1]]?+m[1]:0,dk=(location.hash.match(/^#deck-(\w+)$/)||[])[1],main=document.getElementById('main');pop.hidden=true;document.getElementById('tip').hidden=true;redraw=follow=null;
- if(DECKS[dk]){main.innerHTML=deckPage(dk);scrollTo(0,spot[location.hash]||0);was=0;return}
+const show=()=>{const m=location.hash.match(/^#game-(\d+)(?:-(\d+))?$/),i=m&&STORIES[m[1]]?+m[1]:0,[,dk,ask]=location.hash.match(/^#deck-(\w+?)(?:-(r\d+-\d+))?$/)||[],main=document.getElementById('main');pop.hidden=true;document.getElementById('tip').hidden=true;redraw=follow=null;
+ if(DECKS[dk]){main.innerHTML=deckPage(dk);const q=ask&&document.getElementById('deck-'+dk+'-'+ask);if(q){q.open=true;q.scrollIntoView()}else scrollTo(0,spot[location.hash]||0);was=0;return}
  main.innerHTML=i?gamePage(i):front();if(i){draw(i);scrollTo(0,0);const b=m[2]&&document.querySelector('.rail [data-go="'+(m[2]-1)+'"]');if(b){jump=true;b.click();jump=false;follow()}}else{const li=location.hash==='#games'&&document.querySelectorAll('.cards li')[Math.max(0,ids.indexOf(was))];li?li.scrollIntoView({block:'center'}):scrollTo(0,0)}was=i};
 addEventListener('hashchange',show);show();
 const open=e=>{const r=e.getBoundingClientRect(),w=250,h=349;pop.src=`cards/${e.dataset.card}.jpg`;
