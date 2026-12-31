@@ -38,7 +38,7 @@ import forge.game.zone.ZoneType;
  * 2. Cast Nelly first, before combat, then goad effects, then everything else.
  * 3. Disrupt Decorum: when the opponents together have at least two creatures and 5 power.
  * 4. Spectacular Showdown for its overload cost: when the opponents together have at least four creatures.
- * 5. With one opponent left a goaded creature attacks us. Then keep Disrupt Decorum, Spectacular Showdown and
+ * 5. With one opponent left a goaded creature attacks us. Then keep Disrupt Decorum, Spectacular Showdown, Fast Forward and
  *    Immortal Obligation in hand. The Vows and Redemption Arc still go on the opponent's best creature. Martial Impetus goes
  *    on a creature of ours that survives attacking them every turn, or stays in hand; Bloodthirsty Blade stays where it is.
  *
@@ -66,7 +66,8 @@ import forge.game.zone.ZoneType;
  * 10. Ancient Stone Idol: only during an opponent's combat, when attackers make it cheap.
  * 11. With six or more mana, keep enough open for the cheapest trick in hand, except to cast Nelly, goad
  *     effects, or a board wipe that is worth it. On the turns of the others nothing else takes the mana for that trick.
- *     A goad effect that stays on a creature waits when such a wipe can be cast this turn.
+ *     A goad effect that stays on a creature waits when such a wipe can be cast this turn. With less mana too, when we could die next
+ *     turn. Gideon's Sacrifice doesn't count without a creature of ours, and with none in play a creature goes first.
  *
  * OTHER CARDS
  *
@@ -86,7 +87,7 @@ final class NellyBehavior extends DeckBehavior {
     private static final Set<String> GOAD_ONE = Set.of("Martial Impetus", "Shiny Impetus", "Redemption Arc", "Vow of Duty",
             "Vow of Lightning", "Bloodthirsty Blade", "Spectacular Showdown");
     private static final Set<String> ALWAYS_ON_OPPONENTS = Set.of("Vow of Duty", "Vow of Lightning", "Redemption Arc");
-    private static final Set<String> USELESS_AGAINST_ONE = Set.of("Disrupt Decorum", "Spectacular Showdown", "Immortal Obligation");
+    private static final Set<String> USELESS_AGAINST_ONE = Set.of("Disrupt Decorum", "Spectacular Showdown", "Fast Forward", "Immortal Obligation");
     private static final Set<String> TRICKS = Set.of("Deflecting Palm", "Comeuppance", "Take the Bait", "Selfless Squire",
             "Gideon's Sacrifice");
     private static final Set<String> LIKES_DAMAGE = Set.of("Brash Taunter", "Boros Reckoner");
@@ -291,15 +292,23 @@ final class NellyBehavior extends DeckBehavior {
                 || sa.getHostCard().getName().equals(NELLY) || isGoadEffect(sa.getHostCard().getName())) {
             return Advice.NONE;
         }
-        final int trick = cheapestTrick(ai.getCardsIn(ZoneType.Hand));
+        final boolean alone = ai.getCreaturesInPlay().isEmpty();
+        final int trick = cheapestTrick(ai.getCardsIn(ZoneType.Hand), alone);
         final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
         final int cost = sa.getPayCosts().getTotalMana().getCMC();
-        final boolean takesIt = trick > 0 && cost > 0 && mana >= (ourTurn ? MANA_TO_HOLD_TRICKS : trick) && mana - cost < trick;
-        return takesIt && !(sa.isSpell() && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa))) ? Advice.HOLD : Advice.NONE;
+        if (trick == 0 || cost == 0 || mana < trick || mana - cost >= trick) {
+            return Advice.NONE;
+        }
+        // the prediction comes last: on a large board it takes seconds
+        final boolean inDanger = ourTurn && (alone || mana < MANA_TO_HOLD_TRICKS) && TableAttackBehavior.diesNextTurn(ai, ai.getOpponents(), null);
+        if (ourTurn && !inDanger && (mana < MANA_TO_HOLD_TRICKS || alone && sa.isSpell() && sa.getHostCard().isCreature())) {
+            return Advice.NONE;
+        }
+        return sa.isSpell() && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) ? Advice.NONE : Advice.HOLD;
     }
 
-    private static int cheapestTrick(final CardCollectionView hand) {
-        return hand.stream().filter(c -> TRICKS.contains(c.getName())).mapToInt(Card::getCMC).min().orElse(0);
+    private static int cheapestTrick(final CardCollectionView hand, final boolean alone) {
+        return hand.stream().filter(c -> TRICKS.contains(c.getName()) && !(alone && c.getName().equals("Gideon's Sacrifice"))).mapToInt(Card::getCMC).min().orElse(0);
     }
 
     private static boolean canFinishUnblocked(final Player ai) {

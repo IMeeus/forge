@@ -204,4 +204,39 @@ public class TableAttackBehaviorTest extends PodAITest {
         addCard("Serra Angel", ai).setSickness(false);
         Assert.assertTrue(DeckBehavior.breaksThrough(ai, weak), "nobody blocks a flyer");
     }
+
+
+    @Test
+    public void whatHasToAttackJoinsTheKnockout() {
+        for (final boolean on : new boolean[] {true, false}) {
+            table(on ? TableBehavior.parse("safe-knockouts,forced-attackers") : TableBehavior.parse("safe-knockouts"), 40, 4, 4, 0);
+            final Card goaded = addCard("Hill Giant", ai);
+            goaded.setSickness(false);
+            goaded.addGoad(game.getNextTimestamp(), weak);
+            final Combat combat = attack();
+            Assert.assertTrue(combat.isAttacking(goaded, other), "it has to attack somebody else");
+            Assert.assertEquals(combat.getAttackersOf(weak).size(), on ? 2 : 0, "Forge drops the attack");
+        }
+    }
+
+    @Test
+    public void aDeckKeepsItsAttackOnTopOfForcedAttackers() {
+        table(TableBehavior.parse("safe-knockouts,forced-attackers"), 40, 4, 4, 0);
+        ((LobbyPlayerAi) ai.getLobbyPlayer()).setDeckBehavior(new DeckBehavior() {
+            @Override
+            protected Boolean joinsKnockout(final Player p, final Card attacker, final Player defender) {
+                return false;
+            }
+
+            @Override
+            protected Boolean attacks(final Player p, final Card attacker, final forge.game.GameEntity defender, final Combat combat) {
+                return false;
+            }
+        });
+        final Card goaded = addCard("Hill Giant", ai);
+        goaded.setSickness(false);
+        goaded.addGoad(game.getNextTimestamp(), weak);
+        final Combat combat = attack();
+        Assert.assertEquals(combat.getAttackers().size(), 1, "only what has to");
+    }
 }

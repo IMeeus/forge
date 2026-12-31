@@ -36,6 +36,8 @@ public final class TableSpellBehavior {
     private static final int STRONG_CREATURE = 250;
     private static final int STRONG_MANA_VALUE = 3;
     private static final int FULL_HAND = 7;
+    /** What a wipe has to take from the opponents at least. */
+    private static final int POWER_TO_WIPE = 6;
     private static final int FEW_LANDS = 5;
     private static final int LIBRARY_TO_KEEP = 10;
     private static final int LIFE_TO_KEEP = 10;
@@ -128,8 +130,10 @@ public final class TableSpellBehavior {
         if (exilesAll(sa)) {
             return CardLists.filter(ai.getGame().getCardsIn(ZoneType.Battlefield), Card::isCreature);
         }
+        final Set<Player> saved = ai.getOpponents().stream().filter(TableSpellBehavior::savesTheirs).collect(Collectors.toSet());
         return CardLists.filter(CardLists.getValidCards(ai.getGame().getCardsIn(ZoneType.Battlefield), sa.getParam("ValidCards"), ai, source, sa),
-                c -> c.isCreature() && switch (sa.getApi()) {
+                c -> c.isCreature() && !(saved.contains(c.getController()) && !savesTheirs(c)
+                        && (sa.getApi() != ApiType.PumpAll || c.getNetToughness() > -amount(sa, "NumDef"))) && switch (sa.getApi()) {
                     case DestroyAll -> !c.hasKeyword(Keyword.INDESTRUCTIBLE) && c.getCounters(CounterEnumType.SHIELD) == 0;
                     case DamageAll -> !c.hasKeyword(Keyword.INDESTRUCTIBLE)
                             && ComputerUtilCombat.predictDamageTo(c, amount(sa, "NumDmg"), source, false) >= ComputerUtilCombat.getDamageToKill(c, false);
@@ -138,11 +142,21 @@ public final class TableSpellBehavior {
                 });
     }
 
-    /** The opponents together lose at least three creatures, and at least twice as much as we do. */
+    /** Can make all their creatures indestructible for no mana, such as with Selfless Spirit. */
+    private static boolean savesTheirs(final Player p) {
+        return p.getCardsIn(ZoneType.Battlefield).anyMatch(TableSpellBehavior::savesTheirs);
+    }
+
+    private static boolean savesTheirs(final Card c) {
+        return c.getSpellAbilities().stream().anyMatch(s -> s.isActivatedAbility() && s.getApi() == ApiType.PumpAll && s.getParamOrDefault("KW", "").contains("Indestructible")
+                && s.getParamOrDefault("ValidCards", "").startsWith("Creature.YouCtrl") && s.getPayCosts().hasOnlySpecificCostType(CostSacrifice.class));
+    }
+
+    /** The opponents together lose at least three creatures, with 6 power together, and at least twice as much as we do. */
     static boolean isGoodTrade(final Player ai, final List<Card> lost) {
         final List<Card> theirs = CardLists.filter(lost, c -> c.getController().isOpponentOf(ai));
         final List<Card> ours = CardLists.filter(lost, c -> c.getController().equals(ai));
-        return theirs.size() >= 3 && DeckBehavior.worth(theirs) >= 2 * DeckBehavior.worth(ours);
+        return theirs.size() >= 3 && power(theirs) >= POWER_TO_WIPE && DeckBehavior.worth(theirs) >= 2 * DeckBehavior.worth(ours);
     }
 
     /** We would die in this combat or the next one, and not without the creatures that are lost. */

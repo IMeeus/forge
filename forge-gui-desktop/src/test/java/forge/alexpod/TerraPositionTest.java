@@ -31,6 +31,6 @@ public class TerraPositionTest extends PodAITest {
     @Test
     public void terraGetsHerManaAlsoWhenForgeKeepsItForLater() throws Exception {
         final List<String> log = PodPositions.play("terra-upgraded", "r3-1");
-        Assert.assertTrue(log.stream().anyMatch(l -> l.contains("Vile Entomber") && l.contains("Battlefield")), String.join("\n", log));
+        Assert.assertTrue(log.stream().anyMatch(l -> l.contains("When Vile Entomber enters")), String.join("\n", log));
     }
 }

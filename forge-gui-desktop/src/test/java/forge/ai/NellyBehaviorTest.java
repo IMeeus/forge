@@ -209,6 +209,7 @@ public class NellyBehaviorTest extends PodAITest {
     public void rule11ManaStaysOpenForATrick() {
         table();
         addCards("Plains", 6, ai);
+        creature("Runeclaw Bear", ai);
         Assert.assertEquals(judge("Serra Angel"), DeckBehavior.Advice.NONE, "no trick in hand");
         addCardToZone("Deflecting Palm", ai, ZoneType.Hand);
         Assert.assertEquals(judge("Serra Angel"), DeckBehavior.Advice.HOLD, "5 of 6 mana");
@@ -324,5 +325,45 @@ public class NellyBehaviorTest extends PodAITest {
         final SpellAbility wipe = spell("Day of Judgment");
         Assert.assertEquals(behavior.judge(ai, wipe), DeckBehavior.Advice.NONE, "the table behavior plays it");
         Assert.assertEquals(judge("Martial Impetus"), DeckBehavior.Advice.HOLD);
+    }
+
+
+    @Test
+    public void rule5FastForwardWaitsWithOneOpponentLeft() {
+        table();
+        creature("Craw Wurm", second);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        Assert.assertEquals(judge("Fast Forward"), DeckBehavior.Advice.NONE);
+        eliminate(first);
+        Assert.assertEquals(judge("Fast Forward"), DeckBehavior.Advice.HOLD);
+    }
+
+    @Test
+    public void rule11ATrickWithoutACreature() {
+        table();
+        ai.setLife(40, null);
+        addCards("Plains", 6, ai);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        final SpellAbility titan = spell("Sun Titan");
+        addCardToZone("Gideon's Sacrifice", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, titan), DeckBehavior.Advice.NONE, "the Sacrifice needs a creature");
+        addCardToZone("Comeuppance", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, titan), DeckBehavior.Advice.NONE, "the first creature");
+        creature("Runeclaw Bear", ai);
+        Assert.assertEquals(behavior.judge(ai, titan), DeckBehavior.Advice.HOLD);
+    }
+
+    @Test
+    public void rule11LessManaInDanger() {
+        table();
+        addCards("Plains", 5, ai);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN1, ai);
+        final SpellAbility angel = spell("Serra Angel");
+        addCardToZone("Comeuppance", ai, ZoneType.Hand);
+        ai.setLife(40, null);
+        Assert.assertEquals(behavior.judge(ai, angel), DeckBehavior.Advice.NONE);
+        creature("Craw Wurm", first);
+        ai.setLife(6, null);
+        Assert.assertEquals(behavior.judge(ai, angel), DeckBehavior.Advice.HOLD);
     }
 }

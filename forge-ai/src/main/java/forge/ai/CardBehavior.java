@@ -107,7 +107,12 @@ import forge.util.AITimeoutTracker;
  * Electro, Assaulting Battery: when he leaves play we pay all we can.
  * Koh, the Face Stealer: takes the abilities of the best creature he exiled, not of one that makes us sacrifice something every
  *     turn. Without such a creature he doesn't choose, because every choice costs a life.
- * Foggy Swamp Visions: never, because Forge only casts it for X=0.
+ * Foggy Swamp Visions, Waterbender's Restoration: never, because Forge only casts them for X=0.
+ * Kindred Summons: name the type with which it finds most, so one that is in our library too.
+ * Kazuul, Tyrant of the Cliffs: attacking its controller costs {3} for each attacker, because each one that we don't pay for gives them
+ *     a blocker. So only to knock them out, with that paid.
+ * Ash Barrens: trade it for a basic land with the mana that is left after combat, when we lack a color and don't need it as our land this
+ *     turn. Another land is played first.
  * Light Up the Stage: for its full cost only after combat and after all other spells.
  * Iroh's Demonstration: 4 damage when that kills a creature that matters (as the table behavior save-removal), otherwise 1 damage
  *     to each when that kills at least two.
@@ -294,6 +299,9 @@ public final class CardBehavior {
     private static final int WORTH_EVOKING = 5;
     private static final String BRIBERY = "Bribery";
     private static final String CLOAK = "Whispersilk Cloak";
+    private static final String BARRENS = "Ash Barrens";
+    private static final String KAZUUL = "Kazuul, Tyrant of the Cliffs";
+    private static final int OGRE_COSTS = 3;
     private static final int CLOAK_EQUIP = 2;
     private static final Set<String> UNBLOCKABLE_LANDS = Set.of("Rogue's Passage", "Access Tunnel");
     private static final Set<String> DEALS_IT_BACK = Set.of("Brash Taunter", "Boros Reckoner");
@@ -411,9 +419,56 @@ public final class CardBehavior {
     /** Which land to play: what the deck wants, and then Reliquary Tower; null: no opinion. */
     static Card land(final Player ai, final CardCollectionView options) {
         final Card deck = DeckBehavior.ask(ai, d -> d.land(ai, options), null);
-        // the land itself leaves our hand
-        return deck != null ? deck : guarded(ai, () -> ai.isUnlimitedHandSize() || ai.getCardsIn(ZoneType.Hand).size() - 1 <= ai.getMaxHandSize() ? null
-                : options.stream().filter(c -> c.getName().equals("Reliquary Tower")).findFirst().orElse(null), null);
+        return deck != null ? deck : guarded(ai, () -> {
+            // the land itself leaves our hand
+            final Card tower = ai.isUnlimitedHandSize() || ai.getCardsIn(ZoneType.Hand).size() - 1 <= ai.getMaxHandSize() ? null
+                    : options.stream().filter(c -> c.getName().equals("Reliquary Tower")).findFirst().orElse(null);
+            final List<Card> others = CardLists.filter(options, c -> !c.getName().equals(BARRENS));
+            if (tower != null || others.isEmpty() || others.size() == options.size() || basicToFind(ai) == null) {
+                return tower;
+            }
+            final String lacking = colorWeLack(ai, MagicColor.Constant.ONLY_COLORS, List.of());
+            return others.stream().filter(c -> lacking != null && c.getManaAbilities().stream().anyMatch(m -> m.canProduce(MagicColor.toShortString(lacking))))
+                    .findFirst().orElse(others.get(0));
+        }, null);
+    }
+
+    /** The color that no source of ours makes and that we need most, if there is a basic land for it in our library; or null. */
+    private static String basicToFind(final Player ai) {
+        final List<String> missing = MagicColor.Constant.ONLY_COLORS.stream().filter(color -> {
+            final String letter = MagicColor.toShortString(color);
+            return !ai.getCardsIn(List.of(ZoneType.Battlefield, ZoneType.Hand)).anyMatch(c -> makes(c, letter))
+                    && ai.getCardsIn(ZoneType.Library).anyMatch(c -> c.isBasicLand() && makes(c, letter));
+        }).collect(Collectors.toList());
+        return missing.isEmpty() ? null : colorWeLack(ai, missing, List.of());
+    }
+
+    /** What attacking this player costs for each creature, besides what Forge counts. */
+    static int priceOfAttacking(final Player ai, final GameEntity defender) {
+        final Player player = defender instanceof Player p ? p : defender instanceof Card c ? c.getController() : null;
+        return player == null || player.equals(ai) ? 0 : guarded(ai, () -> player.isCardInPlay(KAZUUL) ? OGRE_COSTS : 0, 0);
+    }
+
+    /** We can't pay for all that it takes to knock this player out, and what we don't pay for gives them blockers. */
+    static boolean stopsKnockout(final Player ai, final Player defender, final List<Card> attackers) {
+        if (priceOfAttacking(ai, defender) == 0) {
+            return false;
+        }
+        final List<Card> needed = DeckBehavior.hittersNeeded(ai, defender, attackers, null);
+        return needed.isEmpty() || needed.stream().mapToInt(c -> TableAttackBehavior.attackTax(c, defender)).sum() > ComputerUtilMana.getAvailableManaEstimate(ai);
+    }
+
+    /** Which creature type to name; null: no opinion. */
+    static String chooseType(final Player ai, final SpellAbility sa, final Collection<String> options) {
+        return guarded(ai, () -> {
+            if (!sa.getHostCard().getName().equals("Kindred Summons")) {
+                return null;
+            }
+            final List<Card> library = CardLists.filter(ai.getCardsIn(ZoneType.Library), Card::isCreature);
+            return options.stream().filter(t -> library.stream().anyMatch(c -> c.getType().hasSubtype(t))).max(Comparator.comparingInt(t ->
+                    Math.min(CardLists.count(ai.getCreaturesInPlay(), c -> c.getType().hasCreatureType(t)), CardLists.count(library, c -> c.getType().hasCreatureType(t)))))
+                    .orElse(null);
+        }, null);
     }
 
     /** A land that returns a land to our hand: Forge wants a basic land in play for it, but any other land will do. */
@@ -674,7 +729,7 @@ public final class CardBehavior {
         case RISE -> DeckBehavior.isOwnMain(ai) && (TableSpellBehavior.isGoodTrade(ai, lostToRise(ai))
                 || TableSpellBehavior.savesUs(ai, lostToRise(ai))) ? Advice.PLAY : Advice.HOLD;
         case "Erebos's Intervention" -> judgeIntervention(ai, sa);
-        case "Foggy Swamp Visions" -> Advice.HOLD;
+        case "Foggy Swamp Visions", "Waterbender's Restoration" -> Advice.HOLD;
         case SCARLETT -> isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
         case "Smellerbee, Rebel Fighter", "Urabrask the Hidden" -> !isMain(ai, PhaseType.MAIN1) || hastensAnother(ai, sa) ? Advice.NONE : Advice.HOLD;
         case "Expedite" -> judgeExpedite(ai, sa);
@@ -1151,6 +1206,8 @@ public final class CardBehavior {
             yield finisher == null ? Advice.NONE : DeckBehavior.playOn(sa, finisher);
         }
         case "Hoofprints of the Stag" -> isMain(ai, PhaseType.MAIN2) ? Advice.PLAY : Advice.HOLD;
+        case BARRENS -> !sa.isCycling() ? Advice.NONE : isMain(ai, PhaseType.MAIN2) && basicToFind(ai) != null && (ai.getLandsPlayedThisTurn() > 0
+                || ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isLand() && !c.equals(host))) ? Advice.PLAY : Advice.HOLD;
         case DEMOLITION -> sa.getApi() == ApiType.Destroy ? judgeDemolition(ai, sa) : Advice.NONE;
         case "Throne of the High City" -> judgeThrone(ai);
         case "Scavenger Grounds" -> DeckBehavior.isOwnMain(ai) && ai.getLandsInPlay().size() >= ENOUGH_LANDS && ai.getOpponents().stream()

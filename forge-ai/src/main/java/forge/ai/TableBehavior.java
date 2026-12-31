@@ -25,7 +25,8 @@ public record TableBehavior(Set<Rule> on) {
         COMMANDER_SAFETY,
         /**
          * Wipe the board when the opponents together lose much more than the caster, or to stay alive; before casting creatures, but after
-         * combat when the attack can knock a player out.
+         * combat when the attack can knock a player out. Small creatures are not worth it, and what its controller can make indestructible
+         * for free is not lost.
          */
         BOARD_WIPES,
         /** Keep removal for what matters. */
@@ -59,7 +60,12 @@ public record TableBehavior(Set<Rule> on) {
         /** Our commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone. */
         AIRBENT_COMMANDER,
         /** When no land would let us cast anything more this turn, and nothing in play has an ability to spend its mana on, play one that enters tapped, if it makes the colors we lack at least as well. */
-        TAPPED_LANDS;
+        TAPPED_LANDS,
+        /**
+         * When the attack that we want isn't allowed because a creature that has to attack is not in it, such as a goaded one, that creature
+         * joins it. Forge then gives up the whole attack.
+         */
+        FORCED_ATTACKERS;
 
         @Override
         public String toString() {

@@ -642,4 +642,28 @@ public class TableSpellBehaviorTest extends PodAITest {
         rules("mulligan");
         Assert.assertNull(TableSpellBehavior.tappedLand(ai, lands, bivouac::equals), "rule off");
     }
+
+
+    @Test
+    public void wipeDoesNotCountWhatIsMadeIndestructible() {
+        final SpellAbility wrath = spell("Wrath of God");
+        for (int i = 0; i < 3; i++) {
+            creature("Craw Wurm", first);
+        }
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.TRUE);
+        creature("Selfless Spirit", first);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.FALSE, "only the Spirit is lost");
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, spell("Languish")), Boolean.TRUE, "indestructible doesn't help against -4/-4");
+    }
+
+    @Test
+    public void wipeIsNotForSmallCreatures() {
+        final SpellAbility wrath = spell("Wrath of God");
+        for (int i = 0; i < 5; i++) {
+            creature("Llanowar Elves", first);
+        }
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.FALSE, "5 power");
+        creature("Llanowar Elves", second);
+        Assert.assertEquals(TableSpellBehavior.judgeWipe(ai, wrath), Boolean.TRUE);
+    }
 }

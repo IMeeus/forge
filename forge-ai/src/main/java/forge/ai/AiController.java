@@ -2035,6 +2035,8 @@ public class AiController {
         // Correctness-critical and cheap, so it also runs when the deadline fired (outside the armed region).
         removeUnpayableAttackers(attacker, combat);
 
+        TableAttackBehavior.addForced(attacker, combat);
+
         // if invalid: just try an attack declaration that we know to be legal
         if (!CombatUtil.validateAttackers(combat)) {
             // only this player's attackers are replaced, so a teammate's part of a team attack stays (CR 805.10b)

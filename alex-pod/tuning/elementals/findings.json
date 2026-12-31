@@ -594,7 +594,7 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r3",
@@ -608,7 +608,9 @@
           "turn": 38,
           "seed": 8002
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "New table rule forced-attackers: what has to attack joins the attack that we want, instead of Forge dropping all of it. In the kept turn Nelly is knocked out."
     },
     {
       "id": "r4-2",
@@ -628,7 +630,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Kindred Summons: name the type with which it finds most, so one that is in our library. In the kept turn it finds six Elementals."
     },
     {
       "id": "r4-3",
@@ -649,7 +653,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "reproduced": "yes",
+      "fix": "No mistake on a closer look: for two mana and a Foundation Breaker it takes Nelly, King T'Challa, the token and Selfless Spirit. The table rule board-wipes no longer counts what Selfless Spirit saves, and this wipe is still worth it."
     },
     {
       "id": "r4-4",
@@ -669,7 +675,9 @@
         "elementals",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Kazuul: attacking his controller costs {3} for each attacker. In the kept turn only the Lamentation token, which leaves at the end of the turn anyway, attacks."
     },
     {
       "id": "r4-5",
@@ -689,7 +697,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "reproduced": "yes",
+      "fix": "Small, and it depends on the block: in the kept turn nobody blocks and it deals 7. Sending each attacker to whoever has no blockers would change Forge's way of choosing whom to attack."
     }
   ]
 }

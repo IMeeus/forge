@@ -1652,4 +1652,62 @@ public class CardBehaviorTest extends PodAITest {
         Assert.assertEquals(CardBehavior.judge(ai, equip), Advice.PLAY);
         Assert.assertEquals(equip.getTargetCard(), big);
     }
+
+
+    @Test
+    public void kindredSummonsNamesWhatIsInTheLibrary() {
+        final SpellAbility sa = spell("Kindred Summons");
+        creature("Mulldrifter", ai);
+        creature("Mulldrifter", ai);
+        for (int i = 0; i < 3; i++) {
+            creature("Savannah Lions", ai);
+        }
+        addCardToZone("Shriekmaw", ai, ZoneType.Library);
+        final PlayerControllerAi controller = (PlayerControllerAi) ai.getController();
+        Assert.assertEquals(controller.chooseSomeType("Creature", sa, forge.card.CardType.getAllCreatureTypes(), false), "Elemental");
+        lobby().setCardBehavior(null);
+        Assert.assertEquals(controller.chooseSomeType("Creature", sa, forge.card.CardType.getAllCreatureTypes(), false), "Cat", "Forge");
+    }
+
+    @Test
+    public void kazuulAsksForMana() {
+        first.setLife(4, null);
+        final java.util.List<Card> bears = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            bears.add(creature("Runeclaw Bear", ai));
+        }
+        Assert.assertFalse(CardBehavior.stopsKnockout(ai, first, bears));
+        creature("Kazuul, Tyrant of the Cliffs", first).setTapped(true);
+        Assert.assertEquals(TableAttackBehavior.attackTax(bears.get(0), first), 3);
+        Assert.assertEquals(TableAttackBehavior.attackTax(bears.get(0), second), 0);
+        Assert.assertTrue(CardBehavior.stopsKnockout(ai, first, bears));
+        addCards("Plains", 6, ai);
+        Assert.assertFalse(CardBehavior.stopsKnockout(ai, first, bears), "two bears are enough, and paid for");
+    }
+
+    @Test
+    public void ashBarrensFindsTheColorWeLack() {
+        addCards("Plains", 3, ai);
+        addCardToZone("Mountain", ai, ZoneType.Library);
+        addCardToZone("Lightning Bolt", ai, ZoneType.Hand);
+        final Card barrens = addCardToZone("Ash Barrens", ai, ZoneType.Hand);
+        final SpellAbility cycle = ability(barrens, SpellAbility::isCycling);
+        game.getPhaseHandler().devModeSet(PhaseType.MAIN2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.HOLD, "our only land");
+        final Card plains = addCardToZone("Plains", ai, ZoneType.Hand);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.PLAY);
+        Assert.assertEquals(CardBehavior.land(ai, new forge.game.card.CardCollection(java.util.List.of(barrens, plains))), plains);
+        addCard("Mountain", ai);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.HOLD, "nothing is missing");
+        Assert.assertNull(CardBehavior.land(ai, new forge.game.card.CardCollection(java.util.List.of(barrens, plains))));
+        deckSays(Advice.PLAY);
+        Assert.assertEquals(CardBehavior.judge(ai, cycle), Advice.PLAY, "the deck goes first");
+    }
+
+    @Test
+    public void waterbendersRestorationStaysInHand() {
+        addCards("Island", 6, ai);
+        creature("Craw Wurm", ai);
+        Assert.assertEquals(judge("Waterbender's Restoration"), Advice.HOLD);
+    }
 }

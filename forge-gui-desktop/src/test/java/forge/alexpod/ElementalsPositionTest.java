@@ -27,4 +27,17 @@ public class ElementalsPositionTest extends PodAITest {
         final List<String> log = PodPositions.play(DECK, "r2-6");
         Assert.assertFalse(has(log, "elementals played Plains"), String.join("\n", log));
     }
+
+
+    @Test
+    public void theTokenThatHasToAttackJoinsTheOthers() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r4-1");
+        Assert.assertTrue(log.stream().anyMatch(l -> l.contains("Horde of Notions") && l.contains("to attack nelly-upgraded")), String.join("\n", log));
+    }
+
+    @Test
+    public void notEveryoneIntoKazuul() throws Exception {
+        final List<String> log = PodPositions.play(DECK, "r4-4");
+        Assert.assertFalse(log.stream().anyMatch(l -> l.contains("assigned") && l.contains("Vernal Sovereign") && l.contains("to attack")), String.join("\n", log));
+    }
 }

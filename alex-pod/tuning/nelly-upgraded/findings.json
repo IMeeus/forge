@@ -836,7 +836,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table rule board-wipes: what its controller can make indestructible for free, such as with Selfless Spirit, is not lost. In the kept turn we cast two creatures instead."
     },
     {
       "id": "r4-2",
@@ -856,7 +858,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 11: Gideon's Sacrifice doesn't count without a creature of ours, and with none in play a creature goes first. In the kept turn Sun Titan is cast."
     },
     {
       "id": "r4-3",
@@ -876,7 +880,9 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 5: Fast Forward stays in hand with one opponent left. Rule 11: with less than six mana too when we could die next turn. In the kept turn the mana for Comeuppance stays open."
     },
     {
       "id": "r4-4",
@@ -896,7 +902,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Table rule board-wipes: what the opponents lose must have 6 power together. In the kept turn Nelly is cast."
     },
     {
       "id": "r4-5",
@@ -916,7 +924,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Ash Barrens: play another land first, and trade it for the color we lack with the mana that is left after combat."
     }
   ]
 }

@@ -176,4 +176,17 @@ public class BlackPantherBehaviorTest extends PodAITest {
         Assert.assertEquals(behavior.discard(ai, ai.getCardsIn(forge.game.zone.ZoneType.Hand), null), land);
         Assert.assertNull(behavior.discard(ai, new forge.game.card.CardCollection(spear), null));
     }
+
+
+    @Test
+    public void rule1ACreatureGoesBeforeEquippingAnother() {
+        addCards("Plains", 4, ai);
+        creature("Runeclaw Bear", ai);
+        final SpellAbility spear = equip(addCard("Shadowspear", ai), 2);
+        Assert.assertEquals(behavior.judge(ai, spear), Advice.NONE);
+        addCardToZone("Thalia, the Survivor", ai, forge.game.zone.ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, spear), Advice.HOLD);
+        addCards("Plains", 2, ai);
+        Assert.assertEquals(behavior.judge(ai, spear), Advice.NONE, "enough for both");
+    }
 }

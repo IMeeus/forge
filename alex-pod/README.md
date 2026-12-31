@@ -64,7 +64,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `mulligan` | Redraw 7 for free until there are 3 lands, then keep the hand |
 | `safe-knockouts` | Knock out with as few attackers as it takes, and not if one of the players left could then kill you, unless you would die anyway. The other attackers may go to the next biggest threat, except those needed as blockers. Whoever we can knock out so is attacked, also when someone else is a bigger threat |
 | `commander-safety` | A commander attacks only if it survives blocks by up to three creatures, or if the attack knocks a player out |
-| `board-wipes` | Wipe when the opponents together lose at least three creatures and twice the value you do, or to stay alive. A wipe goes before other spells, so that it doesn't take what was just cast. A wipe that exiles counts too, and one that does something else first, such as Shatter the Sky. Promise of Loyalty too, where everyone keeps one creature. When our attack can knock someone out first, the wipe waits until after combat. Wipes that bring creatures back are left to the deck |
+| `board-wipes` | Wipe when the opponents together lose at least three creatures with 6 power together, and twice the value you do, or to stay alive. What its controller can make indestructible for free, such as with Selfless Spirit, does not count as lost. A wipe goes before other spells, so that it doesn't take what was just cast. A wipe that exiles counts too, and one that does something else first, such as Shatter the Sky. Promise of Loyalty too, where everyone keeps one creature. When our attack can knock someone out first, the wipe waits until after combat. Wipes that bring creatures back are left to the deck |
 | `save-removal` | Keep single-target removal for what matters: what would kill you or your commander, the last blocker before a knockout, a commander, or one of the strongest permanents. With a full hand anything goes |
 | `mana-rocks` | Mana rocks go before other spells in the first main phase |
 | `keep-defence` | A creature stays home if the hardest attack by one opponent would otherwise cost more than a third of our life, and it makes that less. Not when it has vigilance or knocks a player out. This also holds for attacks on planeswalkers |
@@ -76,6 +76,7 @@ Off unless asked for with `table=`: `all`, or some of these, separated by commas
 | `attack-tax` | When attacking costs mana whoever we attack, such as with Windborn Muse, spells that do nothing for this combat wait until after it, as long as they would take the mana for the attack that Forge would make now. A player whom we can't pay to attack is passed over when there is someone else |
 | `airbent-commander` | A commander stays in exile while an effect such as airbend lets us cast it from there for less than from the command zone |
 | `tapped-lands` | When no land would let us cast anything more this turn, and nothing we have in play has an ability to spend its mana on, play one that enters tapped, if it makes the colors we lack at least as well as the others |
+| `forced-attackers` | When the attack we want is not allowed because a creature that has to attack is missing from it, such as a goaded one, that creature joins it. Forge then drops the whole attack and sends only what has to |
 
 `logs=yes` keeps the log of every game.
 
@@ -127,7 +128,7 @@ Hooks that ask our own behavior, and what the simulator needs.
 
 - Table behavior: `TableBehavior`, `TableAttackBehavior` and `TableSpellBehavior` are ours, set per player on `LobbyPlayerAi`, with hooks in `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
 - Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
-- Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior, and has one in `ComputerUtilMana` for mana that cannot pay a cost.
+- Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior, and has one in `ComputerUtilMana` for mana that cannot pay a cost, in `AiAttackController` for a knockout that costs more than it seems, and in `PlayerControllerAi` for naming a type.
 - Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
 - `PlayerControllerAi`: deck and card behavior can decline a trigger that says "you may pay". Forge always pays. This also holds for paying life and for paying {X}, where a card can also say how much.
 - `AiCostDecision`, `PlayerControllerAi`: deck and card behavior can say what is sacrificed as a cost, and card behavior how many permanents when it may be any number.

@@ -34,4 +34,11 @@ public class NellyPositionTest extends PodAITest {
         final List<String> log = PodPositions.play(DECK, "r2-6");
         Assert.assertFalse(has(log, "Martial Impetus targeting [Nelly Borca"), String.join("\n", log));
     }
+
+
+    @Test
+    public void comeuppanceKeepsItsMana() throws Exception {
+        final List<String> log = PodPositions.play("nelly-upgraded", "r4-3");
+        Assert.assertFalse(log.stream().anyMatch(l -> l.contains("cast Fast Forward") || l.contains("cast Anya")), String.join("\n", log));
+    }
 }

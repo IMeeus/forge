@@ -1267,7 +1267,7 @@ public class AiAttackController {
 
     /** Whether to knock out the defending player with everything it takes; the creatures that stay out of it go to spare. */
     private boolean knocksOut(final Combat combat, final List<Card> spare) {
-        if (!knocksOutDefender()) {
+        if (!knocksOutDefender() || !nextTurn && CardBehavior.stopsKnockout(ai, defendingOpponent, this.attackers)) {
             return false;
         }
         final List<Card> all = this.attackers;

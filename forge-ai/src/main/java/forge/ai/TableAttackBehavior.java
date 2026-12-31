@@ -46,10 +46,11 @@ final class TableAttackBehavior {
 
     /** This player, or with the rule attack-tax the biggest threat among the others when no creature of ours can pay to attack this one. */
     static Player affordable(final Player ai, final Player opponent) {
-        if (opponent == null || !TableBehavior.has(ai, TableBehavior.Rule.ATTACK_TAX) || canPayToAttack(ai, opponent)) {
+        if (opponent == null || !TableBehavior.has(ai, TableBehavior.Rule.ATTACK_TAX) || canPayToAttack(ai, opponent)
+                && (CardBehavior.priceOfAttacking(ai, opponent) == 0 || opponent.equals(knockout(ai)))) {
             return opponent;
         }
-        return ai.getOpponents().stream().filter(o -> !isUnbeatable(ai, o) && canPayToAttack(ai, o))
+        return ai.getOpponents().stream().filter(o -> !isUnbeatable(ai, o) && canPayToAttack(ai, o) && CardBehavior.priceOfAttacking(ai, o) == 0)
                 .max(Comparator.comparingInt(o -> ComputerUtil.evaluateBoardPosition(ai, o))).orElse(opponent);
     }
 
@@ -114,7 +115,31 @@ final class TableAttackBehavior {
 
     static int attackTax(final Card attacker, final GameEntity defender) {
         final Cost tax = CombatUtil.getAttackCost(attacker.getGame(), attacker, defender);
-        return tax == null ? 0 : tax.getTotalMana().getCMC();
+        return (tax == null ? 0 : tax.getTotalMana().getCMC()) + CardBehavior.priceOfAttacking(attacker.getController(), defender);
+    }
+
+    /** The rule forced-attackers: puts what has to attack into an attack that isn't allowed without it. */
+    static void addForced(final Player ai, final Combat combat) {
+        if (!TableBehavior.has(ai, TableBehavior.Rule.FORCED_ATTACKERS) || CombatUtil.validateAttackers(combat)) {
+            return;
+        }
+        final Map<Card, GameEntity> forced = combat.getAttackConstraints().getLegalAttackers().getLeft();
+        // first those that are missing, then those that attack someone they shouldn't
+        for (final boolean move : new boolean[] {false, true}) {
+            for (final Map.Entry<Card, GameEntity> e : forced.entrySet()) {
+                final Card c = e.getKey();
+                if (!c.getController().equals(ai) || combat.isAttacking(c) && (!move || e.getValue().equals(combat.getDefenderByAttacker(c)))) {
+                    continue;
+                }
+                if (combat.isAttacking(c)) {
+                    combat.removeFromCombat(c);
+                }
+                combat.addAttacker(c, e.getValue());
+            }
+            if (CombatUtil.validateAttackers(combat)) {
+                return;
+            }
+        }
     }
 
     /** The untapped creatures of this player that can block the attacker. */

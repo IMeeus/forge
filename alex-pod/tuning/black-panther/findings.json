@@ -844,7 +844,9 @@
         "nelly-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Rule 1: without King T'Challa in play, equipping another creature waits when it takes the mana for a creature that we can cast. In the kept turn Hakoda is cast."
     },
     {
       "id": "r4-2",
@@ -864,7 +866,9 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "no",
+      "fix": "Card behavior for Waterbender's Restoration: never, because Forge only casts it for X=0. The kept turn can't be loaded because of a face-down card; a rule test covers it."
     }
   ]
 }

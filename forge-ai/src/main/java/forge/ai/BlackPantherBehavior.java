@@ -16,6 +16,7 @@ import forge.game.keyword.Keyword;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
+import forge.game.zone.ZoneType;
 
 /*
  * King T'Challa, who becomes Black Panther
@@ -31,8 +32,8 @@ import forge.game.spellability.SpellAbility;
  * "T'Challa" is the creature in play, on either side of the card.
  *
  * 1. Equipment goes on T'Challa, also what attaches itself when it enters, and stays there. Before combat and before our
- *    creatures when he can attack this turn, otherwise after combat. On another creature only when he is not in play; then
- *    Forge decides. While the King can become Black Panther this turn, equipment doesn't take that mana.
+ *    creatures when he can attack this turn, otherwise after combat. On another creature only when he is not in play, and not with the
+ *    mana for a creature that we can cast; then Forge decides. While the King can become Black Panther this turn, equipment doesn't take that mana.
  * 2. The King becomes Black Panther before combat, before we spend mana on anything else but a board wipe that is worth it.
  * 3. Black Panther attacks every turn he can, also when Forge or the table behavior keep-defence would keep him home. Not when
  *    an opponent could then kill us next turn, and could not with him at home, unless he knocks a player out.
@@ -108,7 +109,7 @@ final class BlackPantherBehavior extends DeckBehavior {
     private static Advice judgeEquip(final Player ai, final SpellAbility sa) {
         final Card tChalla = tChalla(ai);
         if (tChalla == null) {
-            return Advice.NONE;
+            return isOwnMain(ai) && takesManaOfCreature(ai, sa) ? Advice.HOLD : Advice.NONE;
         }
         if (!isOwnMain(ai) || tChalla.equals(sa.getHostCard().getEquipping()) || !sa.canTarget(tChalla)
                 || !ai.getGame().getPhaseHandler().is(PhaseType.MAIN2) && !canAttack(ai, tChalla) || takesManaForChanging(ai, sa, tChalla)) {
@@ -117,6 +118,18 @@ final class BlackPantherBehavior extends DeckBehavior {
         // the dearer way to equip, such as {7} for Blackblade Reforged
         return sa.getHostCard().getSpellAbilities().stream().anyMatch(s -> s.isEquip() && cost(s) < cost(sa) && canCarryFor(ai, s, tChalla))
                 ? Advice.HOLD : playOn(sa, tChalla);
+    }
+
+    private static boolean takesManaOfCreature(final Player ai, final SpellAbility sa) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return ai.getCardsIn(ZoneType.Hand).anyMatch(c -> {
+            if (!c.isCreature() || c.getCMC() > mana || mana - cost(sa) >= c.getCMC()) {
+                return false;
+            }
+            final SpellAbility spell = c.getFirstSpellAbility();
+            spell.setActivatingPlayer(ai);
+            return ComputerUtilMana.canPayManaCost(spell, ai, 0, false);
+        });
     }
 
     private static boolean canCarryFor(final Player ai, final SpellAbility equip, final Card c) {
