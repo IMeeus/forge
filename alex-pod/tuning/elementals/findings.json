@@ -89,6 +89,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 5,
+      "run": "upgraded-r4",
+      "date": "2026-12-31",
+      "code": "db74083e04",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -700,6 +721,168 @@
       "status": "not-fixed",
       "reproduced": "yes",
       "fix": "Small, and it depends on the block: in the kept turn nobody blocks and it deals 7. Sending each attacker to whoever has no blockers would change Forge's way of choosing whom to attack."
+    },
+    {
+      "id": "r5-1",
+      "run": "upgraded-r4",
+      "game": 8,
+      "turn": 27,
+      "group": "big",
+      "topic": "goal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Every turn we took the two +1/+1 counters of Orzhov Advokist, whose player was our only opponent left. Our creatures then could not attack that player: Jubilation grew to 5/5 and more without ever attacking, and the attack of Impulsivity's encore was lost as well.",
+      "better": "With one opponent left, refuse the counters: nobody else can be attacked, so taking them means that we can not win.",
+      "shared": "advokist-deal-with-one-opponent-left",
+      "seed": 9009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 26,
+          "seed": 9009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 28,
+          "seed": 9009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 29,
+          "seed": 9009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 30,
+          "seed": 9009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 31,
+          "seed": 9009
+        }
+      ]
+    },
+    {
+      "id": "r5-2",
+      "run": "upgraded-r4",
+      "game": 8,
+      "turn": 26,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Impulsivity cast Fast Forward for free with one opponent left. Goaded creatures then have to attack us: four of them did, for 16 damage, and Impulsivity died as a blocker.",
+      "better": "With one opponent left, goading all creatures only sends them at us: choose another card, or nothing.",
+      "seed": 9009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-3",
+      "run": "upgraded-r4",
+      "game": 0,
+      "turn": 51,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "Nelly's player was at 11 life with one creature and Ghostly Prison, {2} for each attacker. About eight mana went to Mass of Mysteries and Path to Exile, and then there was only mana for Jegantha to attack: 11 to 6.",
+      "better": "Keep the mana for the attack: with all lands, seven of our eleven attackers could be paid for, and that knocks the player out.",
+      "seed": 9001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-4",
+      "run": "upgraded-r4",
+      "game": 2,
+      "turn": 32,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "card",
+      "happened": "Impulsivity chose Blasphemous Act in our graveyard but did not cast it. We had Impulsivity and Flamebraider against eight creatures, seven of them Terra's, and were knocked out in turn 37.",
+      "better": "Cast it for free: it takes eight creatures for two of ours.",
+      "seed": 9003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-5",
+      "run": "upgraded-r4",
+      "game": 1,
+      "turn": 14,
+      "group": "big",
+      "topic": "engine",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Risen Reef with myriad attacked Black Panther's player, where King T'Challa could block and killed it. The two other opponents had no creatures. All three are attacked by myriad anyway, so only the original was at risk. Eclipsed Flamekin died the same way in game 6.",
+      "better": "Let the original attack a player without blockers, and the copies attack the others.",
+      "shared": "attacks-past-an-open-player",
+      "seed": 9002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 6,
+          "turn": 15,
+          "seed": 9007
+        }
+      ]
+    },
+    {
+      "id": "r5-6",
+      "run": "upgraded-r4",
+      "game": 7,
+      "turn": 34,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Attacked Black Panther's player with Jegantha, Vernal Sovereign and the large token while all damage to that player was prevented by Morningtide's Light, until their next turn. Nothing happened, and three creatures were tapped.",
+      "better": "Attack another player: a player to whom all damage is prevented is no target.",
+      "seed": 9008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
     }
   ]
 }

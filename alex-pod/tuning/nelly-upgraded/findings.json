@@ -89,6 +89,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 5,
+      "run": "upgraded-r4",
+      "date": "2026-12-31",
+      "code": "db74083e04",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -416,6 +437,43 @@
           "turn": 33,
           "seed": 8006,
           "happened": "Nelly again for eight mana, the whole turn."
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 3,
+          "turn": 41,
+          "seed": 9004,
+          "happened": "Nelly cost 14 mana and took everything we had, at 10 life. Trouble in Pairs and Chimil stayed in hand. She died in the next round as a blocker."
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 1,
+          "turn": 43,
+          "seed": 9002
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 4,
+          "turn": 34,
+          "seed": 9005
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 5,
+          "turn": 31,
+          "seed": 9006
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 7,
+          "turn": 29,
+          "seed": 9008
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 7,
+          "turn": 40,
+          "seed": 9008
         }
       ]
     },
@@ -814,6 +872,13 @@
           "game": 8,
           "turn": 27,
           "seed": 8009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 0,
+          "turn": 22,
+          "seed": 9001,
+          "happened": "Fury of another player got a lasting double strike, and later attacked us with it. In game 2 the overload worked very well."
         }
       ]
     },
@@ -927,6 +992,121 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Card behavior for Ash Barrens: play another land first, and trade it for the color we lack with the mana that is left after combat."
+    },
+    {
+      "id": "r5-1",
+      "run": "upgraded-r4",
+      "game": 6,
+      "turn": 2,
+      "group": "big",
+      "topic": "mulligan",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "Kept seven cards with three lands that make no colored mana: Slayers' Stronghold, Access Tunnel and Temple of the False God. The first colored spells came around turn 30.",
+      "better": "Count only lands that make a color we need, and at most one that makes none. The first mulligan is free.",
+      "seed": 9007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-2",
+      "run": "upgraded-r4",
+      "game": 2,
+      "turn": 26,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Cast Disrupt Decorum and Fast Forward in the same turn. Both goad every creature of the opponents, so the second did nothing.",
+      "better": "Cast one and keep the other for the next turn, and use the mana for a creature.",
+      "seed": 9003,
+      "seats": [
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-3",
+      "run": "upgraded-r4",
+      "game": 3,
+      "turn": 52,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "rule-ignored",
+      "layer": "deck",
+      "happened": "Duelist's Heritage gave double strike to a creature that attacked us, in three turns. Rule 12 forbids that: without another target it answers \"hold\", but for this trigger that is not listened to.",
+      "better": "Choose nothing when only we are attacked.",
+      "seed": 9004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 3,
+          "turn": 50,
+          "seed": 9004
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 3,
+          "turn": 54,
+          "seed": 9004
+        }
+      ]
+    },
+    {
+      "id": "r5-4",
+      "run": "upgraded-r4",
+      "game": 1,
+      "turn": 31,
+      "group": "small",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Fast Forward for five of our seven mana goaded one creature, the only one of all opponents. We had none ourselves and kept Keeper of the Accord and Loran in hand.",
+      "better": "Goad everything only when there are several creatures; otherwise cast creatures first.",
+      "seed": 9002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-5",
+      "run": "upgraded-r4",
+      "game": 4,
+      "turn": 6,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Boros Garrison as the second land, with seven cards in hand and nothing cast: the land that came back made eight, and Plains was discarded.",
+      "better": "Play another land, and the bounce land when a card can be cast too.",
+      "shared": "bounce-land-with-a-full-hand",
+      "seed": 9005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
     }
   ]
 }

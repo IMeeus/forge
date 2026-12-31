@@ -89,6 +89,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 5,
+      "run": "upgraded-r4",
+      "date": "2026-12-31",
+      "code": "db74083e04",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -200,6 +221,67 @@
           "game": 7,
           "turn": 26,
           "seed": 8008
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 5,
+          "turn": 30,
+          "seed": 9006,
+          "happened": "King T'Challa took all the mana of the turn again, in eight games."
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 0,
+          "turn": 28,
+          "seed": 9001
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 0,
+          "turn": 32,
+          "seed": 9001
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 1,
+          "turn": 21,
+          "seed": 9002
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 1,
+          "turn": 29,
+          "seed": 9002
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 2,
+          "turn": 24,
+          "seed": 9003
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 4,
+          "turn": 41,
+          "seed": 9005
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 6,
+          "turn": 33,
+          "seed": 9007
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 7,
+          "turn": 36,
+          "seed": 9008
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 9,
+          "turn": 19,
+          "seed": 9010
         }
       ]
     },
@@ -823,6 +905,43 @@
           "game": 6,
           "turn": 37,
           "seed": 8007
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 3,
+          "turn": 31,
+          "seed": 9004,
+          "happened": "The change took all the mana with a full hand, and cards were discarded at the end of the turn."
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 1,
+          "turn": 25,
+          "seed": 9002
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 4,
+          "turn": 21,
+          "seed": 9005
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 7,
+          "turn": 28,
+          "seed": 9008
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 8,
+          "turn": 22,
+          "seed": 9009
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 9,
+          "turn": 23,
+          "seed": 9010
         }
       ]
     },
@@ -869,6 +988,102 @@
       "status": "fixed",
       "reproduced": "no",
       "fix": "Card behavior for Waterbender's Restoration: never, because Forge only casts it for X=0. The kept turn can't be loaded because of a face-down card; a rule test covers it."
+    },
+    {
+      "id": "r5-1",
+      "run": "upgraded-r4",
+      "game": 4,
+      "turn": 49,
+      "group": "big",
+      "topic": "goal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "In Nelly's upkeep we took the two +1/+1 counters of Orzhov Advokist for Black Panther. Nelly was our only opponent left, at 19 life, so Black Panther with Shadowspear could not attack at all in our turn.",
+      "better": "With one opponent left, refuse the counters: nobody else can be attacked, and Black Panther has to attack.",
+      "shared": "advokist-deal-with-one-opponent-left",
+      "seed": 9005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 4,
+          "turn": 48,
+          "seed": 9005
+        },
+        {
+          "run": "upgraded-r4",
+          "game": 4,
+          "turn": 50,
+          "seed": 9005
+        }
+      ]
+    },
+    {
+      "id": "r5-2",
+      "run": "upgraded-r4",
+      "game": 7,
+      "turn": 24,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "King T'Challa, goaded by Redemption Arc, attacked the Elementals, where Mass of Mysteries could block him. Terra's player had no creatures: there he would have drawn a card and dealt damage. He survived, because the Arc makes him indestructible.",
+      "better": "Attack the player without creatures.",
+      "shared": "attacks-past-an-open-player",
+      "seed": 9008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-3",
+      "run": "upgraded-r4",
+      "game": 5,
+      "turn": 41,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Black Panther attacked Nelly's player, who had an untapped Brash Taunter. It blocked, and all twelve damage came back at us: 24 to 12.",
+      "better": "Count an untapped Brash Taunter as a blocker that turns our damage on us: attack another player, or stay home when it could cost too much.",
+      "seed": 9006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-4",
+      "run": "upgraded-r4",
+      "game": 7,
+      "turn": 32,
+      "group": "big",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "At 32 life Morningtide's Light exiled only our own Black Panther. He came back as King T'Challa, so the six mana of his change were lost, and he did not attack that turn.",
+      "better": "Exile creatures of the opponents, to open the way for an attack, or cast it when we would otherwise be knocked out. Never our own Black Panther. In game 4 it did work: five blockers left and Terra was knocked out.",
+      "seed": 9008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
     }
   ]
 }

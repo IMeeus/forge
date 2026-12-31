@@ -89,6 +89,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 5,
+      "run": "upgraded-r4",
+      "date": "2026-12-31",
+      "code": "db74083e04",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -563,6 +584,132 @@
       ],
       "reproduced": "yes",
       "fix": "Card behavior for Reanimate: with eight mana sources a decent creature will do"
+    },
+    {
+      "id": "r5-1",
+      "run": "upgraded-r4",
+      "game": 6,
+      "turn": 20,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Gogo copied Terra, so both had to attack. Terra flew at Black Panther's player, whose Titan of Industry 7/7 has reach, and died. Nelly's player had no creatures.",
+      "better": "A creature that has to attack goes at a player who can not block and kill it.",
+      "shared": "attacks-past-an-open-player",
+      "seed": 9007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r5-2",
+      "run": "upgraded-r4",
+      "game": 1,
+      "turn": 20,
+      "group": "big",
+      "topic": "removal",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Legions to Ashes exiled Bender's Waterskin, a mana rock. In game 2 it did so as well, right after Crackling Doom, which had left it nothing better.",
+      "better": "Keep it for a creature or another card that wins games. It is one of the few answers of the deck to an indestructible or large creature.",
+      "seed": 9002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 2,
+          "turn": 27,
+          "seed": 9003
+        }
+      ]
+    },
+    {
+      "id": "r5-3",
+      "run": "upgraded-r4",
+      "game": 4,
+      "turn": 12,
+      "group": "small",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Boros Garrison with a full hand and nothing cast: the land that came back made eight, and Rakdos Carnarium was discarded. In game 7 it cost Sunscorched Divide.",
+      "better": "Play another land, and the bounce land when a card can be cast too.",
+      "shared": "bounce-land-with-a-full-hand",
+      "seed": 9005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 7,
+          "turn": 7,
+          "seed": 9008
+        }
+      ]
+    },
+    {
+      "id": "r5-4",
+      "run": "upgraded-r4",
+      "game": 4,
+      "turn": 28,
+      "group": "small",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "Discarded Rise of the Dark Realms at the end of the turn with seven lands, two short of casting it. In game 1 it was discarded to Joshua.",
+      "better": "Discard a small trick first: Rise is how this deck comes back late in the game.",
+      "seed": 9005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r4",
+          "game": 1,
+          "turn": 20,
+          "seed": 9002
+        }
+      ]
+    },
+    {
+      "id": "r5-5",
+      "run": "upgraded-r4",
+      "game": 9,
+      "turn": 25,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Hydaelyn put her lasting +1/+1 counter on Alexios, who goes to the next player every upkeep and later knocked us out.",
+      "better": "Put it on a creature that stays, such as Terra: she is legendary too, so we draw the card as well.",
+      "seed": 9010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
     }
   ]
 }
