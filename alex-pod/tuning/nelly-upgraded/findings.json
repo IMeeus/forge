@@ -616,7 +616,7 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -630,7 +630,9 @@
           "turn": 22,
           "seed": 7009
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Prisoner's Dilemma: after combat, or before it when 4 damage knocks someone out"
     },
     {
       "id": "r3-2",
@@ -650,7 +652,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -664,7 +666,9 @@
           "turn": 30,
           "seed": 7007
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Mob Verdict: cast before combat"
     },
     {
       "id": "r3-3",
@@ -684,7 +688,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -698,7 +702,9 @@
           "turn": 35,
           "seed": 7002
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Sevinne's Reclamation: for the best permanent, no lands or mana rocks late in the game"
     },
     {
       "id": "r3-4",
@@ -718,7 +724,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "A Vow only goes on a creature that can attack us"
     },
     {
       "id": "r3-5",

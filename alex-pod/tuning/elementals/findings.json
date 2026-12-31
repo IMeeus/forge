@@ -397,7 +397,7 @@
         "nelly-upgraded",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -411,7 +411,9 @@
           "turn": 41,
           "seed": 7008
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 10: with five Elementals and at most five other cards in hand Distant Melody goes first, also before combat"
     },
     {
       "id": "r3-2",
@@ -431,7 +433,7 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -439,7 +441,9 @@
           "turn": 46,
           "seed": 7007
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 10: with four Elementals Kindred Summons goes first, also before combat"
     },
     {
       "id": "r3-3",
@@ -459,7 +463,9 @@
         "black-panther",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior: a wipe for free that lets everyone keep a creature is judged like the others"
     },
     {
       "id": "r3-4",
@@ -479,7 +485,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "reproduced": "yes",
+      "fix": "No mistake: Shatter the Sky costs two white mana, and only one land could make white"
     },
     {
       "id": "r3-5",
@@ -499,7 +507,9 @@
         "nelly-upgraded",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Ashling: evoke only what does something when it enters. A land waits for a creature with landfall that we can cast"
     },
     {
       "id": "r3-6",
@@ -519,7 +529,9 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for the encore of Jubilation and Subterfuge: before combat, with the mana to attack"
     },
     {
       "id": "r3-7",
@@ -539,7 +551,9 @@
         "terra-upgraded",
         "nelly-upgraded"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Card behavior for Jegantha: not for costs with generic mana. Rule 1: nothing takes the mana for the first target before combat"
     }
   ]
 }

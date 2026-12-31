@@ -158,6 +158,9 @@ final class PlaneswalkerCards {
             return Advice.HOLD;
         }
         if (isWipe(ai, sa)) {
+            if (TableSpellBehavior.waitsForKnockout(ai)) {
+                return Advice.HOLD;
+            }
             sa.setXManaCostPaid(x);
             return Advice.PLAY;
         }

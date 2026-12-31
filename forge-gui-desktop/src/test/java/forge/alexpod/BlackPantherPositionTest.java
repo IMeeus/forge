@@ -40,4 +40,10 @@ public class BlackPantherPositionTest extends PodAITest {
         Assert.assertTrue(has(log, "activated Rogue's Passage targeting [Black Panther, Hope Enduring"), String.join("\n", log));
         Assert.assertTrue(has(log, "assigned Black Panther, Hope Enduring"));
     }
+
+    @Test
+    public void theWipeGoesBeforeTheChange() throws Exception {
+        final List<String> log = PodPositions.play("black-panther", "r3-1");
+        Assert.assertTrue(log.stream().anyMatch(l -> l.contains("cast Martial Coup")), String.join("\n", log));
+    }
 }

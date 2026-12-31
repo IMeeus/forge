@@ -127,7 +127,7 @@ Hooks that ask our own behavior, and what the simulator needs.
 
 - Table behavior: `TableBehavior`, `TableAttackBehavior` and `TableSpellBehavior` are ours, set per player on `LobbyPlayerAi`, with hooks in `PlayerControllerAi`, `AiAttackController`, `AiController`, `DestroyAllAi`, `DamageAllAi` and `PumpAllAi`.
 - Free mulligans: `GameRules.hasFreeMulligans`, used by `LondonMulligan`; on when the table behavior `mulligan` is.
-- Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior.
+- Card behavior: `CardBehavior` is ours; it shares the hooks of the deck behavior, and has one in `ComputerUtilMana` for mana that cannot pay a cost.
 - Deck behavior: `DeckBehavior` and its hooks in `AiController`, `AiAttackController`, `PlayerControllerAi`, `AiCostDecision` and `LobbyPlayerAi`.
 - `PlayerControllerAi`: deck and card behavior can decline a trigger that says "you may pay". Forge always pays. This also holds for paying life and for paying {X}, where a card can also say how much.
 - `AiCostDecision`, `PlayerControllerAi`: deck and card behavior can say what is sacrificed as a cost, and card behavior how many permanents when it may be any number.

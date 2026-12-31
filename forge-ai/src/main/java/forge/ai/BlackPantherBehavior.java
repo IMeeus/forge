@@ -33,7 +33,7 @@ import forge.game.spellability.SpellAbility;
  * 1. Equipment goes on T'Challa, also what attaches itself when it enters, and stays there. Before combat and before our
  *    creatures when he can attack this turn, otherwise after combat. On another creature only when he is not in play; then
  *    Forge decides. While the King can become Black Panther this turn, equipment doesn't take that mana.
- * 2. The King becomes Black Panther before combat, before we spend mana on anything else.
+ * 2. The King becomes Black Panther before combat, before we spend mana on anything else but a board wipe that is worth it.
  * 3. Black Panther attacks every turn he can, also when Forge or the table behavior keep-defence would keep him home. Not when
  *    an opponent could then kill us next turn, and could not with him at home, unless he knocks a player out.
  * 5. Cast T'Challa in our main phase before any other spell but a mana rock, also again after he has died: as Black Panther when we have the

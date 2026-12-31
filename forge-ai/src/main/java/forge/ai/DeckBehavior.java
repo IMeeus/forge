@@ -280,7 +280,7 @@ public abstract class DeckBehavior {
         if (CardBehavior.comesLast(ai, sa)) {
             return LAST_PRIORITY;
         }
-        if (sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa))) {
+        if (sa.isSpell() && isOwnMain(ai) && Boolean.TRUE.equals(TableSpellBehavior.judgeWipe(ai, sa)) || CardBehavior.wipesNow(ai, sa)) {
             return WIPE_PRIORITY;
         }
         if (TableSpellBehavior.findsLandsNow(ai, sa)) {

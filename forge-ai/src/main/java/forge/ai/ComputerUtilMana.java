@@ -1703,7 +1703,7 @@ public class ComputerUtilMana {
             return false;
         }
 
-        if (isManaSourceReserved(ai, sourceCard)) {
+        if (isManaSourceReserved(ai, sourceCard) || CardBehavior.cantPay(ai, sourceCard, cost)) {
             return false;
         }
 

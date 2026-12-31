@@ -442,4 +442,32 @@ public class ElementalsBehaviorTest extends PodAITest {
         phase(PhaseType.MAIN2);
         Assert.assertEquals(behavior.judge(ai, sa), Advice.PLAY);
     }
+
+    @Test
+    public void rule10ManyElementalsMakeThemGoFirst() {
+        final SpellAbility summons = spell("Kindred Summons");
+        final SpellAbility melody = spell("Distant Melody");
+        for (int i = 0; i < 4; i++) {
+            Assert.assertEquals(behavior.judge(ai, summons), Advice.HOLD);
+            creature("Mulldrifter", ai);
+        }
+        Assert.assertEquals(behavior.judge(ai, summons), Advice.PLAY);
+        Assert.assertEquals(behavior.judge(ai, melody), Advice.HOLD);
+        creature("Mulldrifter", ai);
+        Assert.assertEquals(behavior.judge(ai, melody), Advice.PLAY);
+        Assert.assertTrue(behavior.priority(ai, melody) > behavior.priority(ai, spell("Endurance")));
+        fiveColors();
+        Assert.assertEquals(behavior.judge(ai, melody), Advice.HOLD, "Mass goes first");
+    }
+
+    @Test
+    public void rule1NothingTakesTheManaOfTheFirstTarget() {
+        addCards("Forest", 6, ai);
+        final SpellAbility fury = spell("Descendants' Fury");
+        Assert.assertEquals(behavior.judge(ai, fury), Advice.NONE);
+        addCardToZone("Belonging", ai, ZoneType.Hand);
+        Assert.assertEquals(behavior.judge(ai, fury), Advice.HOLD);
+        addCards("Forest", 4, ai);
+        Assert.assertEquals(behavior.judge(ai, fury), Advice.NONE);
+    }
 }

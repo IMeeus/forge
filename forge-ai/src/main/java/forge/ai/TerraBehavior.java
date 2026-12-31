@@ -49,7 +49,8 @@ import forge.game.zone.ZoneType;
  *    2. A mana rock counts as giving back one mana. When attacking costs mana, what she has to pay for that is kept as well, and no
  *    other creature attacks with her {2}.
  * 3. Pay {2} only when there is something to return, and not when we would rather cast a permanent that costs more than
- *    twice as much with that mana. What counts is what it costs us now: Cyan gets cheaper with creatures in our graveyard.
+ *    twice as much with that mana. What counts is what it costs us now: Cyan gets cheaper with creatures in our graveyard. Mana that Forge
+ *    keeps for a spell after combat goes to her.
  * 4. Key to the City goes on Terra, when there is something worth discarding (rule 8). Rogue's Passage goes on her only when
  *    she can't connect without it. Without her attacking, they are for a creature with 5 or more power.
  * 5. Swiftfoot Boots go on Terra. A creature with 5 or more power that was cast this turn borrows them before combat, and
@@ -307,7 +308,12 @@ final class TerraBehavior extends DeckBehavior {
         }
         if (sa.getApi() == ApiType.ImmediateTrigger) { // before paying
             final Card best = bestOnArrival(ai, ai.getCardsIn(ZoneType.Graveyard));
-            return best == null || ratherCasts(ai, best) ? Advice.HOLD : Advice.NONE;
+            if (best == null || ratherCasts(ai, best)) {
+                return Advice.HOLD;
+            }
+            // Forge sets mana apart before combat for a spell after it
+            AiCardMemory.clearMemorySet(ai, AiCardMemory.MemorySet.HELD_MANA_SOURCES_FOR_MAIN2);
+            return Advice.NONE;
         }
         return sa.getApi() == ApiType.ChangeZone && sa.usesTargeting() ? playOn(sa, bestOnArrival(ai, CardUtil.getValidCardsToTarget(sa))) : Advice.NONE;
     }

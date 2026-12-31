@@ -29,6 +29,7 @@ import forge.game.combat.Combat;
 import forge.game.combat.CombatUtil;
 import forge.game.cost.CostExile;
 import forge.game.keyword.Keyword;
+import forge.game.mana.ManaCostBeingPaid;
 import forge.game.phase.PhaseHandler;
 import forge.game.phase.PhaseType;
 import forge.game.player.Player;
@@ -46,7 +47,7 @@ import forge.util.AITimeoutTracker;
  *
  * Living Death: only when we gain clearly from it (a good flyer's worth or more), gain more than every opponent, and
  *     have the best creatures afterwards. What we have in play counts as lost.
- * Reanimate: for a strong creature in any graveyard, the best one, as long as we keep at least 10 life.
+ * Reanimate: for a strong creature in any graveyard, the best one, as long as we keep at least 10 life. With eight mana sources a decent one will do.
  * Extract from Darkness: once a strong creature is in any graveyard; it takes the best one.
  * Too Greedily, Too Deep: for the strong creature that leaves us best off, counting what its damage kills on both sides.
  * Subjugate the Hobbits: when it takes at least three creatures from the opponents.
@@ -57,6 +58,8 @@ import forge.util.AITimeoutTracker;
  *     left Forge decides.
  * Haunting Voyage: for at least two good creatures of the type it takes. Foretell it after combat with spare mana.
  * Jubilation: before combat when at least two other creatures can attack, otherwise after combat.
+ * Jubilation, Subterfuge: encore only before combat, with the mana for every token to attack.
+ * Jegantha, the Wellspring: its mana can't pay generic costs, so only for what asks for all five colors or for nothing generic.
  * Endurance, Fury: pay mana for them. Exiling a card instead only when we would die next turn, and Endurance also when an
  *     opponent has three strong creatures in the graveyard.
  * Foundation Breaker: it doesn't have to destroy anything, so never something of ours.
@@ -64,7 +67,7 @@ import forge.util.AITimeoutTracker;
  *     the opponents lose more than twice what we do. Living Death by its own rule.
  * Return of the Wildspeaker: draw from 4 power on, after combat, with at most four other cards in hand. +3/+3 when that knocks out a player who did not block.
  * Ashling, the Limitless: evoke for {4} before combat what costs 5 or more and does something when it enters: it does so
- *     twice, and the copy can attack. The same for what does something when it leaves. Anything else is cast instead: then we keep it.
+ *     twice, and the copy can attack. Anything else is cast instead: then we keep it.
  * Celes, Rune Knight: she draws one more than we discard, so discard what the deck wants in the graveyard, lands we no
  *     longer need and cards we can't cast soon.
  * Priest of Fell Rites: sacrifice him for a strong creature in our graveyard, if that leaves us 5 life. Unearth him only for
@@ -189,6 +192,11 @@ import forge.util.AITimeoutTracker;
  * United Front: before combat, when we then have at least five creatures, or for 2 when we want creatures to trade; not while we can cast a permanent for 4 or more.
  * Shark Typhoon: before other spells. Cycle it only for 3 or more at the end of the turn before ours, when we can't make 6 mana.
  * Return to the Light Realms: for permanents worth two strong creatures.
+ * Martial Coup, White Sun's Twilight and Avatar's Wrath go before other spells when they are worth it as a board wipe.
+ * Creatures that do something when a land enters: with the mana for one of them, the land waits until it is cast.
+ * Mob Verdict: before combat. Prisoner's Dilemma: before combat when 4 damage knocks a player out, otherwise after it. Both also with flashback.
+ * Sevinne's Reclamation: before combat, for the best creature or other permanent it can return; no lands or mana rocks once we have eight mana sources.
+ * Vow of Duty, Vow of Lightning: on a creature that can attack us, the hardest hitter.
  * Dack Fayden, Helping Hand: not with one opponent left: his creature would attack us.
  * Jace's Machinations: at the end of the turn before ours: our Jaces then act in that turn and again in ours.
  * Ripples of Potential: in our own end step with at least two planeswalkers, which are then safe until our next turn.
@@ -291,6 +299,10 @@ public final class CardBehavior {
     private static final Set<String> DEALS_IT_BACK = Set.of("Brash Taunter", "Boros Reckoner");
     private static final int FURY_DAMAGE = 4;
     private static final int RAGER_DAMAGE = 5;
+    private static final String JEGANTHA = "Jegantha, the Wellspring";
+    private static final String WRATH = "Avatar's Wrath";
+    private static final Set<String> WIPES_OF_ITS_OWN = Set.of(WRATH, "Martial Coup", "White Sun's Twilight");
+    private static final int DILEMMA_DAMAGE = 4;
     private static final int SEVERAL = 3;
 
     private static final int LIBRARY_FOR_DRUID = 30;
@@ -429,7 +441,40 @@ public final class CardBehavior {
 
     /** Whether to play this land only when there is no spell left to cast; before combat it then waits for the second main phase. */
     static boolean comesAfterSpells(final Player ai, final Card land) {
-        return guarded(ai, () -> returnsLand(land), false);
+        return guarded(ai, () -> returnsLand(land) || waitsForLandfall(ai), false);
+    }
+
+    /** We can cast a creature now that does something when a land enters. */
+    private static boolean waitsForLandfall(final Player ai) {
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai);
+        return ai.getCardsIn(ZoneType.Hand).anyMatch(c -> c.isCreature() && c.getCMC() <= mana && c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
+                && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Land"))
+                && ComputerUtilMana.canPayManaCost(asOurs(ai, c), ai, 0, false));
+    }
+
+    private static SpellAbility asOurs(final Player ai, final Card c) {
+        final SpellAbility sa = c.getFirstSpellAbility();
+        sa.setActivatingPlayer(ai);
+        return sa;
+    }
+
+    /** This source can't help to pay this cost, whatever Forge thinks. */
+    static boolean cantPay(final Player ai, final Card source, final ManaCostBeingPaid cost) {
+        return source.getName().equals(JEGANTHA) && guarded(ai, () -> cost.getGenericManaAmount() > 0 && !asksForAllColors(cost), false);
+    }
+
+    private static boolean asksForAllColors(final ManaCostBeingPaid cost) {
+        int asked = 0;
+        for (final ManaCostShard shard : cost.getDistinctShards()) {
+            asked |= shard.getColorMask();
+        }
+        return (asked & MagicColor.ALL_COLORS) == MagicColor.ALL_COLORS;
+    }
+
+    /** A wipe with X or a creature it spares, which the rule board-wipes doesn't judge. */
+    static boolean wipesNow(final Player ai, final SpellAbility sa) {
+        return sa.isSpell() && WIPES_OF_ITS_OWN.contains(sa.getHostCard().getName()) && guarded(ai, () -> judgeCard(ai, sa) == Advice.PLAY
+                && (sa.getHostCard().getName().equals(WRATH) || PlaneswalkerCards.isWipe(ai, sa)), false);
     }
 
     /** Which opponent to attack first; null: no opinion. */
@@ -498,8 +543,10 @@ public final class CardBehavior {
             if (DeckBehavior.breaksThrough(ai, o)) {
                 continue;
             }
-            final Card best = ai.getCreaturesInPlay().stream().filter(c -> CombatUtil.canAttack(c, o) && (sa.isSpell() || sa.canTarget(c)) && !c.equals(sa.getHostCard().getEquipping()))
-                    .filter(c -> DeckBehavior.hittersNeeded(ai, o, ai.getCreaturesInPlay(), c).stream().mapToInt(a -> TableAttackBehavior.attackTax(a, o)).reduce(Integer::sum).orElse(Integer.MAX_VALUE) <= left)
+            // who carries it now can be blocked again without it
+            final List<Card> ours = CardLists.filter(ai.getCreaturesInPlay(), c -> !c.equals(sa.getHostCard().getEquipping()));
+            final Card best = ours.stream().filter(c -> CombatUtil.canAttack(c, o) && (sa.isSpell() || sa.canTarget(c)))
+                    .filter(c -> DeckBehavior.hittersNeeded(ai, o, ours, c).stream().mapToInt(a -> TableAttackBehavior.attackTax(a, o)).reduce(Integer::sum).orElse(Integer.MAX_VALUE) <= left)
                     .max(Comparator.<Card>comparingInt(DeckBehavior::damage).thenComparingInt(c -> -c.getId())).orElse(null);
             if (best != null) {
                 return best;
@@ -533,8 +580,8 @@ public final class CardBehavior {
         if (sa.isEvoke() && !sa.getPayCosts().hasSpecificCostType(CostExile.class)
                 && ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Ashling, the Limitless"))) {
             final Card evoked = sa.getHostCard();
-            return DeckBehavior.cost(sa) < evoked.getCMC() && evoked.getCMC() >= WORTH_EVOKING && (arrives(evoked) || leaves(evoked)) && isMain(ai, PhaseType.MAIN1)
-                    ? Advice.PLAY : Advice.HOLD;
+            return DeckBehavior.cost(sa) < evoked.getCMC() && evoked.getCMC() >= WORTH_EVOKING && isMain(ai, PhaseType.MAIN1)
+                    && arrives(evoked) ? Advice.PLAY : Advice.HOLD;
         }
         if (sa.getHostCard().isInZone(ZoneType.Graveyard) && sa.getHostCard().isCreature() && hasChainer(ai)) {
             return isMain(ai, PhaseType.MAIN1) ? Advice.PLAY : Advice.NONE;
@@ -554,7 +601,11 @@ public final class CardBehavior {
         case "Dack Fayden, Helping Hand" -> ai.getOpponents().size() < 2 ? Advice.HOLD : Advice.NONE;
         case "Jace's Machinations" -> isEndBeforeOurs(ai) ? Advice.PLAY : Advice.HOLD;
         case "Ripples of Potential" -> PlaneswalkerCards.judgeRipples(ai);
-        case "Avatar's Wrath" -> judgeWrath(ai, sa);
+        case WRATH -> judgeWrath(ai, sa);
+        case "Mob Verdict" -> DeckBehavior.isOwnMain(ai) ? Advice.PLAY : Advice.HOLD;
+        case "Prisoner's Dilemma" -> isMain(ai, PhaseType.MAIN2) || isMain(ai, PhaseType.MAIN1) && ai.getOpponents().anyMatch(o -> o.canLoseLife()
+                && !o.cantLoseForZeroOrLessLife() && o.getLife() <= DILEMMA_DAMAGE) ? Advice.PLAY : Advice.HOLD;
+        case "Sevinne's Reclamation" -> DeckBehavior.isOwnMain(ai) ? DeckBehavior.playOn(sa, toReclaim(ai, sa)) : Advice.HOLD;
         case "Flawless Maneuver" -> {
             final List<Card> dying = dying(ai);
             yield dying.size() >= SEVERAL || dying.stream().anyMatch(c -> ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE) ? Advice.PLAY : Advice.HOLD;
@@ -596,8 +647,12 @@ public final class CardBehavior {
         case "Return of the Wildspeaker" -> judgeWildspeaker(ai, sa);
         case LIVING_DEATH -> DeckBehavior.isOwnMain(ai) && livingDeathIsGood(ai) ? Advice.PLAY : Advice.HOLD;
         case SHINY_IMPETUS -> ai.getOpponents().size() < 2 ? Advice.NONE : DeckBehavior.playOn(sa, bestToGoad(ai, sa, false));
-        case "Reanimate" -> DeckBehavior.isOwnMain(ai) ? DeckBehavior.playOn(sa, best(graveyards(ai), c -> sa.canTarget(c)
-                && ai.getLife() - c.getCMC() >= LIFE_TO_KEEP)) : Advice.HOLD;
+        case "Reanimate" -> {
+            final List<Card> able = CardLists.filter(graveyards(ai), c -> sa.canTarget(c) && c.isCreature() && ai.getLife() - c.getCMC() >= LIFE_TO_KEEP);
+            final Card strong = best(able, c -> true);
+            yield !DeckBehavior.isOwnMain(ai) ? Advice.HOLD : DeckBehavior.playOn(sa, strong != null || manaSources(ai) < ENOUGH_MANA_SOURCES ? strong
+                    : able.stream().filter(c -> !isBetterDead(c) && ComputerUtilCard.evaluateCreature(c) >= DECENT_CREATURE).max(BEST).orElse(null));
+        }
         case EXTRACT -> DeckBehavior.isOwnMain(ai) && best(graveyards(ai), c -> true) != null ? Advice.PLAY : Advice.HOLD;
         case "Too Greedily, Too Deep" -> judgeGreedily(ai, sa);
         case "Subjugate the Hobbits" -> DeckBehavior.isOwnMain(ai) && CardLists.getValidCards(DeckBehavior.opposingCreatures(ai),
@@ -628,6 +683,19 @@ public final class CardBehavior {
                 ? DeckBehavior.playOn(sa, best(ai.getCardsIn(ZoneType.Graveyard), sa::canTarget)) : Advice.HOLD;
         default -> Advice.NONE;
         };
+    }
+
+    /** The most valuable permanent this can return. */
+    private static Card toReclaim(final Player ai, final SpellAbility sa) {
+        final boolean enough = manaSources(ai) >= ENOUGH_MANA_SOURCES;
+        return ai.getCardsIn(ZoneType.Graveyard).stream().filter(c -> sa.canTarget(c) && !isBetterDead(c) && !c.isAura() && !(enough && (c.isLand() || TableSpellBehavior.isManaRock(c))))
+                .max(Comparator.<Card>comparingInt(c -> c.isCreature() ? valueOnArrival(c) : TableSpellBehavior.strength(c)).thenComparingInt(c -> -c.getId())).orElse(null);
+    }
+
+    /** Encore: every token attacks another opponent this turn, which may cost mana. */
+    private static Advice judgeEncore(final Player ai, final SpellAbility sa) {
+        final int taxes = ai.getOpponents().stream().mapToInt(o -> TableAttackBehavior.attackTax(sa.getHostCard(), o)).sum();
+        return isMain(ai, PhaseType.MAIN1) && ComputerUtilMana.getAvailableManaEstimate(ai) - DeckBehavior.cost(sa) >= taxes ? Advice.PLAY : Advice.HOLD;
     }
 
     private static Advice judgeWrath(final Player ai, final SpellAbility sa) {
@@ -1063,6 +1131,7 @@ public final class CardBehavior {
             return PlaneswalkerCards.judge(ai, sa);
         }
         return switch (host.getName()) {
+        case "Jubilation", "Subterfuge" -> host.isInZone(ZoneType.Graveyard) ? judgeEncore(ai, sa) : Advice.NONE;
         case PlaneswalkerCards.STAFF, PlaneswalkerCards.ECHO -> !DeckBehavior.isOwnMain(ai) ? Advice.HOLD
                 : DeckBehavior.playOn(sa, PlaneswalkerCards.toTrade(ai, sa, host.getName().equals(PlaneswalkerCards.ECHO)));
         case "Shark Typhoon" -> sa.isCycling() ? PlaneswalkerCards.cycleTyphoon(ai, sa) : Advice.NONE;
@@ -1652,7 +1721,7 @@ public final class CardBehavior {
             return false;
         }
         for (SpellAbility part = c.getFirstSpellAbility(); part != null; part = part.getSubAbility()) {
-            if (WIPES.contains(part.getApi())) {
+            if (WIPES.contains(part.getApi()) || TableSpellBehavior.takesAllCreatures(part)) {
                 return DeckBehavior.worth(DeckBehavior.opposingCreatures(ai)) > 2 * DeckBehavior.worth(ai.getCreaturesInPlay());
             }
         }
@@ -1742,11 +1811,6 @@ public final class CardBehavior {
                 && "Battlefield".equals(t.getParam("Destination")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
     }
 
-    /** Something happens when it leaves. */
-    private static boolean leaves(final Card c) {
-        return c.getTriggers().stream().anyMatch(t -> t.getMode() == TriggerType.ChangesZone
-                && "Battlefield".equals(t.getParam("Origin")) && t.getParamOrDefault("ValidCard", "").startsWith("Card.Self"));
-    }
 
     /** In the graveyard, and doing more there than in play. */
     static boolean isBetterDead(final Card c) {
@@ -1824,8 +1888,9 @@ public final class CardBehavior {
     static Card bestToGoad(final Player ai, final SpellAbility sa, final boolean oneLeft) {
         // a spell on a creature of someone we knock out this turn is wasted
         final Player leaving = sa.isSpell() && ai.getGame().getPhaseHandler().is(PhaseType.MAIN1, ai) ? TableAttackBehavior.knockout(ai) : null;
+        final boolean isVow = sa.isSpell() && sa.getHostCard().getName().startsWith("Vow of ");
         final Collection<Card> able = CardLists.filter(DeckBehavior.opposingCreatures(ai), c -> sa.canTarget(c) && !c.getController().equals(leaving)
-                && (oneLeft || c.getNetCombatDamage() > 0 && DeckBehavior.canAttackAnotherThan(ai, c)));
+                && (!isVow || ComputerUtilCombat.canAttackNextTurn(c, ai)) && (oneLeft || c.getNetCombatDamage() > 0 && DeckBehavior.canAttackAnotherThan(ai, c)));
         final List<Card> fresh = CardLists.filter(able, c -> !c.isGoadedBy(ai) && !c.isSuspected());
         return DeckBehavior.hardestHitter(fresh.isEmpty() ? able : fresh);
     }

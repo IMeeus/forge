@@ -501,7 +501,7 @@
         "black-panther",
         "elementals"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -509,7 +509,9 @@
           "turn": 30,
           "seed": 7003
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Rule 3: the mana that Forge keeps for a spell after combat goes to Terra. In turn 30 everybody had a possible blocker, so spending it was right"
     },
     {
       "id": "r3-2",
@@ -529,7 +531,7 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open",
+      "status": "fixed",
       "seen": [
         {
           "run": "upgraded-r2",
@@ -537,7 +539,9 @@
           "turn": 38,
           "seed": 7005
         }
-      ]
+      ],
+      "reproduced": "yes",
+      "fix": "Card behavior for Reanimate: with eight mana sources a decent creature will do"
     }
   ]
 }

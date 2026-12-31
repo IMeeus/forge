@@ -27,4 +27,10 @@ public class TerraPositionTest extends PodAITest {
         final List<String> log = PodPositions.play(DECK, "r1-8");
         Assert.assertTrue(has(log, "terra-upgraded assigned Aurelia, the Warleader"), String.join("\n", log));
     }
+
+    @Test
+    public void terraGetsHerManaAlsoWhenForgeKeepsItForLater() throws Exception {
+        final List<String> log = PodPositions.play("terra-upgraded", "r3-1");
+        Assert.assertTrue(log.stream().anyMatch(l -> l.contains("Vile Entomber") && l.contains("Battlefield")), String.join("\n", log));
+    }
 }

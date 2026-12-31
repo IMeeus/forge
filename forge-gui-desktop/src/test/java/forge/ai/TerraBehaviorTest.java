@@ -444,4 +444,14 @@ public class TerraBehaviorTest extends PodAITest {
         ai.getLandsInPlay().get(1).setTapped(true);
         Assert.assertEquals(behavior.attacks(ai, bear, first, combat), Boolean.FALSE);
     }
+
+    @Test
+    public void rule3HerManaIsNotKeptForLater() {
+        table(4);
+        final SpellAbility pay = terra.getTriggers().get(1).ensureAbility();
+        pay.setActivatingPlayer(ai);
+        ai.getLandsInPlay().forEach(l -> AiCardMemory.rememberCard(ai, l, AiCardMemory.MemorySet.HELD_MANA_SOURCES_FOR_MAIN2));
+        behavior.aimTrigger(ai, pay);
+        Assert.assertTrue(AiCardMemory.isMemorySetEmpty(ai, AiCardMemory.MemorySet.HELD_MANA_SOURCES_FOR_MAIN2));
+    }
 }

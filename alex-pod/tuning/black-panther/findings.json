@@ -681,7 +681,9 @@
         "terra-upgraded",
         "black-panther"
       ],
-      "status": "open"
+      "status": "fixed",
+      "reproduced": "yes",
+      "fix": "Martial Coup and Avatar's Wrath go before other spells when they are worth it"
     },
     {
       "id": "r3-2",
@@ -701,7 +703,9 @@
         "elementals",
         "terra-upgraded"
       ],
-      "status": "open"
+      "status": "not-fixed",
+      "reproduced": "yes",
+      "fix": "No mistake: Aang, Airbending Master does not fly, and Siegfried has menace, so nothing could be blocked"
     },
     {
       "id": "r3-3",

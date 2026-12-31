@@ -89,6 +89,11 @@ public final class TableSpellBehavior {
         return part != null;
     }
 
+    /** One of the wipes that no DestroyAll or DamageAll gives away. */
+    static boolean takesAllCreatures(final SpellAbility part) {
+        return keepsOne(part) || exilesAll(part);
+    }
+
     /** All creatures leave for exile, such as with Beyond the Quiet; it may take Spacecraft along. */
     private static boolean exilesAll(final SpellAbility sa) {
         return sa.getApi() == ApiType.ChangeZoneAll && "Battlefield".equals(sa.getParam("Origin")) && "Exile".equals(sa.getParam("Destination"))

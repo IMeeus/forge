@@ -1513,4 +1513,143 @@ public class CardBehaviorTest extends PodAITest {
         Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
         Assert.assertEquals(new CardCollection(sa.getTargets().getTargetCards()), new CardCollection(giant));
     }
+
+    @Test
+    public void nellysSorceriesAreCast() {
+        Assert.assertEquals(judge("Mob Verdict"), Advice.PLAY);
+        Assert.assertEquals(judge("Prisoner's Dilemma"), Advice.HOLD, "after combat");
+        first.setLife(4, null);
+        Assert.assertEquals(judge("Prisoner's Dilemma"), Advice.PLAY, "it can knock someone out");
+        first.setLife(40, null);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(judge("Prisoner's Dilemma"), Advice.PLAY);
+        deckSays(Advice.HOLD);
+        Assert.assertEquals(judge("Prisoner's Dilemma"), Advice.HOLD, "the deck goes first");
+        Assert.assertEquals(judge("Mob Verdict"), Advice.HOLD, "the deck goes first");
+    }
+
+    @Test
+    public void sevinnesReclamationTakesTheBest() {
+        final SpellAbility sa = spell("Sevinne's Reclamation");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        inGraveyard(ai, "Forest", "Mind Stone", "Craw Wurm");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        addCards("Plains", 8, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD, "mana is not what we need");
+        inGraveyard(ai, "Agitator Ant", "Runeclaw Bear");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+        Assert.assertEquals(sa.getTargetCard().getName(), "Agitator Ant");
+    }
+
+    @Test
+    public void reanimateTakesADecentCreatureLater() {
+        final SpellAbility sa = spell("Reanimate");
+        inGraveyard(first, "Kazuul, Tyrant of the Cliffs");
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.HOLD);
+        addCards("Swamp", 8, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, sa), Advice.PLAY);
+    }
+
+    @Test
+    public void aWipeThatSparesOneIsJudgedForFreeToo() {
+        final Card loyalty = spell("Promise of Loyalty").getHostCard();
+        creature("Craw Wurm", ai);
+        creature("Craw Wurm", ai);
+        creature("Craw Wurm", first);
+        Assert.assertFalse(CardBehavior.allowsForFree(ai, loyalty));
+        for (int i = 0; i < 4; i++) {
+            creature("Craw Wurm", second);
+        }
+        Assert.assertTrue(CardBehavior.allowsForFree(ai, loyalty));
+    }
+
+    @Test
+    public void ashlingDoesNotEvokeWhatOnlyLeaves() {
+        creature("Ashling, the Limitless", ai);
+        addCards("Mountain", 5, ai);
+        final Card omnath = addCardToZone("Omnath, Locus of Rage", ai, ZoneType.Hand);
+        game.getAction().checkStateEffects(true);
+        final SpellAbility evoke = omnath.getSpellAbilities().stream().filter(SpellAbility::isEvoke).findFirst().orElseThrow();
+        evoke.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, evoke), Advice.HOLD);
+    }
+
+    @Test
+    public void theLandWaitsForLandfall() {
+        final Card land = addCardToZone("Forest", ai, ZoneType.Hand);
+        addCardToZone("Avenger of Zendikar", ai, ZoneType.Hand);
+        addCards("Forest", 6, ai);
+        Assert.assertFalse(CardBehavior.comesAfterSpells(ai, land), "it takes this land to cast him");
+        addCard("Forest", ai);
+        Assert.assertTrue(CardBehavior.comesAfterSpells(ai, land));
+    }
+
+    @Test
+    public void encoreWhenTheTokensCanAttack() {
+        addCards("Forest", 9, ai);
+        final SpellAbility encore = addCardToZone("Jubilation", ai, ZoneType.Graveyard).getSpellAbilities().stream().filter(SpellAbility::isActivatedAbility).findFirst().orElseThrow();
+        encore.setActivatingPlayer(ai);
+        Assert.assertEquals(CardBehavior.judge(ai, encore), Advice.PLAY);
+        creature("Windborn Muse", first);
+        Assert.assertEquals(CardBehavior.judge(ai, encore), Advice.HOLD, "attacking costs {2}");
+        addCards("Forest", 2, ai);
+        Assert.assertEquals(CardBehavior.judge(ai, encore), Advice.PLAY);
+        phase(PhaseType.MAIN2);
+        Assert.assertEquals(CardBehavior.judge(ai, encore), Advice.HOLD);
+    }
+
+    @Test
+    public void jeganthaPaysNoGenericMana() {
+        creature("Jegantha, the Wellspring", ai);
+        Assert.assertTrue(ComputerUtilMana.canPayManaCost(spell("Mass of Mysteries"), ai, 0, false));
+        addCards("Forest", 1, ai);
+        Assert.assertFalse(ComputerUtilMana.canPayManaCost(spell("Return of the Wildspeaker"), ai, 0, false));
+        addCards("Forest", 4, ai);
+        Assert.assertTrue(ComputerUtilMana.canPayManaCost(spell("Return of the Wildspeaker"), ai, 0, false));
+    }
+
+    @Test
+    public void aWipeWithXGoesFirst() {
+        addCards("Plains", 7, ai);
+        final SpellAbility coup = spell("Martial Coup");
+        Assert.assertFalse(CardBehavior.wipesNow(ai, coup));
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", second);
+        Assert.assertTrue(CardBehavior.wipesNow(ai, coup));
+        deckSays(Advice.HOLD);
+        Assert.assertEquals(CardBehavior.judge(ai, coup), Advice.HOLD, "the deck goes first");
+    }
+
+    @Test
+    public void aVowGoesOnWhatCanAttackUs() {
+        final SpellAbility vow = spell("Vow of Lightning");
+        final Card wurm = creature("Craw Wurm", first);
+        final Card bear = creature("Runeclaw Bear", second);
+        Assert.assertEquals(CardBehavior.bestToGoad(ai, vow, false), wurm);
+        final Card other = addCard("Vow of Duty", ai);
+        other.attachToEntity(wurm, null);
+        game.getAction().checkStateEffects(true);
+        Assert.assertEquals(CardBehavior.bestToGoad(ai, vow, false), bear);
+    }
+
+    @Test
+    public void theCloakDoesNotGoBackAndForth() {
+        addCards("Plains", 6, ai);
+        final Card small = creature("Runeclaw Bear", ai);
+        final Card big = creature("Hill Giant", ai);
+        creature("Craw Wurm", first);
+        creature("Craw Wurm", first);
+        first.setLife(4, null);
+        final Card cloak = addCard("Whispersilk Cloak", ai);
+        cloak.attachToEntity(small, null);
+        game.getAction().checkStateEffects(true);
+        final SpellAbility equip = cloak.getSpellAbilities().stream().filter(SpellAbility::isEquip).findFirst().orElseThrow();
+        equip.setActivatingPlayer(ai);
+        Assert.assertFalse(CardBehavior.knocksOut(ai, equip), "two and three damage, but never both unblocked");
+        first.setLife(3, null);
+        Assert.assertTrue(CardBehavior.knocksOut(ai, equip));
+        Assert.assertEquals(CardBehavior.judge(ai, equip), Advice.PLAY);
+        Assert.assertEquals(equip.getTargetCard(), big);
+    }
 }

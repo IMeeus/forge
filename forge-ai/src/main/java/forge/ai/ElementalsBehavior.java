@@ -34,7 +34,8 @@ import forge.game.zone.ZoneType;
  *
  * CASTING MASS
  *
- * 1. Set up first: ramp, and an Elemental worth copying (rule 6). Smokebraider and Flamebraider are ramp, not a target.
+ * 1. Set up first: ramp, and an Elemental worth copying (rule 6). Smokebraider and Flamebraider are ramp, not a target. Before combat
+ *    nothing but ramp takes the mana for that Elemental.
  * 2. Cast Mass before combat and before other spells, on a turn when a good target can attack. A mana rock that leaves
  *    too little for Mass waits.
  * 3. The same again after Mass has been removed, whatever the extra cost.
@@ -56,7 +57,9 @@ import forge.game.zone.ZoneType;
  * BIG TURNS
  *
  * 9. Risen Reef goes before other creatures.
- * 10. Kindred Summons and Distant Melody: from three Elementals, and after the other spells.
+ * 10. Kindred Summons and Distant Melody: from three Elementals, after combat and after the other spells. From four Elementals for Kindred
+ *     Summons and five for Distant Melody they do more than any other card: then before combat, and before other spells but ramp, Mass
+ *     and Risen Reef. Not with the mana for Mass, and Distant Melody only with at most five other cards in hand.
  * 11. Descendants' Fury sacrifices a copy made by myriad, which would be exiled anyway, or else a small creature. Never
  *     Mass, and nothing better than that.
  *
@@ -97,6 +100,11 @@ final class ElementalsBehavior extends DeckBehavior {
     private static final int NEXT_TO_NOTHING = 2;
     private static final int TARGETS_TO_CHECK = 6;
     private static final int ENOUGH_ELEMENTALS = 3;
+    private static final int MANY_FOR_SUMMONS = 4;
+    private static final int MANY_FOR_MELODY = 5;
+    private static final int HAND_FOR_MELODY = 5;
+    /** It can't pay for anything generic. */
+    private static final int MANA_OF_JEGANTHA = 5;
     /** What Forge gives a small creature at most. */
     private static final int SMALL_CREATURE = 200;
 
@@ -122,7 +130,7 @@ final class ElementalsBehavior extends DeckBehavior {
         if (name.equals(MASS)) {
             return judgeMass(ai);
         }
-        if (emptiesLibrary(ai, sa.getHostCard())) {
+        if (emptiesLibrary(ai, sa.getHostCard()) || takesManaOfTarget(ai, sa)) {
             return Advice.HOLD;
         }
         if (name.equals("Incandescent Soulstoke")) { // rule 14; Forge itself never casts it
@@ -130,12 +138,30 @@ final class ElementalsBehavior extends DeckBehavior {
                     ? Advice.PLAY : Advice.HOLD;
         }
         if (PAYOFFS.contains(name)) { // rule 10
-            return isOwnMain(ai) && (isMain2(ai) || controls(ai, WANDERER)) && elementals(ai).size() >= ENOUGH_ELEMENTALS ? Advice.PLAY : Advice.HOLD;
+            return isOwnMain(ai) && (isMain2(ai) || controls(ai, WANDERER) || isBigPayoff(ai, name)) && elementals(ai).size() >= ENOUGH_ELEMENTALS
+                    && !(isMainOne(ai) && takesManaOfMass(ai, cost(sa))) ? Advice.PLAY : Advice.HOLD;
         }
         if (isMainOne(ai) && isTargetToCast(ai, sa) && (controls(ai, WANDERER) || canHaste(ai, sa))) { // rule 5
             return Advice.PLAY;
         }
         return Advice.NONE;
+    }
+
+    /** Rule 10. */
+    private static boolean isBigPayoff(final Player ai, final String name) {
+        return name.equals("Kindred Summons") ? elementals(ai).size() >= MANY_FOR_SUMMONS
+                : elementals(ai).size() >= MANY_FOR_MELODY && ai.getCardsIn(ZoneType.Hand).size() - 1 <= HAND_FOR_MELODY;
+    }
+
+    /** Rule 1: we could cast a first target, but not after this. */
+    private static boolean takesManaOfTarget(final Player ai, final SpellAbility sa) {
+        if (!isMainOne(ai) || !isCommanderWaiting(ai) || hasTarget(ai) || isTargetToCast(ai, sa) || RAMP.contains(sa.getHostCard().getName()) || TableSpellBehavior.isManaRock(sa.getHostCard())) {
+            return false;
+        }
+        final int mana = ComputerUtilMana.getAvailableManaEstimate(ai)
+                - (ai.getCreaturesInPlay().anyMatch(c -> c.getName().equals("Jegantha, the Wellspring") && CombatUtil.canAttack(c)) ? MANA_OF_JEGANTHA : 0);
+        final int cheapest = ai.getCardsIn(ZoneType.Hand).stream().filter(c -> isTarget(ai, c)).mapToInt(c -> c.getCMC()).filter(cost -> cost <= mana).min().orElse(0);
+        return cheapest > 0 && mana - cost(sa) < cheapest;
     }
 
     /** Rule 13. */
@@ -232,7 +258,7 @@ final class ElementalsBehavior extends DeckBehavior {
             return ready ? 90 : -2;
         }
         if (PAYOFFS.contains(name)) {
-            return -1;
+            return isBigPayoff(ai, name) ? 62 : -1;
         }
         if (TableSpellBehavior.isManaRockNow(ai, sa)) {
             return ready && rockDelaysCommander(ai, sa) ? 85 : 0;
