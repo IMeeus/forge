@@ -68,6 +68,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 4,
+      "run": "upgraded-r3",
+      "date": "2026-12-31",
+      "code": "5ccd516f77",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -554,6 +575,121 @@
       "status": "fixed",
       "reproduced": "yes",
       "fix": "Card behavior for Jegantha: not for costs with generic mana. Rule 1: nothing takes the mana for the first target before combat"
+    },
+    {
+      "id": "r4-1",
+      "run": "upgraded-r3",
+      "game": 8,
+      "turn": 36,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "One Elemental token wore Bloodthirsty Blade and had to attack somebody other than Nelly. Four 14/14 tokens and Horde of Notions were ready to knock Nelly out at 14 life with three blockers, but the token that had to attack was missing from that attack. An attack without it is not allowed, so Forge dropped everything: only the token attacked.",
+      "better": "Keep the attack and add the creature that has to attack: Nelly is knocked out.",
+      "seed": 8009,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded"
+      ],
+      "status": "open",
+      "seen": [
+        {
+          "run": "upgraded-r3",
+          "game": 5,
+          "turn": 38,
+          "seed": 8006
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 1,
+          "turn": 38,
+          "seed": 8002
+        }
+      ]
+    },
+    {
+      "id": "r4-2",
+      "run": "upgraded-r3",
+      "game": 5,
+      "turn": 38,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Kindred Summons with six Elementals and twelve Plants in play named Plant. There is no Plant card in the library, so seven mana did nothing.",
+      "better": "Name Elemental: six creatures from the library.",
+      "seed": 8006,
+      "seats": [
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-3",
+      "run": "upgraded-r3",
+      "game": 9,
+      "turn": 18,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "Cast Blasphemous Act while Terra had Selfless Spirit in play. Terra sacrificed it, so all the other Terra creatures survived, and the wipe took only single creatures of the others and our own.",
+      "better": "Do not count creatures that their controller can make indestructible for free: then this wipe is not worth it.",
+      "shared": "wipe-into-indestructible",
+      "seed": 8010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-4",
+      "run": "upgraded-r3",
+      "game": 3,
+      "turn": 31,
+      "group": "big",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Attacked Nelly with all twelve creatures at 7 life. Kazuul, Tyrant of the Cliffs gives its controller a 3/3 Ogre for each attacker that no {3} is paid for: eleven Ogres blocked everything, and then killed us.",
+      "better": "Count {3} for each attacker against the player with Kazuul, and stay home when that can not be paid.",
+      "seed": 8004,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "elementals",
+        "nelly-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-5",
+      "run": "upgraded-r3",
+      "game": 4,
+      "turn": 21,
+      "group": "small",
+      "topic": "attacking",
+      "cause": "missing-rule",
+      "layer": "table",
+      "happened": "Maelstrom Wanderer attacked Nelly, who had two untapped creatures that killed it together, while Black Panther had no creatures at all.",
+      "better": "Attack Black Panther with it.",
+      "seed": 8005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
     }
   ]
 }

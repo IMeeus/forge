@@ -68,6 +68,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 4,
+      "run": "upgraded-r3",
+      "date": "2026-12-31",
+      "code": "5ccd516f77",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -388,6 +409,13 @@
           "game": 8,
           "turn": 34,
           "seed": 7009
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 5,
+          "turn": 33,
+          "seed": 8006,
+          "happened": "Nelly again for eight mana, the whole turn."
         }
       ]
     },
@@ -767,8 +795,128 @@
           "game": 8,
           "turn": 11,
           "seed": 7009
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 0,
+          "turn": 31,
+          "seed": 8001,
+          "happened": "Spectacular Showdown gave a creature of an opponent double strike for good."
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 1,
+          "turn": 36,
+          "seed": 8002
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 8,
+          "turn": 27,
+          "seed": 8009
         }
       ]
+    },
+    {
+      "id": "r4-1",
+      "run": "upgraded-r3",
+      "game": 4,
+      "turn": 24,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "Cast Blasphemous Act with Nelly and Loran in play while Terra had Selfless Spirit. All of the Terra creatures survived, Nelly and Loran died.",
+      "better": "Do not count creatures that their controller can make indestructible for free: then this wipe is not worth it.",
+      "shared": "wipe-into-indestructible",
+      "seed": 8005,
+      "seats": [
+        "black-panther",
+        "nelly-upgraded",
+        "elementals",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-2",
+      "run": "upgraded-r3",
+      "game": 1,
+      "turn": 25,
+      "group": "big",
+      "topic": "big-cards",
+      "cause": "wrong-rule",
+      "layer": "deck",
+      "happened": "With six mana, no creatures and Sun Titan and Chimil in hand, cast nothing after Sol Ring: the mana for Gideon's Sacrifice was kept, which does nothing without a creature.",
+      "better": "Cast Sun Titan.",
+      "seed": 8002,
+      "seats": [
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-3",
+      "run": "upgraded-r3",
+      "game": 0,
+      "turn": 33,
+      "group": "big",
+      "topic": "protection",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "At 8 life against only Terra with a board that kills us, goaded that board with Fast Forward, which changes nothing with one opponent left, and cast Anya with the rest. Comeuppance stayed in hand and we died.",
+      "better": "Keep Fast Forward in hand with one opponent left, and keep the mana for Comeuppance when we could die next turn.",
+      "seed": 8001,
+      "seats": [
+        "black-panther",
+        "elementals",
+        "nelly-upgraded",
+        "terra-upgraded"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-4",
+      "run": "upgraded-r3",
+      "game": 7,
+      "turn": 35,
+      "group": "big",
+      "topic": "wipes",
+      "cause": "wrong-rule",
+      "layer": "table",
+      "happened": "Cast Promise of Loyalty only to take five 1/1 Soldiers, with no creature of our own in play, instead of Nelly.",
+      "better": "Keep the wipe for creatures that matter and cast Nelly.",
+      "seed": 8008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-5",
+      "run": "upgraded-r3",
+      "game": 7,
+      "turn": 11,
+      "group": "big",
+      "topic": "mana",
+      "cause": "missing-rule",
+      "layer": "card",
+      "happened": "Played Ash Barrens as a land for {C} with Plains in hand and no source of red. Nelly could not be cast for many turns.",
+      "better": "Play Plains, and pay {1} to trade Ash Barrens for a Mountain.",
+      "seed": 8008,
+      "seats": [
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded",
+        "elementals"
+      ],
+      "status": "open"
     }
   ]
 }

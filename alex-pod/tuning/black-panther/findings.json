@@ -68,6 +68,27 @@
       "stopped": [],
       "crashed": [],
       "slowDecisions": []
+    },
+    {
+      "look": 4,
+      "run": "upgraded-r3",
+      "date": "2026-12-31",
+      "code": "5ccd516f77",
+      "games": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "stopped": [],
+      "crashed": [],
+      "slowDecisions": []
     }
   ],
   "findings": [
@@ -148,6 +169,37 @@
           "game": 5,
           "turn": 28,
           "seed": 7006
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 1,
+          "turn": 27,
+          "seed": 8002,
+          "happened": "T'Challa again for all the mana of the turn."
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 5,
+          "turn": 28,
+          "seed": 8006
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 5,
+          "turn": 36,
+          "seed": 8006
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 6,
+          "turn": 34,
+          "seed": 8007
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 7,
+          "turn": 26,
+          "seed": 8008
         }
       ]
     },
@@ -746,8 +798,73 @@
           "game": 3,
           "turn": 25,
           "seed": 7004
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 1,
+          "turn": 31,
+          "seed": 8002,
+          "happened": "Changed into Black Panther with an overfull hand, and discarded."
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 3,
+          "turn": 25,
+          "seed": 8004
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 5,
+          "turn": 40,
+          "seed": 8006
+        },
+        {
+          "run": "upgraded-r3",
+          "game": 6,
+          "turn": 37,
+          "seed": 8007
         }
       ]
+    },
+    {
+      "id": "r4-1",
+      "run": "upgraded-r3",
+      "game": 9,
+      "turn": 13,
+      "group": "big",
+      "topic": "turn-order",
+      "cause": "missing-rule",
+      "layer": "deck",
+      "happened": "With four lands, paid {2} to put Shadowspear on a 1/1 token, so Thalia or Hakoda could not be cast.",
+      "better": "Cast the creature first; equip a small creature only with the mana that is left.",
+      "seed": 8010,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "nelly-upgraded",
+        "black-panther"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "r4-2",
+      "run": "upgraded-r3",
+      "game": 6,
+      "turn": 31,
+      "group": "small",
+      "topic": "loose-cards",
+      "cause": "forge-bug",
+      "layer": "card",
+      "happened": "Cast Waterbender's Restoration for X=0 with no targets: the card did nothing.",
+      "better": "Keep it in hand.",
+      "seed": 8007,
+      "seats": [
+        "elementals",
+        "terra-upgraded",
+        "black-panther",
+        "nelly-upgraded"
+      ],
+      "status": "open"
     }
   ]
 }
