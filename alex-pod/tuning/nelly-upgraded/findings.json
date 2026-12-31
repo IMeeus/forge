@@ -444,7 +444,7 @@
           "game": 3,
           "turn": 41,
           "seed": 9004,
-          "happened": "Nelly cost 14 mana and took everything we had, at 10 life. Trouble in Pairs and Chimil stayed in hand. She died in the next round as a blocker."
+          "happened": "Nelly cost 12 mana and took everything we had, at 10 life. Trouble in Pairs and Chimil stayed in hand. She died three turns later as a blocker."
         },
         {
           "run": "upgraded-r4",
@@ -1003,7 +1003,7 @@
       "topic": "mulligan",
       "cause": "wrong-rule",
       "layer": "table",
-      "happened": "Kept seven cards with three lands that make no colored mana: Slayers' Stronghold, Access Tunnel and Temple of the False God. The first colored spells came around turn 30.",
+      "happened": "Kept seven cards with three lands that make no colored mana: Slayers' Stronghold, Access Tunnel and Temple of the False God. Until turn 30 the only spell with a colored cost that we cast was Comeuppance, and our first creature came that turn.",
       "better": "Count only lands that make a color we need, and at most one that makes none. The first mulligan is free.",
       "seed": 9007,
       "seats": [
